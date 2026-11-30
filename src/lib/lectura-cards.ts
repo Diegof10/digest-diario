@@ -35,14 +35,20 @@ export interface LecturaCard {
 
 const LABEL = { soja: "Soja", maiz: "Maíz", trigo: "Trigo" } as const;
 
-/** Texto fijo de Fiscal mientras haya una norma en "novedad" (regla 7 días del panel). */
-const FISCAL_NOVEDAD = {
-  titulo: "Fiscal · RG 5927 al 18/12",
-  resumen:
-    "La RG 5927 (Boletín Oficial del 12/11) reglamenta la reducción del 50% de las multas por infracciones a deberes formales; el deber omitido hay que cumplirlo hasta el 18/12 inclusive. El 30/11 corre la caracterización de Pequeño Contribuyente, y el 3° anticipo de Ganancias y Bienes Personales vence el 14, 15 y 16/12 según la terminación del CUIT. Fuente: Boletín Oficial y ARCA.",
-  fuente: "Boletín Oficial · ARCA",
-  hora: "BO 12/11",
-};
+/** Texto de Fiscal mientras haya una norma en "novedad" (regla 7 días del panel).
+ *  Pequeño Contribuyente (vence 30/11) sólo se menciona hasta esa fecha. */
+function fiscalNovedad(hoy: string): Pick<CardSection, "titulo" | "resumen" | "fuente" | "hora"> {
+  const pc =
+    hoy <= "2026-11-30"
+      ? "El 30/11 corre la caracterización de Pequeño Contribuyente, y el 3° anticipo de Ganancias y Bienes Personales vence el 14, 15 y 16/12 según la terminación del CUIT."
+      : "El 3° anticipo de Ganancias y Bienes Personales vence el 14, 15 y 16/12 según la terminación del CUIT.";
+  return {
+    titulo: "Fiscal · RG 5927 al 18/12",
+    resumen: `La RG 5927 (Boletín Oficial del 12/11) reglamenta la reducción del 50% de las multas por infracciones a deberes formales; el deber omitido hay que cumplirlo hasta el 18/12 inclusive. ${pc} Fuente: Boletín Oficial y ARCA.`,
+    fuente: "Boletín Oficial · ARCA",
+    hora: "BO 12/11",
+  };
+}
 
 function isoMasDias(iso: string, n: number): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -53,7 +59,7 @@ function isoMasDias(iso: string, n: number): string {
 
 function seccionFiscal(fiscal: FiscalSnapshot, hoy: string): CardSection {
   const base = { flecha: "flat" as const, flechaLabel: "sin flecha (fiscal)" };
-  if (fiscal.ok && fiscal.novedades.length > 0) return { ...base, ...FISCAL_NOVEDAD };
+  if (fiscal.ok && fiscal.novedades.length > 0) return { ...base, ...fiscalNovedad(hoy) };
   const hasta = isoMasDias(hoy, 7);
   const prox = fiscal.vencimientos
     .filter((v) => v.vence && v.vence >= hoy && v.vence <= hasta)

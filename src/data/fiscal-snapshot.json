@@ -1,6 +1,6 @@
 {
-  "fecha": "2026-11-23",
-  "actualizadoAt": "2026-11-23T09:16:15.000-03:00",
+  "fecha": "2026-11-30",
+  "actualizadoAt": "2026-11-30T14:43:30.000-03:00",
   "fuente": "ARCA · BO",
   "novedades": [
     {
@@ -92,8 +92,8 @@
     {
       "concepto": "3° anticipo Ganancias y Bienes Personales PH 2026",
       "ventana": "14/12 CUIT 0-3 · 15/12 4-6 · 16/12 7-9",
-      "detalle": "Personas físicas y sucesiones indivisas. Agenda oficial SETI de ARCA, actualizada al 22/11/2026.",
-      "fuente": "ARCA · Agenda oficial SETI (actualizada al 22/11/2026)",
+      "detalle": "Personas físicas y sucesiones indivisas. Agenda oficial SETI de ARCA, actualizada al 29/11/2026.",
+      "fuente": "ARCA · Agenda oficial SETI (actualizada al 29/11/2026)",
       "vence": "2026-12-16"
     },
     {
@@ -116,13 +116,6 @@
       "detalle": "Superficies Anexo IP2; la RG 5894 fija el cierre el último día de febrero (en 2027, el 28/02)",
       "fuente": "ARCA SISA / RG 5894 (BO 01/09/2026)",
       "vence": "2027-02-28"
-    },
-    {
-      "concepto": "Suspensión ejecuciones fiscales y cautelares (MiPyME T1–2 / Pequeño Contribuyente 547)",
-      "ventana": "hasta 30/06/2027",
-      "detalle": "Certificado MiPyME vigente al 29/10/2026",
-      "fuente": "BO 05/11 · RG ARCA 5923/2026",
-      "vence": "2027-06-30"
     }
   ],
   "lineaTablero": "Próximo: 30/11 Pequeño Contribuyente (RG 5918), 14–16/12 3° anticipo Ganancias y BP según terminación de CUIT, 18/12 reducción de multas formales (RG 5927), 30/12 plan salud RG 5858, SISA IP2 del 01/12/2026 al 28/02/2027, plan RG 5875 en Mis Facilidades hasta 30/06/2027.",
