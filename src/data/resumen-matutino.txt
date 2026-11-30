@@ -1,7 +1,7 @@
-fecha: 2026-11-27 ART
+fecha: 2026-11-30 ART
 titulo_ui: Resumen matutino
 
-CBOT (último cierre 25/11; el 26/11 no operó por Thanksgiving y hoy reabre 11:30 ART): soja 457,1 US$/t (+0,8%) · maíz 179,7 (+1,4%) · trigo 215,9 (−0,3%)
-FX (cierre 26/11, DolarAPI): oficial 1.625 · blue 1.710 · MEP 1.666,4 · CCL 1.767,9 · riesgo país 1.067 (26/11)
-Mercados (último cierre 25/11): S&P −0,3% · Nasdaq −0,6% · Dow +0,3% · UST 10a 4,85% · WTI 85,8 y Brent 92,3 a las 6:34 ART
-Nota: Hoy 27/11 CBOT y Wall Street operan rueda corta post Thanksgiving. El oficial cerró el 26/11 en 1.625 (1.630 el 25/11); riesgo país estable en 1.067.
+CBOT (último cierre vie 27/11, rueda corta post Thanksgiving): soja 465,3 US$/t (+1,8% vs 25/11) · maíz 175,9 (+1,6%) · trigo 208,2 (+0,2%); electrónico 30/11 6:33 ART: soja 467,4 · maíz 182,2 · trigo 220,7
+FX (DolarAPI): oficial 1.625 (cierre 27/11) · blue 1.695 · MEP 1.661,9 · CCL 1.751,3 (act. 29/11) · riesgo país 960 (27/11)
+Mercados (último cierre vie 27/11, rueda corta): S&P +1,6% · Nasdaq +2,3% · Dow +1,2% · UST 10a 4,94% · WTI 84,4 y Brent 92,3 a las 6:34 ART
+Nota: El riesgo país cerró el 27/11 en 960 puntos (1.067 el 26/11). En el electrónico de esta mañana el trigo opera +6,0% y el maíz +3,6% sobre el cierre del viernes.
