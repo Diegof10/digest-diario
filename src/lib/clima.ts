@@ -12,13 +12,12 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
     country: "AR",
     countryLabel: "Argentina",
     bullet:
-      "Trimestre nov–ene: lluvias superiores a lo normal en norte del Litoral, oeste de Cuyo, La Pampa, sudoeste de BA y NE Patagonia; normales o superiores en Córdoba, San Luis, sur del Litoral y BA, con eventos localmente más intensos en centro y noreste; temps inferiores a lo normal en gran parte de Cuyo, Córdoba, La Pampa, BA y sudoeste de Santa Fe, normales o superiores en el norte (SMN 30/10).",
-    fuente: "SMN Pronóstico Climático Trimestral nov 2026–ene 2027",
-    fecha: "30/10/2026",
-    url: "https://www.smn.gob.ar/pronostico-trimestral",
-    secondaryUrl:
-      "https://infoagro.com.ar/primavera-2026-bajo-la-lupa-el-smn-preve-lluvias-excepcionales-y-temperaturas-mas-bajas/",
-    secondaryNote: "Cobertura Infoagro del boletín SMN NDJ (publicado 30/10)",
+      "Trimestre dic–feb: lluvias superiores a lo normal en el Litoral, Formosa, Chaco, este de Salta, Santiago del Estero, este de San Luis, La Pampa y oeste de BA; normales o superiores en gran parte de Cuyo, centro-este de BA y este de Patagonia; inferiores en gran parte del NOA y sur de Patagonia, con tormentas localmente más intensas en centro y noreste; temps inferiores a lo normal en La Pampa, oeste de BA, Córdoba, este de San Luis, centro-sur de Santa Fe y Entre Ríos, sin descartar períodos cortos muy cálidos (SMN 27/11).",
+    fuente: "SMN Pronóstico Climático Trimestral dic 2026–feb 2027",
+    fecha: "27/11/2026",
+    url: "https://www.smn.gob.ar/boletines/pron%C3%B3stico-clim%C3%A1tico-trimestral-diciembre-enero-febrero-202627",
+    secondaryUrl: "https://www.smn.gob.ar/sites/default/files/pronostico_climatico_trimestral_122026.pdf",
+    secondaryNote: "Informe SMN elaborado el 27/11/2026 (PDF completo)",
   },
   {
     country: "BR",
@@ -47,14 +46,14 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
 ];
 
 const CURADO_ISO: Record<ClimaEntry["country"], string> = {
-  AR: "2026-10-30",
+  AR: "2026-11-27",
   BR: "2026-11-09",
   /** Publicación del mapa (el mapa en sí es del 24/11; la antigüedad mira esa fecha). */
   US: "2026-11-25",
 };
 /** Fecha del dato de base que se muestra (no la de la corrida del cron). USDM = fecha del mapa. */
 const BASE_ISO: Record<ClimaEntry["country"], string> = {
-  AR: "2026-10-30",
+  AR: "2026-11-27",
   BR: "2026-11-09",
   US: "2026-11-24",
 };
@@ -136,9 +135,9 @@ export async function getClima(opts: { blob?: ClimaBlobFile | null; now?: Date }
   const corrida = blob?.ultimaCorrida ?? null;
   const note = actualizadoAt
     ? vigente
-      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 30/10 · INMET 09/11 · USDM 24–25/11 curados.`
-      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 30/10 · INMET 09/11 · USDM 24–25/11.`
-    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 30/10 · INMET 09/11 · USDM 24–25/11 · CPC 19/11";
+      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 09/11 · USDM 24–25/11 curados.`
+      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 09/11 · USDM 24–25/11.`
+    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 09/11 · USDM 24–25/11 · CPC 19/11";
 
   return {
     ok: true,

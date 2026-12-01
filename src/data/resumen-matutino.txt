@@ -1,7 +1,7 @@
-fecha: 2026-11-30 ART
+fecha: 2026-12-01 ART
 titulo_ui: Resumen matutino
 
-CBOT (último cierre vie 27/11, rueda corta post Thanksgiving): soja 465,3 US$/t (+1,8% vs 25/11) · maíz 175,9 (+1,6%) · trigo 208,2 (+0,2%); electrónico 30/11 6:33 ART: soja 467,4 · maíz 182,2 · trigo 220,7
-FX (DolarAPI): oficial 1.625 (cierre 27/11) · blue 1.695 · MEP 1.661,9 · CCL 1.751,3 (act. 29/11) · riesgo país 960 (27/11)
-Mercados (último cierre vie 27/11, rueda corta): S&P +1,6% · Nasdaq +2,3% · Dow +1,2% · UST 10a 4,94% · WTI 84,4 y Brent 92,3 a las 6:34 ART
-Nota: El riesgo país cerró el 27/11 en 960 puntos (1.067 el 26/11). En el electrónico de esta mañana el trigo opera +6,0% y el maíz +3,6% sobre el cierre del viernes.
+CBOT (cierre lun 30/11; soja ene-27, maíz y trigo mar-27): soja 463,3 US$/t (−0,4% vs 27/11) · maíz 179,8 (−1,3%) · trigo 216,4 (−0,3%); electrónico 1/12 6:35 ART: soja 461,1 · maíz 180,0 · trigo 217,6
+FX (DolarAPI, cierre 30/11): oficial 1.630 · blue 1.680 · MEP 1.668,4 · CCL 1.752,6 · riesgo país 960 (27/11)
+Mercados (cierre lun 30/11): S&P +0,7% · Nasdaq +1,4% · Dow +0,1% · UST 10a 4,92% · WTI 83,2 y Brent 89,1 a las 6:35 ART
+Nota: Desde hoy el maíz y el trigo de Chicago se toman sobre la posición marzo 2027 (vence diciembre); la suba de +3,6% y +6,0% que mostraba ayer el electrónico respondía al cambio de posición, no a un movimiento de mercado.

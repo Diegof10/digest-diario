@@ -5,17 +5,17 @@ import { frescuraCiclo } from "@/lib/habiles";
 export const SE_SURTIDOR_CSV_URL =
   "http://datos.energia.gob.ar/dataset/1c181390-5045-475e-94dc-410429be4b17/resource/80ac25de-a44a-4445-9215-090cf55cfda5/download/precios-en-surtidor-resolucin-3142016.csv";
 
-/** IF (relevamiento semana del 20 Nov 2026; mayorista 12→19/11) vía Sociedad Rural de Rosario — publicado 20 Nov 2026. Curated snapshot only. */
+/** IF (último informe semanal, 4.ª baja consecutiva de urea) vía Aplica — publicado 30 Nov 2026. Curated snapshot only. */
 export const FERT_SOURCE_URL =
-  "https://ruralrosario.org/detalle/23602/Fertilizantes-cae-la-urea-internacional-pero-el-costo-sigue-presionando-al-agro-argentino.html";
+  "https://www.aplica.com.ar/post/la-urea-acumula-cuatro-bajas-consecutivas-y-el-mercado-de-fertilizantes-espera-una-se%C3%B1al-desde-india";
 
-const FERT_AS_OF = "2026-11-20";
-const FERT_SOURCE_LABEL = "IF vía Rural de Rosario";
+const FERT_AS_OF = "2026-11-30";
+const FERT_SOURCE_LABEL = "IF vía Aplica";
 
-/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 30 Nov 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 27/11). */
+/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 1 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 30/11). */
 export const GLIFO_SOURCE_URL =
   "https://www.camposimple.com.ar/default/herbicidas/glifosato.html";
-const GLIFO_AS_OF = "2026-11-30";
+const GLIFO_AS_OF = "2026-12-01";
 const GLIFO_SOURCE_LABEL = "Campo Simple";
 const GLIFO_LOW = 5.5; // genérico 66,2% eq.ác. 54% · 20 L
 const GLIFO_HIGH = 5.9; // Power Plus II 54% · 20 L
@@ -164,16 +164,16 @@ function fertPoint(
 }
 
 /**
- * Curated weekly snapshot from Sociedad Rural de Rosario (20 Nov 2026) citing IF report semana del 20/11 (prev. IF 13/11 vía Aplica 16/11: urea 585–595, MAP/DAP 965–995).
+ * Curated weekly snapshot from Aplica (30 Nov 2026) citing último informe IF (prev. IF semana 20/11 vía Rural de Rosario: urea 575–585, MAP/DAP 975–995).
  * Not a live scrape — etiqueta ÚLTIMO_GUARDADO.
- * Urea mayorista 575–585 FCA (media 580, −2%; 12→19/11); urea CFR Argentina 480 (−10).
- * MAP/DAP mayorista 975–995 FCA (media 985, +0,5%); DAP y MAP CFR nominales ~860 sin negocios de importación.
+ * Urea mayorista 565–575 FCA (media 570, −10 / −1,7% semanal); urea CFR Argentina 475 (−1%).
+ * MAP/DAP mayorista 975–995 FCA (sin cambio); el informe no publica CFR de fosfatados → import null.
  */
 function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
   return {
     urea: {
-      local: fertPoint(575, 585, "FCA", "wholesale", "IF semana 20/11 vía Rural de Rosario 20/11: urea granular 575–585 FCA (media 580, −2%)"),
-      import: fertPoint(480, 480, "CFR", "import_replacement", "IF semana 20/11 vía Rural de Rosario 20/11: urea CFR Argentina 480 (−10)"),
+      local: fertPoint(565, 575, "FCA", "wholesale", "IF vía Aplica 30/11: urea granular 565–575 FCA (media 570, −1,7% semanal)"),
+      import: fertPoint(475, 475, "CFR", "import_replacement", "IF vía Aplica 30/11: urea CFR Argentina 475 (−1%)"),
     },
     map: {
       local: fertPoint(
@@ -183,7 +183,7 @@ function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
         "wholesale_bulk_port",
         "IF quotes MAP/DAP as combined FCA range",
       ),
-      import: fertPoint(860, 860, "CFR", "import_replacement", "IF semana 20/11 vía Rural de Rosario 20/11: MAP CFR nominal ~860, sin negocios de importación"),
+      import: null,
     },
     dap: {
       local: fertPoint(
@@ -193,7 +193,7 @@ function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
         "wholesale_bulk_port",
         "IF quotes MAP/DAP as combined FCA range",
       ),
-      import: fertPoint(860, 860, "CFR", "import_replacement", "IF semana 20/11 vía Rural de Rosario 20/11: DAP CFR nominal ~860, sin negocios de importación"),
+      import: null,
     },
   };
 }
@@ -434,7 +434,7 @@ export async function getInsumos(): Promise<InsumosSnapshot> {
   );
 
   const noteParts = [
-    `Fertilizantes: snapshot curado IF vía Sociedad Rural de Rosario (${fmtEsDate(FERT_AS_OF)}), no scrape en vivo.`,
+    `Fertilizantes: snapshot curado IF vía Aplica (${fmtEsDate(FERT_AS_OF)}), no scrape en vivo.`,
     gas.ok
       ? `Gasoil: mediana SE YPF G2 Diurno (retail_pump), n=${gas.point?.nStations}.`
       : `Gasoil: vacío (${gas.error ?? "sin dato"}).`,
@@ -455,7 +455,7 @@ export async function getInsumos(): Promise<InsumosSnapshot> {
       },
       {
         id: "if-rif",
-        label: "IF vía Sociedad Rural de Rosario (curated)",
+        label: "IF vía Aplica (curated)",
         ok: true,
       },
       {

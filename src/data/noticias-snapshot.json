@@ -1,20 +1,20 @@
 {
-  "asOf": "2026-11-30T10:00:00.000Z",
-  "asOfArg": "30/11/2026, 07:00",
+  "asOf": "2026-12-01T10:00:00.000Z",
+  "asOfArg": "01/12/2026, 07:00",
   "maxAgeHours": 48,
   "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
   "valor": null,
-  "note": "Rutina matutina 30/11 · entran alertas SMN 30/11 (La Nación), GEA-BCR 29/11 (La Capital), proyección BCR liquidación 2027 (Infobae 30/11), INTA El Niño (Noticias de Campo 29/11) · salen PAS BCBA 26/11, Res. SAGyP 239/2026 (27/11), alerta SMN 27/11, China 132.000 t (25/11) e INA 25/11 por >48 h",
+  "note": "Rutina matutina 01/12 · entran alertas SMN 01/12 (La Nación), USDA flash 540.000 t soja a China (30/11), AgRural siembra soja Brasil 91% (Globo Rural 30/11) · siguen GEA-BCR 29/11 y BCR liquidación 2027 (30/11) · salen alerta SMN 30/11 (reemplazada) e INTA El Niño 29/11 por >48 h",
   "items": [
     {
-      "title": "SMN: alerta naranja por tormentas fuertes, algunas localmente severas, para hoy lunes 30/11 en Córdoba, San Luis, La Pampa, Mendoza, Catamarca y La Rioja (granizo, ráfagas de hasta 80 km/h, 40–70 mm acumulados) y amarilla por calor extremo en Buenos Aires, Córdoba, San Luis y La Pampa",
+      "title": "SMN: alerta naranja por tormentas fuertes, algunas localmente severas, para hoy martes 1/12 en Santa Fe, La Pampa, San Luis, Chaco, Formosa, Misiones, Corrientes, Santiago del Estero, La Rioja, Mendoza y San Juan (granizo, ráfagas de hasta 80 km/h, 40–70 mm); amarilla por tormentas en Buenos Aires, Entre Ríos y el NOA, y por calor extremo en el extremo sur de Córdoba, norte de La Pampa y oeste bonaerense",
       "source": "La Nación (SMN)",
       "handle": "La Nación",
-      "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-por-tormentas-y-alerta-amarilla-por-calor-extremo-para-este-lunes-30-de-noviembre-nid30112026/",
-      "publishedAt": "2026-11-30T03:00:43.000Z",
-      "publishedAtArg": "30/11 00:00",
+      "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-calor-extremo-para-este-martes-1-de-diciembre-las-nid01122026/",
+      "publishedAt": "2026-12-01T03:49:41.000Z",
+      "publishedAtArg": "01/12 00:49",
       "rank": 1,
-      "text": "SMN: alerta naranja por tormentas fuertes, algunas localmente severas, para hoy lunes 30/11 en Córdoba, San Luis, La Pampa, Mendoza, Catamarca y La Rioja (granizo, ráfagas de hasta 80 km/h, 40–70 mm acumulados) y amarilla por calor extremo en Buenos Aires, Córdoba, San Luis y La Pampa"
+      "text": "SMN: alerta naranja por tormentas fuertes, algunas localmente severas, para hoy martes 1/12 en Santa Fe, La Pampa, San Luis, Chaco, Formosa, Misiones, Corrientes, Santiago del Estero, La Rioja, Mendoza y San Juan (granizo, ráfagas de hasta 80 km/h, 40–70 mm); amarilla por tormentas en Buenos Aires, Entre Ríos y el NOA, y por calor extremo en el extremo sur de Córdoba, norte de La Pampa y oeste bonaerense"
     },
     {
       "title": "GEA-BCR: la cosecha de trigo llega al 10% en la región núcleo con promedios de más de 60 qq/ha en el centro-sur santafesino; soja de primera sembrada al 93%, con resiembras por lluvias y granizo (10–15% en Pergamino, 3–5% en Carlos Pellegrini) y maíz temprano 70% excelente/muy bueno pero con reservas de agua en retroceso en el este",
@@ -27,35 +27,46 @@
       "text": "GEA-BCR: la cosecha de trigo llega al 10% en la región núcleo con promedios de más de 60 qq/ha en el centro-sur santafesino; soja de primera sembrada al 93%, con resiembras por lluvias y granizo (10–15% en Pergamino, 3–5% en Carlos Pellegrini) y maíz temprano 70% excelente/muy bueno pero con reservas de agua en retroceso en el este"
     },
     {
+      "title": "USDA: exportadores privados informaron ventas de 540.000 t de soja a China y 486.000 t a destinos desconocidos para la campaña 2026/27",
+      "titleOriginal": "Export Sales to China and Unknown Destinations: 540,000 metric tons of soybeans for delivery to China and 486,000 metric tons of soybeans to unknown destinations during the 2026/2027 marketing year",
+      "source": "USDA FAS · traducido del inglés",
+      "handle": "USDA",
+      "url": "https://fas-prod.azureedge.us/newsroom/export-sales-china-and-unknown-destinations-44",
+      "publishedAt": "2026-11-30T13:20:22.000Z",
+      "publishedAtArg": "30/11 10:20",
+      "rank": 3,
+      "text": "USDA: exportadores privados informaron ventas de 540.000 t de soja a China y 486.000 t a destinos desconocidos para la campaña 2026/27"
+    },
+    {
+      "title": "AgRural: la siembra de soja en Brasil llega al 91% del área estimada al 26/11 (86% una semana antes, 89% hace un año) y el maíz de verano al 97% en el Centro-Sur; lavouras en desarrollo excelente en la mayoría de los estados, menos favorables en el Sur",
+      "titleOriginal": "Plantio da soja atinge 91% da área no Brasil, diz AgRural",
+      "source": "Globo Rural (AgRural) · traducido del portugués",
+      "handle": "Globo Rural",
+      "url": "https://globorural.globo.com/agricultura/noticia/2026/11/plantio-da-soja-atinge-91percent-da-area-no-brasil-diz-agrural.ghtml",
+      "publishedAt": "2026-11-30T21:08:20.000Z",
+      "publishedAtArg": "30/11 18:08",
+      "rank": 4,
+      "text": "AgRural: la siembra de soja en Brasil llega al 91% del área estimada al 26/11 (86% una semana antes, 89% hace un año) y el maíz de verano al 97% en el Centro-Sur; lavouras en desarrollo excelente en la mayoría de los estados, menos favorables en el Sur"
+    },
+    {
       "title": "BCR proyecta que las seis principales cadenas agroexportadoras liquidarán USD 39.298 millones en 2027, USD 2.309 millones (+6,2%) más que los USD 36.989 millones previstos para 2026 y el segundo mayor registro histórico detrás de 2022",
       "source": "Infobae (Bolsa de Comercio de Rosario)",
       "handle": "Infobae",
       "url": "https://www.infobae.com/economia/2026/11/30/proyectan-cuantos-dolares-aportara-el-agro-en-2027-seria-el-segundo-mayor-registro-historico/",
       "publishedAt": "2026-11-30T05:44:21.000Z",
       "publishedAtArg": "30/11 02:44",
-      "rank": 3,
+      "rank": 5,
       "text": "BCR proyecta que las seis principales cadenas agroexportadoras liquidarán USD 39.298 millones en 2027, USD 2.309 millones (+6,2%) más que los USD 36.989 millones previstos para 2026 y el segundo mayor registro histórico detrás de 2022"
-    },
-    {
-      "title": "INTA: El Niño 2026/27 transita hacia su máxima intensidad entre noviembre y enero y seguiría activo hasta el otoño; recomienda monitoreo sanitario en trigo (fusariosis, royas) y fraccionar el nitrógeno en maíz por pérdidas en suelos saturados",
-      "source": "Noticias de Campo (INTA)",
-      "handle": "Noticias de Campo",
-      "url": "https://www.noticiasdecampo.com/2026/11/29/el-nino-se-consolida-que-recomienda-el-inta-para-cultivos-y-ganaderia/",
-      "publishedAt": "2026-11-29T10:07:39.000Z",
-      "publishedAtArg": "29/11 07:07",
-      "rank": 4,
-      "text": "INTA: El Niño 2026/27 transita hacia su máxima intensidad entre noviembre y enero y seguiría activo hasta el otoño; recomienda monitoreo sanitario en trigo (fusariosis, royas) y fraccionar el nitrógeno en maíz por pérdidas en suelos saturados"
     }
   ],
   "descartadas": [
-    "PAS BCBA 26/11, Res. SAGyP 239/2026 (BO 27/11), China 132.000 t (USDA 25/11), INA 25/11: más de 48 h",
-    "USDA flash sale 4,9 M bu soja a Países Bajos (Farm Progress 27/11): fuera de ventana (antes del sábado 28/11)",
-    "Paro aceitero (Monitor Gremial): notas sin fecha verificable, no confirmado por medios nacionales",
-    "FreSU paros regionales (DeGremiales 30/11): anuncio genérico sin fecha ni alcance portuario",
-    "Conab plantío soja 82,9% (semana al 22/11): ya cubierto, sin boletín nuevo verificado",
+    "Alerta SMN 30/11: reemplazada por la del 01/12",
+    "INTA El Niño (Noticias de Campo 29/11 07:07): más de 48 h",
+    "PAS BCBA 26/11 (soja 39,7%, maíz 52,7%): más de 48 h",
+    "Conab plantío semana 16–22/11: sin boletín nuevo verificado",
     "Retenciones: sin medida nueva; Decreto 423/2026 vigente"
   ],
-  "updatedAt": "2026-11-30T10:00:00.000Z",
-  "updatedBy": "rutina matutina 30/11",
+  "updatedAt": "2026-12-01T10:00:00.000Z",
+  "updatedBy": "rutina matutina 01/12",
   "aviso": null
 }
