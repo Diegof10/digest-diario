@@ -1,7 +1,7 @@
-fecha: 2026-12-02 ART
+fecha: 2026-12-03 ART
 titulo_ui: Resumen matutino
 
-CBOT (cierre mar 1/12; soja ene-27, maíz y trigo mar-27): soja 467,0 US$/t (+0,8% vs 30/11) · maíz 181,3 (+0,8%) · trigo 217,4 (+0,5%); electrónico 2/12 6:32 ART: soja 471,1 · maíz 182,8 · trigo 221,7
-FX (DolarAPI, cierre 1/12): oficial 1.640 · blue 1.665 · MEP 1.659,7 · CCL 1.747,1 · riesgo país 985 (30/11)
-Mercados (cierre mar 1/12): S&P +0,8% · Nasdaq +1,3% · Dow +0,2% · UST 10a 5,05% · WTI 87,1 y Brent 95,8 a las 6:32 ART
-Nota: El trigo de Chicago (mar-27) sube +2,0% en el electrónico de esta mañana (221,7 US$/t a las 6:32 ART) frente al cierre del 1/12.
+CBOT (cierre mié 2/12; soja ene-27, maíz y trigo mar-27): soja 467,8 US$/t (+0,2% vs 1/12) · maíz 183,0 (+0,9%) · trigo 217,9 (+0,2%); electrónico 3/12 6:38 ART: soja 467,7 · maíz 182,4 · trigo 216,7
+FX (DolarAPI, cierre 2/12): oficial 1.640 · blue 1.670 · MEP 1.659,5 · CCL 1.750,7 · riesgo país 969 (1/12)
+Mercados (cierre mié 2/12): S&P 0,0% · Nasdaq −0,4% · Dow +0,6% · UST 10a 5,08% · WTI 86,1 y Brent 91,4 a las 6:38 ART
+Nota: Según estimaciones citadas por Brownfield (2/12), China lleva compradas cerca de 22 Mt de soja de EE.UU. frente a su compromiso de 25 Mt; las negociaciones entre Washington y Pekín se retoman a mediados de diciembre.

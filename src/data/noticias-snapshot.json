@@ -1,64 +1,72 @@
 {
-  "asOf": "2026-12-02T10:00:00.000Z",
-  "asOfArg": "02/12/2026, 07:00",
+  "asOf": "2026-12-03T10:00:00.000Z",
+  "asOfArg": "03/12/2026, 07:00",
   "maxAgeHours": 48,
   "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
   "valor": null,
-  "note": "Rutina matutina 02/12 · entran alertas SMN 02/12 (La Nación), USDA flash 198.000 t soja a China (01/12), Conab siembra soja Brasil 89,5% (Canal Rural 01/12) e IF relaciones insumo/producto (SAFRAS 01/12) · salen GEA-BCR 29/11 y BCR liquidación 2027 (30/11) por >48 h, alerta SMN 01/12 (reemplazada) y AgRural 91% (reemplazada por Conab)",
+  "note": "Rutina matutina 03/12 · entran picudo negro en 21% del área sojera de Córdoba (Aapresid vía Bichos de Campo 02/12), INASE Res. 667/2026 uso propio (BO 02/12), SEA Santa Fe soja tardía 600.000 ha (La Capital 03/12), EUDR 7 M ha habilitadas (TN 03/12) y StoneX soja Brasil 184,61 Mt (CNN Brasil/Reuters 01/12) · salen alerta SMN 02/12, USDA 198.000 t a China, Conab 89,5% e IF relaciones insumo/producto (sin hecho nuevo)",
   "items": [
     {
-      "title": "SMN: alerta naranja por tormentas para hoy miércoles 2/12 en Chaco, Formosa, Catamarca, Tucumán, Salta y Jujuy (granizo ocasional, ráfagas de hasta 90 km/h, 20–60 mm); amarilla por tormentas en Buenos Aires, La Pampa, Santa Fe, Entre Ríos, Corrientes, Misiones, Córdoba, San Juan, San Luis, Mendoza y Santiago del Estero, y por calor extremo en el noroeste bonaerense, parte de La Pampa y San Luis",
-      "source": "La Nación (SMN)",
-      "handle": "La Nación",
-      "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-calor-extremo-para-este-miercoles-2-de-diciembre-las-nid02122026/",
-      "publishedAt": "2026-12-02T03:53:58.000Z",
-      "publishedAtArg": "02/12 00:53",
+      "title": "Aapresid (REM): el picudo negro de la soja ya aparece en el 21% del área sojera de Córdoba y entra por primera vez al mapa de plagas de la provincia; en Córdoba el área tratada fue baja y la plaga muestra registros en el noroeste santafesino con tendencia a migrar hacia el sur",
+      "source": "Bichos de Campo (Aapresid REM)",
+      "handle": "Bichos de Campo",
+      "url": "https://bichosdecampo.com/el-amigo-indeseado-del-noa-gana-terreno-en-cordoba-el-picudo-negro-ya-aparece-en-el-21-del-area-sojera-provincial/",
+      "publishedAt": "2026-12-02T17:10:54.000Z",
+      "publishedAtArg": "02/12 14:10",
       "rank": 1,
-      "text": "SMN: alerta naranja por tormentas para hoy miércoles 2/12 en Chaco, Formosa, Catamarca, Tucumán, Salta y Jujuy (granizo ocasional, ráfagas de hasta 90 km/h, 20–60 mm); amarilla por tormentas en Buenos Aires, La Pampa, Santa Fe, Entre Ríos, Corrientes, Misiones, Córdoba, San Juan, San Luis, Mendoza y Santiago del Estero, y por calor extremo en el noroeste bonaerense, parte de La Pampa y San Luis"
+      "text": "Aapresid (REM): el picudo negro de la soja ya aparece en el 21% del área sojera de Córdoba y entra por primera vez al mapa de plagas de la provincia; en Córdoba el área tratada fue baja y la plaga muestra registros en el noroeste santafesino con tendencia a migrar hacia el sur"
     },
     {
-      "title": "USDA: exportadores privados informaron ventas de 198.000 t de soja a China para la campaña 2026/27, segunda venta flash a China en dos días tras las 540.000 t (y 486.000 t a destinos desconocidos) del 30/11",
-      "titleOriginal": "Export Sales to China: Private exporters reported sales of 198,000 metric tons of soybeans for delivery to China during the 2026/2027 marketing year",
-      "source": "USDA FAS · traducido del inglés",
-      "handle": "USDA",
-      "url": "https://fas-prod.azureedge.us/newsroom/export-sales-china-114",
-      "publishedAt": "2026-12-01T14:22:00.000Z",
-      "publishedAtArg": "01/12 11:22",
+      "title": "INASE (Res. 667/2026): amplía la documentación obligatoria de la semilla de uso propio; remitos de entrega y contratos o facturas de terceros que procesan y depositan semilla propia deberán detallar cantidad, especie, variedad, clase y categoría (deroga la norma de facturación de 2004)",
+      "source": "Boletín Oficial (INASE)",
+      "handle": "Boletín Oficial",
+      "url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351245/20261202",
+      "publishedAt": "2026-12-02T03:00:00.000Z",
+      "publishedAtArg": "02/12 (edición del día)",
       "rank": 2,
-      "text": "USDA: exportadores privados informaron ventas de 198.000 t de soja a China para la campaña 2026/27, segunda venta flash a China en dos días tras las 540.000 t (y 486.000 t a destinos desconocidos) del 30/11"
+      "text": "INASE (Res. 667/2026): amplía la documentación obligatoria de la semilla de uso propio; remitos de entrega y contratos o facturas de terceros que procesan y depositan semilla propia deberán detallar cantidad, especie, variedad, clase y categoría (deroga la norma de facturación de 2004)"
     },
     {
-      "title": "Conab: la siembra de soja en Brasil llega al 89,5% del área prevista (82,9% la semana anterior, 84,5% hace un año y 87,4% de promedio en cinco años); Mato Grosso y São Paulo ya terminaron",
-      "titleOriginal": "Outro estado conclui semeadura de soja no Brasil; Conab aponta plantio a quase 90%",
-      "source": "Canal Rural (Conab) · traducido del portugués",
-      "handle": "Canal Rural",
-      "url": "https://www.canalrural.com.br/agricultura/projeto-soja-brasil/outro-estado-conclui-semeadura-de-soja-no-brasil-conab-aponta-plantio-a-quase-90/",
-      "publishedAt": "2026-12-01T14:40:45.000Z",
-      "publishedAtArg": "01/12 11:40",
+      "title": "Bolsa de Comercio de Santa Fe (SEA 25/11–1/12): arrancó la siembra de soja tardía en el centro-norte santafesino con una intención de 600.000 ha, similar a 2025/26; las lluvias de cierre de semana frenaron la cosecha de trigo y las siembras de soja temprana, arroz, algodón y sorgo (4 a 76 mm)",
+      "source": "La Capital (Bolsa de Comercio de Santa Fe)",
+      "handle": "La Capital",
+      "url": "https://www.lacapital.com.ar/agro/arranco-la-siembra-soja-tardia-el-centro-norte-santa-fe-y-proyectan-600000-hectareas-n10295453.html",
+      "publishedAt": "2026-12-03T09:10:00.000Z",
+      "publishedAtArg": "03/12 06:10",
       "rank": 3,
-      "text": "Conab: la siembra de soja en Brasil llega al 89,5% del área prevista (82,9% la semana anterior, 84,5% hace un año y 87,4% de promedio en cinco años); Mato Grosso y São Paulo ya terminaron"
+      "text": "Bolsa de Comercio de Santa Fe (SEA 25/11–1/12): arrancó la siembra de soja tardía en el centro-norte santafesino con una intención de 600.000 ha, similar a 2025/26; las lluvias de cierre de semana frenaron la cosecha de trigo y las siembras de soja temprana, arroz, algodón y sorgo (4 a 76 mm)"
     },
     {
-      "title": "Ingeniería en Fertilizantes: la relación urea/maíz queda en 3,35 t (7% sobre el promedio y 23% sobre igual semana de 2025) y MAP/maíz en 5,79 t, la más alta desde julio de 2022; la licitación de India por 1,5 Mt de urea cierra el 8/12 y en fosfatados el riesgo pasa a ser de abastecimiento",
-      "source": "SAFRAS & Mercado (Ingeniería en Fertilizantes)",
-      "handle": "SAFRAS & Mercado",
-      "url": "https://safras.com.br/es/demanda-de-nitrogeno-quedara-atada-al-maiz-tardio-if/",
-      "publishedAt": "2026-12-01T13:49:34.000Z",
-      "publishedAtArg": "01/12 10:49",
+      "title": "EUDR: a menos de un mes de que la UE exija certificar no deforestación para soja y carne, la Federación de Acopiadores informa 7 millones de hectáreas habilitadas y plantas de silo certificadas; el comisario europeo Sefcovic valoró los sistemas argentinos de trazabilidad (VISEC)",
+      "source": "TN Campo",
+      "handle": "TN",
+      "url": "https://tn.com.ar/campo/2026/12/03/la-union-europea-reconoce-la-trazabilidad-argentina-en-soja-carne-y-madera/",
+      "publishedAt": "2026-12-03T08:02:00.000Z",
+      "publishedAtArg": "03/12 05:02",
       "rank": 4,
-      "text": "Ingeniería en Fertilizantes: la relación urea/maíz queda en 3,35 t (7% sobre el promedio y 23% sobre igual semana de 2025) y MAP/maíz en 5,79 t, la más alta desde julio de 2022; la licitación de India por 1,5 Mt de urea cierra el 8/12 y en fosfatados el riesgo pasa a ser de abastecimiento"
+      "text": "EUDR: a menos de un mes de que la UE exija certificar no deforestación para soja y carne, la Federación de Acopiadores informa 7 millones de hectáreas habilitadas y plantas de silo certificadas; el comisario europeo Sefcovic valoró los sistemas argentinos de trazabilidad (VISEC)"
+    },
+    {
+      "title": "StoneX estima la cosecha de soja de Brasil 2026/27 en un récord de 184,61 Mt (184,95 Mt en noviembre) y sube el maíz de segunda (safrinha) a 114,39 Mt; advierte que si persisten las lluvias intensas a comienzos de 2027 se atrasaría la cosecha de soja y se acortaría la ventana de siembra de la safrinha",
+      "titleOriginal": "StoneX prevê safra recorde de soja de 184,6 milhões de toneladas",
+      "source": "CNN Brasil (Reuters/StoneX) · traducido del portugués",
+      "handle": "CNN Brasil",
+      "url": "https://www.cnnbrasil.com.br/agro/stonex-faz-leves-ajustes/",
+      "publishedAt": "2026-12-02T00:18:00.000Z",
+      "publishedAtArg": "01/12 21:18",
+      "rank": 5,
+      "text": "StoneX estima la cosecha de soja de Brasil 2026/27 en un récord de 184,61 Mt (184,95 Mt en noviembre) y sube el maíz de segunda (safrinha) a 114,39 Mt; advierte que si persisten las lluvias intensas a comienzos de 2027 se atrasaría la cosecha de soja y se acortaría la ventana de siembra de la safrinha"
     }
   ],
   "descartadas": [
-    "Alerta SMN 01/12: reemplazada por la del 02/12",
-    "GEA-BCR 29/11 y BCR liquidación 2027 (30/11): más de 48 h",
-    "USDA 540.000 t a China (30/11): fusionada con la venta del 01/12",
-    "AgRural siembra soja Brasil 91% (30/11): reemplazada por Conab 89,5% (01/12)",
-    "Paro aceitero en Gran Rosario (Monitor Gremial 02/12): sin confirmación en medios primarios ni BCR; no se publica",
-    "SAGyP Res. 245/2026 (BO 02/12, OGM): sin impacto directo en la decisión del productor",
-    "Reclamos CARBAP/legisladores por retenciones (01/12): sin medida nueva"
+    "Alerta SMN 03/12 (La Nación): amarilla por tormentas solo en Jujuy y Tierra del Fuego y por calor en el oeste de Chubut; sin alertas en zonas agrícolas pampeanas",
+    "USDA 198.000 t soja a China (01/12), Conab 89,5% (01/12) e IF insumo/producto (01/12): ya publicadas el 02/12, sin hecho nuevo",
+    "Paro aceitero nacional 03/12 (DeGremiales): sin confirmación en medios primarios (La Capital, Infocampo, Clarín Rural, La Nación); no se publica",
+    "DJVE 105 Mt en 11 meses (Infocampo 02/12): dato de registro sin impacto directo en la decisión",
+    "Crush récord NASS EE.UU. de octubre (01/12) y Harvest Fuel Relief USDA: sin impacto directo en el productor argentino",
+    "Avellaneda Online 01/12 'baja permanente de retenciones soja 33% a 26%': reedición de un anuncio de julio de 2025, sin medida nueva"
   ],
-  "updatedAt": "2026-12-02T10:00:00.000Z",
-  "updatedBy": "rutina matutina 02/12",
+  "updatedAt": "2026-12-03T10:00:00.000Z",
+  "updatedBy": "rutina matutina 03/12",
   "aviso": null
 }
