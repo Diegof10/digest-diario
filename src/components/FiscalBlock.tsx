@@ -146,7 +146,14 @@ export default function FiscalBlock({ fiscal }: { fiscal: FiscalSnapshot }) {
                     key={i}
                     className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[11px] leading-snug"
                   >
-                    <span className="font-medium">{v.concepto}</span>
+                    <span className="font-medium">
+                      {v.concepto}
+                      {v.orientativo ? (
+                        <span className="ml-1.5 align-middle text-[9px] font-semibold normal-case tracking-normal opacity-55">
+                          orientativo
+                        </span>
+                      ) : null}
+                    </span>
                     <span className="tabular-nums opacity-70">{v.ventana}</span>
                     <span className="w-full text-[9px] opacity-50">Fuente: ARCA</span>
                   </li>

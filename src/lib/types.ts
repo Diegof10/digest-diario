@@ -175,6 +175,8 @@ export interface FiscalVencimiento {
   vence?: string | null;
   detalle?: string | null;
   fuente?: string | null;
+  /** Si es true, el panel muestra la etiqueta pública «orientativo». */
+  orientativo?: boolean;
 }
 
 export interface FiscalSnapshot {
