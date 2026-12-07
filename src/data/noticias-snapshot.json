@@ -1,41 +1,72 @@
 {
-  "asOf": "2026-12-07T10:00:00.000Z",
-  "asOfArg": "07/12/2026, 07:00",
-  "maxAgeHours": 48,
-  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
-  "valor": null,
-  "note": "Rutina matutina 07/12 · entran alerta naranja SMN por tormentas en Córdoba para el lunes 7/12 (La Nación 06/12) e IF: plaza sin MAP/DAP físico y Solmix agotado (Bichos de Campo 05/12) · salen BCBA PAS, SAGyP Res. 2101/2026, USDA 259.000 t y perspectiva BCBA (más de 48 h) · fin de semana sin otros eventos que pasen el filtro",
-  "items": [
-    {
-      "title": "SMN: alerta naranja para el lunes 7/12 por tormentas fuertes, algunas localmente severas, en Córdoba, San Luis y La Rioja, con 50–90 mm acumulados en cortos períodos, granizo de diversos tamaños y ráfagas de más de 90 km/h; alerta amarilla en La Pampa, noreste de Córdoba, sur de San Luis, Mendoza, San Juan y Chubut",
-      "source": "La Nación (SMN)",
-      "handle": "La Nación",
-      "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-lunes-7-de-diciembre-las-provincias-afectadas-nid06122026/",
-      "publishedAt": "2026-12-07T00:03:05.000Z",
-      "publishedAtArg": "06/12 21:03",
-      "rank": 1,
-      "text": "SMN: alerta naranja para el lunes 7/12 por tormentas fuertes, algunas localmente severas, en Córdoba, San Luis y La Rioja, con 50–90 mm acumulados en cortos períodos, granizo de diversos tamaños y ráfagas de más de 90 km/h; alerta amarilla en La Pampa, noreste de Córdoba, sur de San Luis, Mendoza, San Juan y Chubut"
-    },
-    {
-      "title": "IF Ingeniería en Fertilizantes: la plaza argentina se quedó sin MAP ni DAP físico y sin barcos en camino, con soja y maíz tardío y de segunda por sembrar; el único importador con stock los ofrece a 1.030–1.040 US$/t; faltan mezclas NPS, SPS y TSP y se agotó el Solmix (UAN + tiosulfato) tras el cierre de la planta de Bunge en Campana; en urea la oferta cubre la siembra",
-      "source": "Bichos de Campo / Valor Soja (IF)",
-      "handle": "Bichos de Campo",
-      "url": "https://bichosdecampo.com/argentina-opera-con-existencias-minimas-de-fertilizantes-fosfatados-pero-los-precios-apenas-se-enteraron-ante-una-demanda-flojisima/",
-      "publishedAt": "2026-12-05T14:11:58.000Z",
-      "publishedAtArg": "05/12 11:11",
-      "rank": 2,
-      "text": "IF Ingeniería en Fertilizantes: la plaza argentina se quedó sin MAP ni DAP físico y sin barcos en camino, con soja y maíz tardío y de segunda por sembrar; el único importador con stock los ofrece a 1.030–1.040 US$/t; faltan mezclas NPS, SPS y TSP y se agotó el Solmix (UAN + tiosulfato) tras el cierre de la planta de Bunge en Campana; en urea la oferta cubre la siembra"
-    }
-  ],
-  "descartadas": [
-    "BCBA PAS 03/12, SAGyP Res. 2101/2026 (BO 03/12), USDA 259.000 t soja a China (03/12) y perspectiva BCBA 3–9/12: más de 48 h",
-    "USDA FAS 267.000 t de soja a China (04/12): más de 48 h al corte de las 7:00 del 07/12",
-    "BCR GEA reservas de agua en zona núcleo (informe 03/12, republicado por TN 06/12): más de 48 h, nota repetida",
-    "BCR trigo sudeste cordobés con rindes de menos de 10 qq/ha (Agrofy 04/12 11:43): más de 48 h",
-    "Notas de retenciones (Decreto 423/2026, anuncios de mayo/julio) y paro de puertos de agosto: sin hecho nuevo",
-    "Emergencia agropecuaria Carbap / Salado (nota de nov-2025 recirculada): vieja"
-  ],
-  "updatedAt": "2026-12-07T10:00:00.000Z",
-  "updatedBy": "rutina matutina 07/12",
-  "aviso": null
+ "asOf": "2026-12-07T21:10:00.000Z",
+ "asOfArg": "07/12/2026, 18:10",
+ "maxAgeHours": 48,
+ "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
+ "valor": null,
+ "note": "Rutina tarde respaldo · filtro manual · 07/12/2026, 18:10 ARG",
+ "items": [
+  {
+   "title": "El SMN advirtió por tormentas fuertes y granizo: diez provincias bajo alerta y lluvias de hasta 100 mm",
+   "source": "Agrofy News",
+   "handle": "Agrofy News",
+   "url": "https://news.agrofy.com.ar/noticia/217148/smn-advirtio-tormentas-fuertes-granizo-diez-provincias-alerta-lluvias-100-mm",
+   "publishedAt": "2026-12-07T11:23:00.000Z",
+   "publishedAtArg": "07/12 08:23",
+   "rank": 1,
+   "text": "El SMN advirtió por tormentas fuertes y granizo: diez provincias bajo alerta y lluvias de hasta 100 mm"
+  },
+  {
+   "title": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región",
+   "source": "Agroverdad (OMM)",
+   "handle": "Agroverdad",
+   "url": "https://agroverdad.com.ar/2026/12/clima-advierten-que-el-nino-se-acerca-a-su-pico-hasta-cuando-se-extenderia-y-como-afectaria-por-region",
+   "publishedAt": "2026-12-07T17:45:52.000Z",
+   "publishedAtArg": "07/12 14:45",
+   "rank": 2,
+   "text": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región"
+  },
+  {
+   "title": "AgRural: la siembra de soja 2026/27 alcanza el 94% en Brasil, con Mato Grosso promisorio y atención por exceso de humedad en el Sur y menos lluvias en parte del Matopiba",
+   "titleOriginal": "Plantio de soja alcança 94% com MT promissor e atenção no Sul e no Matopiba",
+   "source": "AgRural · traducido del portugués",
+   "handle": "AgRural",
+   "url": "https://agrural.com.br/imprensa-07-12-26/",
+   "publishedAt": "2026-12-07T11:55:00.000Z",
+   "publishedAtArg": "07/12 08:55",
+   "rank": 3,
+   "text": "AgRural: la siembra de soja 2026/27 alcanza el 94% en Brasil, con Mato Grosso promisorio y atención por exceso de humedad en el Sur y menos lluvias en parte del Matopiba"
+  },
+  {
+   "title": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto",
+   "source": "TodoAgro (Sociedad Rural de Rosario)",
+   "handle": "TodoAgro",
+   "url": "https://www.todoagro.com.ar/no-todas-son-espigas-de-oro-el-trigo-del-sur-santafesino-rindio-menos-de-lo-previsto/",
+   "publishedAt": "2026-12-07T13:57:14.000Z",
+   "publishedAtArg": "07/12 10:57",
+   "rank": 4,
+   "text": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto"
+  },
+  {
+   "title": "EUDR: Hasta los propios funcionarios europeos reconocen que se les viene la noche con el aprovisionamiento de harina de soja",
+   "source": "Bichos de Campo / Valor Soja",
+   "handle": "Bichos de Campo",
+   "url": "https://bichosdecampo.com/eudr-hasta-los-propios-funcionarios-europeos-reconocen-que-se-les-viene-la-noche-con-el-aprovisionamiento-de-harina-de-soja/",
+   "publishedAt": "2026-12-07T14:48:31.000Z",
+   "publishedAtArg": "07/12 11:48",
+   "rank": 5,
+   "text": "EUDR: Hasta los propios funcionarios europeos reconocen que se les viene la noche con el aprovisionamiento de harina de soja"
+  }
+ ],
+ "descartadas": [
+  "Cron tarde RSS (17:54 ART / asOf blob 20:54Z): entraron notas blandas — Retenciones: recaudación 2026 por encima de lo proyectado (Infocampo, análisis sin medida), trigo récord de divisas US$ 4.700 M (Clarín Rural, divisas/precios), Laura Passerini reelecta en la BCCBA (Agroverdad, institucional), bioplásticos (Infocampo, nota de industria) — se sacan",
+  "Infocampo cumulonimbus (educativa), LN 52.000 ha estancia Lázaro Báez (color): no eventos",
+  "Infocampo El Niño caminos rurales Santa Fe (lechería): planificación, no evento",
+  "IF sin MAP/DAP físico (Bichos 05/12 11:11): más de 48 h",
+  "USDA flash 07/12: 141.000 t soja a destino desconocido (no China)",
+  "Paro puertos ANDigital: nota del 3/8/2026 recirculada"
+ ],
+ "updatedAt": "2026-12-07T21:10:00.000Z",
+ "updatedBy": "rutina tarde respaldo 07/12",
+ "aviso": null
 }
