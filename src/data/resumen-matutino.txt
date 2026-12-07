@@ -1,7 +1,7 @@
-fecha: 2026-12-04 ART
+fecha: 2026-12-07 ART
 titulo_ui: Resumen matutino
 
-CBOT (cierre jue 3/12; soja ene-27, maíz y trigo mar-27): soja 463,7 US$/t (−0,9% vs 2/12) · maíz 183,1 (+0,1%) · trigo 216,6 (−0,6%); electrónico 4/12 6:32 ART: soja 460,3 · maíz 181,6 · trigo 215,5
-FX (DolarAPI, cierre 3/12): oficial 1.645 · blue 1.665 · MEP 1.662,3 · CCL 1.750,6 · riesgo país 996 (2/12)
-Mercados (cierre jue 3/12): S&P +0,1% · Nasdaq +0,3% · Dow −0,2% · UST 10a 5,08% · WTI 82,8 y Brent 90,9 a las 6:33 ART
-Nota: La Bolsa de Cereales de Buenos Aires elevó el 3/12 su estimación de trigo 2026/27 a 25 Mt (+1,6 Mt), con el 37,9% del área cosechada y un rinde medio de 33 qq/ha.
+CBOT (cierre vie 4/12; soja ene-27, maíz y trigo mar-27): soja 462,2 US$/t (−0,3% vs 3/12) · maíz 181,2 (−1,0%) · trigo 214,8 (−0,8%); electrónico 7/12 6:36 ART: soja 461,0 · maíz 181,0 · trigo 214,3
+FX (DolarAPI, cierre 4/12): oficial 1.645 · blue 1.660 · MEP 1.659,4 · CCL 1.749,1 · riesgo país 923 (4/12)
+Mercados (cierre vie 4/12): S&P −1,5% · Nasdaq −2,4% · Dow −0,8% · UST 10a 5,02% · WTI 83,7 y Brent 92,4 a las 6:37 ART
+Nota: El SMN emitió para el lunes 7/12 alerta naranja por tormentas fuertes, algunas localmente severas, en Córdoba, San Luis y La Rioja, con 50–90 mm acumulados, granizo y ráfagas de más de 90 km/h.

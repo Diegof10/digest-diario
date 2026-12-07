@@ -1,61 +1,41 @@
 {
-  "asOf": "2026-12-04T10:00:00.000Z",
-  "asOfArg": "04/12/2026, 07:00",
+  "asOf": "2026-12-07T10:00:00.000Z",
+  "asOfArg": "07/12/2026, 07:00",
   "maxAgeHours": 48,
   "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
   "valor": null,
-  "note": "Rutina matutina 04/12 · entran BCBA PAS trigo 25 Mt y avance soja/maíz (03/12), SAGyP Res. 2101/2026 DJVE e importación temporaria (BO 03/12), USDA 259.000 t soja a China (03/12) y perspectiva agroclimática BCBA 3–9/12 (Infobae 03/12) · salen picudo negro, INASE Res. 667/2026, SEA Santa Fe, EUDR y StoneX (publicadas ayer, sin hecho nuevo)",
+  "note": "Rutina matutina 07/12 · entran alerta naranja SMN por tormentas en Córdoba para el lunes 7/12 (La Nación 06/12) e IF: plaza sin MAP/DAP físico y Solmix agotado (Bichos de Campo 05/12) · salen BCBA PAS, SAGyP Res. 2101/2026, USDA 259.000 t y perspectiva BCBA (más de 48 h) · fin de semana sin otros eventos que pasen el filtro",
   "items": [
     {
-      "title": "Bolsa de Cereales (PAS 03/12): eleva la producción de trigo 2026/27 a 25 Mt (+1,6 Mt) por mayor área (6,7 M ha) y rindes; cosecha 37,9% con 33 qq/ha de media (45–48 qq/ha en ambos Núcleos y Córdoba 2–4 qq/ha arriba de lo previsto); siembra de soja 48,6% de 17 M ha y maíz 57,4% de 8,4 M ha, con falta de humedad superficial en Núcleo Sur y sur de Santa Fe",
-      "source": "Valor Agregado Agro (BCBA)",
-      "handle": "Valor Agregado",
-      "url": "https://www.valoragregadoagro.com/2026/12/03/trigo-cordoba-produccion-record-ingreso-dolares/",
-      "publishedAt": "2026-12-04T00:32:03.000Z",
-      "publishedAtArg": "03/12 21:32",
+      "title": "SMN: alerta naranja para el lunes 7/12 por tormentas fuertes, algunas localmente severas, en Córdoba, San Luis y La Rioja, con 50–90 mm acumulados en cortos períodos, granizo de diversos tamaños y ráfagas de más de 90 km/h; alerta amarilla en La Pampa, noreste de Córdoba, sur de San Luis, Mendoza, San Juan y Chubut",
+      "source": "La Nación (SMN)",
+      "handle": "La Nación",
+      "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-lunes-7-de-diciembre-las-provincias-afectadas-nid06122026/",
+      "publishedAt": "2026-12-07T00:03:05.000Z",
+      "publishedAtArg": "06/12 21:03",
       "rank": 1,
-      "text": "Bolsa de Cereales (PAS 03/12): eleva la producción de trigo 2026/27 a 25 Mt (+1,6 Mt) por mayor área (6,7 M ha) y rindes; cosecha 37,9% con 33 qq/ha de media (45–48 qq/ha en ambos Núcleos y Córdoba 2–4 qq/ha arriba de lo previsto); siembra de soja 48,6% de 17 M ha y maíz 57,4% de 8,4 M ha, con falta de humedad superficial en Núcleo Sur y sur de Santa Fe"
+      "text": "SMN: alerta naranja para el lunes 7/12 por tormentas fuertes, algunas localmente severas, en Córdoba, San Luis y La Rioja, con 50–90 mm acumulados en cortos períodos, granizo de diversos tamaños y ráfagas de más de 90 km/h; alerta amarilla en La Pampa, noreste de Córdoba, sur de San Luis, Mendoza, San Juan y Chubut"
     },
     {
-      "title": "SAGyP (Res. 2101/2026): modifica el registro de DJVE a pedido de ARCA, permite fijar precios FOB y registrar DJVE en feriados argentinos que no lo son en EE.UU., agrega campos de contrato a fijar y flexibiliza la importación temporaria de soja (DJVE 360 con pago al embarque); sin cambios en alícuotas, rige desde el 4/12",
-      "source": "Boletín Oficial (SAGyP) · La Nación",
-      "handle": "Boletín Oficial",
-      "url": "https://www.boletinoficial.gob.ar/detalleAviso/primera/351314/20261203",
-      "publishedAt": "2026-12-03T03:00:00.000Z",
-      "publishedAtArg": "03/12 (edición del día)",
+      "title": "IF Ingeniería en Fertilizantes: la plaza argentina se quedó sin MAP ni DAP físico y sin barcos en camino, con soja y maíz tardío y de segunda por sembrar; el único importador con stock los ofrece a 1.030–1.040 US$/t; faltan mezclas NPS, SPS y TSP y se agotó el Solmix (UAN + tiosulfato) tras el cierre de la planta de Bunge en Campana; en urea la oferta cubre la siembra",
+      "source": "Bichos de Campo / Valor Soja (IF)",
+      "handle": "Bichos de Campo",
+      "url": "https://bichosdecampo.com/argentina-opera-con-existencias-minimas-de-fertilizantes-fosfatados-pero-los-precios-apenas-se-enteraron-ante-una-demanda-flojisima/",
+      "publishedAt": "2026-12-05T14:11:58.000Z",
+      "publishedAtArg": "05/12 11:11",
       "rank": 2,
-      "text": "SAGyP (Res. 2101/2026): modifica el registro de DJVE a pedido de ARCA, permite fijar precios FOB y registrar DJVE en feriados argentinos que no lo son en EE.UU., agrega campos de contrato a fijar y flexibiliza la importación temporaria de soja (DJVE 360 con pago al embarque); sin cambios en alícuotas, rige desde el 4/12"
-    },
-    {
-      "title": "USDA: exportadores privados informaron ventas de 259.000 t de soja a China para la campaña 2026/27; en la semana ya van cerca de 1 Mt confirmadas a China y 486.000 t a destinos desconocidos (Reuters)",
-      "titleOriginal": "Export Sales to China: Private exporters reported sales of 259,000 metric tons of soybeans received in the reporting period for delivery to China during the 2026/2027 marketing year",
-      "source": "USDA FAS · traducido del inglés",
-      "handle": "USDA",
-      "url": "https://fas-prod.azureedge.us/newsroom/export-sales-china-115",
-      "publishedAt": "2026-12-03T13:29:09.000Z",
-      "publishedAtArg": "03/12 10:29",
-      "rank": 3,
-      "text": "USDA: exportadores privados informaron ventas de 259.000 t de soja a China para la campaña 2026/27; en la semana ya van cerca de 1 Mt confirmadas a China y 486.000 t a destinos desconocidos (Reuters)"
-    },
-    {
-      "title": "Perspectiva agroclimática BCBA (3 al 9/12): un frente de tormenta deja más de 150 mm en el norte del NOA, Chaco y Misiones, y menos de 10 mm en el centro de la Región Pampeana; después entra aire frío con riesgo de heladas y luego vuelven los vientos tropicales con máximas que alcanzarían 40 °C",
-      "source": "Infobae Revista Chacra (BCBA, Eduardo Sierra)",
-      "handle": "Infobae",
-      "url": "https://www.infobae.com/revista-chacra/2026/12/03/diciembre-arranca-con-lluvias-temperaturas-que-superarian-los-40c-y-riesgo-de-heladas/",
-      "publishedAt": "2026-12-03T18:00:00.000Z",
-      "publishedAtArg": "03/12 15:00",
-      "rank": 4,
-      "text": "Perspectiva agroclimática BCBA (3 al 9/12): un frente de tormenta deja más de 150 mm en el norte del NOA, Chaco y Misiones, y menos de 10 mm en el centro de la Región Pampeana; después entra aire frío con riesgo de heladas y luego vuelven los vientos tropicales con máximas que alcanzarían 40 °C"
+      "text": "IF Ingeniería en Fertilizantes: la plaza argentina se quedó sin MAP ni DAP físico y sin barcos en camino, con soja y maíz tardío y de segunda por sembrar; el único importador con stock los ofrece a 1.030–1.040 US$/t; faltan mezclas NPS, SPS y TSP y se agotó el Solmix (UAN + tiosulfato) tras el cierre de la planta de Bunge en Campana; en urea la oferta cubre la siembra"
     }
   ],
   "descartadas": [
-    "Picudo negro Córdoba (02/12), INASE Res. 667/2026 (02/12), SEA Santa Fe soja tardía (03/12), EUDR 7 M ha (03/12) y StoneX Brasil (01/12): ya publicadas el 03/12, sin hecho nuevo",
-    "MAGyP Informe Semanal 03/12 (soja 48%): duplica el avance de siembra de la BCBA",
-    "Licitación de India por 1,5 Mt de urea (27/11): más de 48 h",
-    "Recaudación ARCA de noviembre con derechos de exportación (iProfesional 01/12): dato fiscal sin impacto directo en la decisión",
-    "Alertas por heladas del SMN 04/12 encontradas en buscador: corresponden al SMN de México, no a Argentina"
+    "BCBA PAS 03/12, SAGyP Res. 2101/2026 (BO 03/12), USDA 259.000 t soja a China (03/12) y perspectiva BCBA 3–9/12: más de 48 h",
+    "USDA FAS 267.000 t de soja a China (04/12): más de 48 h al corte de las 7:00 del 07/12",
+    "BCR GEA reservas de agua en zona núcleo (informe 03/12, republicado por TN 06/12): más de 48 h, nota repetida",
+    "BCR trigo sudeste cordobés con rindes de menos de 10 qq/ha (Agrofy 04/12 11:43): más de 48 h",
+    "Notas de retenciones (Decreto 423/2026, anuncios de mayo/julio) y paro de puertos de agosto: sin hecho nuevo",
+    "Emergencia agropecuaria Carbap / Salado (nota de nov-2025 recirculada): vieja"
   ],
-  "updatedAt": "2026-12-04T10:00:00.000Z",
-  "updatedBy": "rutina matutina 04/12",
+  "updatedAt": "2026-12-07T10:00:00.000Z",
+  "updatedBy": "rutina matutina 07/12",
   "aviso": null
 }

@@ -5,17 +5,17 @@ import { frescuraCiclo } from "@/lib/habiles";
 export const SE_SURTIDOR_CSV_URL =
   "http://datos.energia.gob.ar/dataset/1c181390-5045-475e-94dc-410429be4b17/resource/80ac25de-a44a-4445-9215-090cf55cfda5/download/precios-en-surtidor-resolucin-3142016.csv";
 
-/** IF (último informe semanal, 4.ª baja consecutiva de urea) vía Aplica — publicado 30 Nov 2026. Curated snapshot only. */
+/** IF (informe semanal: plaza sin MAP/DAP físico, urea mayorista sin cambio) vía Bichos de Campo / Valor Soja — publicado 5 Dic 2026 11:11 ART. Curated snapshot only. */
 export const FERT_SOURCE_URL =
-  "https://www.aplica.com.ar/post/la-urea-acumula-cuatro-bajas-consecutivas-y-el-mercado-de-fertilizantes-espera-una-se%C3%B1al-desde-india";
+  "https://bichosdecampo.com/argentina-opera-con-existencias-minimas-de-fertilizantes-fosfatados-pero-los-precios-apenas-se-enteraron-ante-una-demanda-flojisima/";
 
-const FERT_AS_OF = "2026-11-30";
-const FERT_SOURCE_LABEL = "IF vía Aplica";
+const FERT_AS_OF = "2026-12-05";
+const FERT_SOURCE_LABEL = "IF vía Bichos de Campo";
 
-/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 4 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 3/12). */
+/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 7 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 4/12). */
 export const GLIFO_SOURCE_URL =
   "https://www.camposimple.com.ar/default/herbicidas/glifosato.html";
-const GLIFO_AS_OF = "2026-12-04";
+const GLIFO_AS_OF = "2026-12-07";
 const GLIFO_SOURCE_LABEL = "Campo Simple";
 const GLIFO_LOW = 5.5; // genérico 66,2% eq.ác. 54% · 20 L
 const GLIFO_HIGH = 5.9; // Power Plus II 54% · 20 L
@@ -164,36 +164,36 @@ function fertPoint(
 }
 
 /**
- * Curated weekly snapshot from Aplica (30 Nov 2026) citing último informe IF (prev. IF semana 20/11 vía Rural de Rosario: urea 575–585, MAP/DAP 975–995).
+ * Curated weekly snapshot IF vía Bichos de Campo / Valor Soja (5 Dic 2026) (prev. IF vía Aplica 30/11: urea 565–575 FCA, CFR 475, MAP/DAP 975–995).
  * Not a live scrape — etiqueta ÚLTIMO_GUARDADO.
- * Urea mayorista 565–575 FCA (media 570, −10 / −1,7% semanal); urea CFR Argentina 475 (−1%).
- * MAP/DAP mayorista 975–995 FCA (sin cambio); el informe no publica CFR de fosfatados → import null.
+ * Urea mayorista 565–575 (sin cambio); urea granular importación CFR 465–475.
+ * MAP/DAP: plaza sin producto físico ni barcos en camino; el único importador con stock ofrece a costo de reposición 1030–1040 USD/t; importación CFR 850–865.
  */
 function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
   return {
     urea: {
-      local: fertPoint(565, 575, "FCA", "wholesale", "IF vía Aplica 30/11: urea granular 565–575 FCA (media 570, −1,7% semanal)"),
-      import: fertPoint(475, 475, "CFR", "import_replacement", "IF vía Aplica 30/11: urea CFR Argentina 475 (−1%)"),
+      local: fertPoint(565, 575, "FCA", "wholesale", "IF vía Bichos de Campo 05/12: urea granular mayorista 565–575 (sin cambio)"),
+      import: fertPoint(465, 475, "CFR", "import_replacement", "IF vía Bichos de Campo 05/12: urea granular importación 465–475 CFR"),
     },
     map: {
       local: fertPoint(
-        975,
-        995,
+        1030,
+        1040,
         "FCA",
         "wholesale_bulk_port",
-        "IF quotes MAP/DAP as combined FCA range",
+        "IF 05/12: plaza sin MAP/DAP físico; único importador con stock a costo de reposición 1030–1040",
       ),
-      import: null,
+      import: fertPoint(850, 865, "CFR", "import_replacement", "IF 05/12: DAP/MAP importación 850–865 CFR"),
     },
     dap: {
       local: fertPoint(
-        975,
-        995,
+        1030,
+        1040,
         "FCA",
         "wholesale_bulk_port",
-        "IF quotes MAP/DAP as combined FCA range",
+        "IF 05/12: plaza sin MAP/DAP físico; único importador con stock a costo de reposición 1030–1040",
       ),
-      import: null,
+      import: fertPoint(850, 865, "CFR", "import_replacement", "IF 05/12: DAP/MAP importación 850–865 CFR"),
     },
   };
 }
@@ -434,7 +434,7 @@ export async function getInsumos(): Promise<InsumosSnapshot> {
   );
 
   const noteParts = [
-    `Fertilizantes: snapshot curado IF vía Aplica (${fmtEsDate(FERT_AS_OF)}), no scrape en vivo.`,
+    `Fertilizantes: snapshot curado IF vía Bichos de Campo (${fmtEsDate(FERT_AS_OF)}), no scrape en vivo.`,
     gas.ok
       ? `Gasoil: mediana SE YPF G2 Diurno (retail_pump), n=${gas.point?.nStations}.`
       : `Gasoil: vacío (${gas.error ?? "sin dato"}).`,
