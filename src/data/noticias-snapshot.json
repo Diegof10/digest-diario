@@ -1,10 +1,10 @@
 {
- "asOf": "2026-12-08T09:55:00.000Z",
- "asOfArg": "08/12/2026, 06:55",
+ "asOf": "2026-12-08T21:30:00.000Z",
+ "asOfArg": "08/12/2026, 18:30",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 08/12/2026, 06:55 ARG",
+ "note": "Rutina tarde respaldo · filtro manual · 08/12/2026, 18:30 ARG",
  "items": [
   {
    "title": "Alerta naranja y amarilla por tormentas este martes 8 de diciembre: Córdoba, Santa Fe y otras ocho provincias en naranja, con 50 a 90 mm, granizo y ráfagas de más de 90 km/h",
@@ -59,14 +59,12 @@
   }
  ],
  "descartadas": [
-  "SMN 07/12 (Agrofy): reemplazada por la alerta del 08/12",
-  "EUDR harina de soja (Bichos 07/12): sale por ranking (máx. 5)",
-  "Paro puertos ANDigital: nota del 3/8/2026 recirculada",
-  "China ~1 Mt soja EE. UU. (Reuters 30/11): más de 48 h",
-  "Emergencia Salado/Carbap (nota 18/11/2025): vieja",
-  "Retenciones cronograma 2028: notas sin medida nueva en 48 h"
+  "Cron tarde RSS 08/12 (17:54 ART / asOf blob 20:54Z): entraron notas blandas — reclamo por biocombustibles y fin de retenciones sin medida nueva (Agroverdad 07/12), Vilella “cero mérito” en la cosecha récord (Bichos 08/12), récord de exportaciones de economías regionales y pesca (Clarín Rural 08/12), elección de Voytenco en la UATRE (Bichos 08/12), aceite de soja de EE. UU. vs UCO y sebo (Bichos 08/12) — se sacan",
+  "SMN alerta amarilla Santa Fe hasta el miércoles (Uno Santa Fe 08/12 07:56): continuación de la alerta naranja del 08/12",
+  "LN recaudación por retenciones (08/12): análisis sin medida nueva",
+  "Exportaciones del agro a la UE +23% en valor (Clarín Rural 08/12): dato de valor, no evento"
  ],
- "updatedAt": "2026-12-08T09:55:00.000Z",
- "updatedBy": "rutina matutina 08/12",
+ "updatedAt": "2026-12-08T21:30:00.000Z",
+ "updatedBy": "rutina tarde respaldo 08/12",
  "aviso": null
 }
