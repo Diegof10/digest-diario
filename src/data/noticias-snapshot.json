@@ -1,20 +1,40 @@
 {
- "asOf": "2026-12-07T21:10:00.000Z",
- "asOfArg": "07/12/2026, 18:10",
+ "asOf": "2026-12-08T09:55:00.000Z",
+ "asOfArg": "08/12/2026, 06:55",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina tarde respaldo · filtro manual · 07/12/2026, 18:10 ARG",
+ "note": "Rutina matutina · filtro manual · 08/12/2026, 06:55 ARG",
  "items": [
   {
-   "title": "El SMN advirtió por tormentas fuertes y granizo: diez provincias bajo alerta y lluvias de hasta 100 mm",
-   "source": "Agrofy News",
-   "handle": "Agrofy News",
-   "url": "https://news.agrofy.com.ar/noticia/217148/smn-advirtio-tormentas-fuertes-granizo-diez-provincias-alerta-lluvias-100-mm",
-   "publishedAt": "2026-12-07T11:23:00.000Z",
-   "publishedAtArg": "07/12 08:23",
-   "rank": 1,
-   "text": "El SMN advirtió por tormentas fuertes y granizo: diez provincias bajo alerta y lluvias de hasta 100 mm"
+   "title": "Alerta naranja y amarilla por tormentas este martes 8 de diciembre: Córdoba, Santa Fe y otras ocho provincias en naranja, con 50 a 90 mm, granizo y ráfagas de más de 90 km/h",
+   "source": "La Nación (SMN)",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-martes-8-de-diciembre-las-provincias-afectadas-nid08122026/",
+   "publishedAt": "2026-12-08T03:01:00.000Z",
+   "publishedAtArg": "08/12 00:01",
+   "text": "Alerta naranja y amarilla por tormentas este martes 8 de diciembre: Córdoba, Santa Fe y otras ocho provincias en naranja, con 50 a 90 mm, granizo y ráfagas de más de 90 km/h",
+   "rank": 1
+  },
+  {
+   "title": "Aceiteros cuestionó el paro de cuatro horas de la CGT del 21 de diciembre y exigió una huelga por tiempo indeterminado",
+   "source": "Perfil",
+   "handle": "Perfil",
+   "url": "https://www.perfil.com/politica/aceiteros-cuestiono-a-la-cgt-por-el-paro-de-cuatro-horas-y-exigio-una-huelga-por-tiempo-indeterminado-aZszw3G4OrUv",
+   "publishedAt": "2026-12-07T20:20:00.000Z",
+   "publishedAtArg": "07/12 17:20",
+   "text": "Aceiteros cuestionó el paro de cuatro horas de la CGT del 21 de diciembre y exigió una huelga por tiempo indeterminado",
+   "rank": 2
+  },
+  {
+   "title": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto",
+   "source": "TodoAgro (Sociedad Rural de Rosario)",
+   "handle": "TodoAgro",
+   "url": "https://www.todoagro.com.ar/no-todas-son-espigas-de-oro-el-trigo-del-sur-santafesino-rindio-menos-de-lo-previsto/",
+   "publishedAt": "2026-12-07T13:57:14.000Z",
+   "publishedAtArg": "07/12 10:57",
+   "rank": 3,
+   "text": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto"
   },
   {
    "title": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región",
@@ -23,7 +43,7 @@
    "url": "https://agroverdad.com.ar/2026/12/clima-advierten-que-el-nino-se-acerca-a-su-pico-hasta-cuando-se-extenderia-y-como-afectaria-por-region",
    "publishedAt": "2026-12-07T17:45:52.000Z",
    "publishedAtArg": "07/12 14:45",
-   "rank": 2,
+   "rank": 4,
    "text": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región"
   },
   {
@@ -34,39 +54,19 @@
    "url": "https://agrural.com.br/imprensa-07-12-26/",
    "publishedAt": "2026-12-07T11:55:00.000Z",
    "publishedAtArg": "07/12 08:55",
-   "rank": 3,
-   "text": "AgRural: la siembra de soja 2026/27 alcanza el 94% en Brasil, con Mato Grosso promisorio y atención por exceso de humedad en el Sur y menos lluvias en parte del Matopiba"
-  },
-  {
-   "title": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto",
-   "source": "TodoAgro (Sociedad Rural de Rosario)",
-   "handle": "TodoAgro",
-   "url": "https://www.todoagro.com.ar/no-todas-son-espigas-de-oro-el-trigo-del-sur-santafesino-rindio-menos-de-lo-previsto/",
-   "publishedAt": "2026-12-07T13:57:14.000Z",
-   "publishedAtArg": "07/12 10:57",
-   "rank": 4,
-   "text": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto"
-  },
-  {
-   "title": "EUDR: Hasta los propios funcionarios europeos reconocen que se les viene la noche con el aprovisionamiento de harina de soja",
-   "source": "Bichos de Campo / Valor Soja",
-   "handle": "Bichos de Campo",
-   "url": "https://bichosdecampo.com/eudr-hasta-los-propios-funcionarios-europeos-reconocen-que-se-les-viene-la-noche-con-el-aprovisionamiento-de-harina-de-soja/",
-   "publishedAt": "2026-12-07T14:48:31.000Z",
-   "publishedAtArg": "07/12 11:48",
    "rank": 5,
-   "text": "EUDR: Hasta los propios funcionarios europeos reconocen que se les viene la noche con el aprovisionamiento de harina de soja"
+   "text": "AgRural: la siembra de soja 2026/27 alcanza el 94% en Brasil, con Mato Grosso promisorio y atención por exceso de humedad en el Sur y menos lluvias en parte del Matopiba"
   }
  ],
  "descartadas": [
-  "Cron tarde RSS (17:54 ART / asOf blob 20:54Z): entraron notas blandas — Retenciones: recaudación 2026 por encima de lo proyectado (Infocampo, análisis sin medida), trigo récord de divisas US$ 4.700 M (Clarín Rural, divisas/precios), Laura Passerini reelecta en la BCCBA (Agroverdad, institucional), bioplásticos (Infocampo, nota de industria) — se sacan",
-  "Infocampo cumulonimbus (educativa), LN 52.000 ha estancia Lázaro Báez (color): no eventos",
-  "Infocampo El Niño caminos rurales Santa Fe (lechería): planificación, no evento",
-  "IF sin MAP/DAP físico (Bichos 05/12 11:11): más de 48 h",
-  "USDA flash 07/12: 141.000 t soja a destino desconocido (no China)",
-  "Paro puertos ANDigital: nota del 3/8/2026 recirculada"
+  "SMN 07/12 (Agrofy): reemplazada por la alerta del 08/12",
+  "EUDR harina de soja (Bichos 07/12): sale por ranking (máx. 5)",
+  "Paro puertos ANDigital: nota del 3/8/2026 recirculada",
+  "China ~1 Mt soja EE. UU. (Reuters 30/11): más de 48 h",
+  "Emergencia Salado/Carbap (nota 18/11/2025): vieja",
+  "Retenciones cronograma 2028: notas sin medida nueva en 48 h"
  ],
- "updatedAt": "2026-12-07T21:10:00.000Z",
- "updatedBy": "rutina tarde respaldo 07/12",
+ "updatedAt": "2026-12-08T09:55:00.000Z",
+ "updatedBy": "rutina matutina 08/12",
  "aviso": null
 }
