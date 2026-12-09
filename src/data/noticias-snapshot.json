@@ -1,10 +1,10 @@
 {
- "asOf": "2026-12-09T10:05:00.000Z",
- "asOfArg": "09/12/2026, 07:05",
+ "asOf": "2026-12-09T21:05:00.000Z",
+ "asOfArg": "09/12/2026, 18:05",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina mañana · filtro manual · 09/12/2026, 07:05 ARG",
+ "note": "Rutina tarde respaldo · filtro manual · 09/12/2026, 18:05 ARG",
  "items": [
   {
    "title": "Alerta naranja por tormentas fuertes y algunas severas este miércoles 9 de diciembre: Córdoba, Santa Fe, La Pampa, el noroeste de Buenos Aires y otras seis provincias, con 70 a 120 mm, granizo y ráfagas de más de 90 km/h",
@@ -17,6 +17,16 @@
    "rank": 1
   },
   {
+   "title": "Luego de un noviembre complejo, Córdoba declaró la emergencia agropecuaria por los daños del granizo en Traslasierra",
+   "source": "Bichos de Campo",
+   "handle": "Bichos de Campo",
+   "url": "https://bichosdecampo.com/luego-de-un-noviembre-complejo-cordoba-declaro-la-emergencia-agropecuaria-por-los-danos-del-granizo-en-traslasierra/",
+   "publishedAt": "2026-12-09T16:51:00.000Z",
+   "publishedAtArg": "09/12 13:51",
+   "text": "Luego de un noviembre complejo, Córdoba declaró la emergencia agropecuaria por los daños del granizo en Traslasierra",
+   "rank": 2
+  },
+  {
    "title": "Aceiteros cuestionó el paro de cuatro horas de la CGT del 21 de diciembre y exigió una huelga por tiempo indeterminado",
    "source": "Perfil",
    "handle": "Perfil",
@@ -24,27 +34,17 @@
    "publishedAt": "2026-12-07T20:20:00.000Z",
    "publishedAtArg": "07/12 17:20",
    "text": "Aceiteros cuestionó el paro de cuatro horas de la CGT del 21 de diciembre y exigió una huelga por tiempo indeterminado",
-   "rank": 2
+   "rank": 3
   },
   {
-   "title": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto",
-   "source": "TodoAgro (Sociedad Rural de Rosario)",
+   "title": "Trigo en Santa Fe: la cosecha alcanzó el 93% con rindes récord de hasta 65 quintales",
+   "source": "TodoAgro (Bolsa de Comercio de Santa Fe)",
    "handle": "TodoAgro",
-   "url": "https://www.todoagro.com.ar/no-todas-son-espigas-de-oro-el-trigo-del-sur-santafesino-rindio-menos-de-lo-previsto/",
-   "publishedAt": "2026-12-07T13:57:14.000Z",
-   "publishedAtArg": "07/12 10:57",
-   "rank": 3,
-   "text": "No todas son espigas de oro: el trigo del sur santafesino rindió menos de lo previsto"
-  },
-  {
-   "title": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región",
-   "source": "Agroverdad (OMM)",
-   "handle": "Agroverdad",
-   "url": "https://agroverdad.com.ar/2026/12/clima-advierten-que-el-nino-se-acerca-a-su-pico-hasta-cuando-se-extenderia-y-como-afectaria-por-region",
-   "publishedAt": "2026-12-07T17:45:52.000Z",
-   "publishedAtArg": "07/12 14:45",
-   "rank": 4,
-   "text": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región"
+   "url": "https://www.todoagro.com.ar/trigo-en-santa-fe-la-cosecha-alcanzo-el-93-con-rindes-record-de-hasta-65-quintales/",
+   "publishedAt": "2026-12-09T15:42:46.000Z",
+   "publishedAtArg": "09/12 12:42",
+   "text": "Trigo en Santa Fe: la cosecha alcanzó el 93% con rindes récord de hasta 65 quintales",
+   "rank": 4
   },
   {
    "title": "Conab: la siembra de soja 2026/27 llega al 92% en Brasil (89,5% una semana antes); Mato Grosso, Minas Gerais y São Paulo terminaron, y Maranhão (46%) y Pará (36%) siguen atrasados por lluvias irregulares",
@@ -59,15 +59,16 @@
   }
  ],
  "descartadas": [
-  "Alerta naranja SMN 08/12 (LN 08/12 00:01): reemplazada por la alerta del 09/12",
-  "AgRural soja BR 94% (07/12): reemplazada por el avance Conab 92% del 08/12 (fuente oficial, más nueva)",
+  "Cron tarde RSS 09/12 (17:54 ART / asOf blob 20:54Z): entraron notas blandas — aluvión récord de camiones con trigo a los puertos (Clarín 09/12 15:01; logística/exportación, con lectura de precios), exportaciones de vino en alza (Infocampo 09/12 15:47; economía regional) y la Bolsa de Rosario busca el primer lote de soja (Infocampo 09/12 10:37; certamen) — se sacan",
+  "Trigo sur santafesino rindió menos (TodoAgro 07/12): reemplazada por el informe SEA/BCSF de trigo Santa Fe 93% (09/12)",
+  "El Niño OMM (Agroverdad 07/12): sale por ranking (máx. 5)",
+  "Ley de semillas, reclamo de la industria (Agrofy 09/12): reclamo sin medida nueva",
   "ANDigital 'Paro en todos los puertos… 150 buques frenados' (fechada 09/12 03:38): conflicto de prácticos de agosto 2026 ya resuelto (imagen 08/2026; decreto suspendido); no es hecho nuevo",
   "ANDigital baja de retenciones Milei/Caputo (fechadas 09/12): notas viejas republicadas, sin medida nueva",
   "LN 'Se desarma un mito: bajan las retenciones…' (08/12 17:33): análisis sin medida nueva",
-  "BCBA trigo 25 Mt (03–04/12): más de 48 h",
   "Ventas/inspecciones semanales USDA (07/12): dato de rutina; WASDE de diciembre aún no salió"
  ],
- "updatedAt": "2026-12-09T10:05:00.000Z",
- "updatedBy": "rutina mañana 09/12",
+ "updatedAt": "2026-12-09T21:05:00.000Z",
+ "updatedBy": "rutina tarde respaldo 09/12",
  "aviso": null
 }
