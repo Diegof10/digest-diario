@@ -1,7 +1,7 @@
-fecha: 2026-12-08 ART
+fecha: 2026-12-09 ART
 titulo_ui: Resumen matutino
 
-CBOT (cierre lun 7/12; soja ene-27, maíz y trigo mar-27): soja 461,1 US$/t (−0,3% vs 4/12) · maíz 180,4 (−0,4%) · trigo 213,0 (−0,8%); electrónico 8/12 6:30 ART: soja 461,4 · maíz 180,5 · trigo 214,3
-FX (DolarAPI; oficial cierre 4/12, resto act. 7/12 21:57 ART): oficial 1.645 · blue 1.660 · MEP 1.662,9 · CCL 1.749,1 · riesgo país 951 (7/12)
-Mercados (cierre lun 7/12): S&P −1,0% · Nasdaq −1,5% · Dow −0,7% · UST 10a 5,00% · WTI 81,8 y Brent 90,0 a las 6:31 ART
-Nota: El SMN emitió para el martes 8/12 alerta naranja por tormentas en Córdoba, Santa Fe, Chaco, Corrientes, Formosa, Santiago del Estero, La Rioja, San Luis, San Juan y Mendoza, con 50–90 mm acumulados, granizo y ráfagas de más de 90 km/h (La Nación, 8/12 00:01).
+CBOT (cierre mar 8/12; soja ene-27, maíz y trigo mar-27): soja 464,6 US$/t (+0,8% vs 7/12) · maíz 178,5 (−1,0%) · trigo 213,0 (0,0%); electrónico 9/12 6:34 ART: soja 466,6 · maíz 178,3 · trigo 211,4
+FX (DolarAPI; oficial cierre 4/12, resto act. 8/12 20:26 ART): oficial 1.645 · blue 1.660 · MEP 1.662,9 · CCL 1.749,1 · riesgo país 898 (8/12)
+Mercados (cierre mar 8/12): S&P +0,5% · Nasdaq +0,8% · Dow +0,6% · UST 10a 5,00% · WTI 82,1 y Brent 90,5 a las 6:34 ART
+Nota: El SMN emitió para el miércoles 9/12 alerta naranja por tormentas fuertes, algunas severas, en Formosa, Chaco, Santa Fe, Córdoba, Santiago del Estero, San Luis, La Pampa, La Rioja, Santa Cruz y el noroeste de Buenos Aires, con 70–120 mm acumulados, granizo y ráfagas de más de 90 km/h (La Nación, 9/12 00:06).

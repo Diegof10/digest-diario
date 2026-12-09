@@ -1,19 +1,19 @@
 {
- "asOf": "2026-12-08T21:30:00.000Z",
- "asOfArg": "08/12/2026, 18:30",
+ "asOf": "2026-12-09T10:05:00.000Z",
+ "asOfArg": "09/12/2026, 07:05",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina tarde respaldo · filtro manual · 08/12/2026, 18:30 ARG",
+ "note": "Rutina mañana · filtro manual · 09/12/2026, 07:05 ARG",
  "items": [
   {
-   "title": "Alerta naranja y amarilla por tormentas este martes 8 de diciembre: Córdoba, Santa Fe y otras ocho provincias en naranja, con 50 a 90 mm, granizo y ráfagas de más de 90 km/h",
+   "title": "Alerta naranja por tormentas fuertes y algunas severas este miércoles 9 de diciembre: Córdoba, Santa Fe, La Pampa, el noroeste de Buenos Aires y otras seis provincias, con 70 a 120 mm, granizo y ráfagas de más de 90 km/h",
    "source": "La Nación (SMN)",
    "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-martes-8-de-diciembre-las-provincias-afectadas-nid08122026/",
-   "publishedAt": "2026-12-08T03:01:00.000Z",
-   "publishedAtArg": "08/12 00:01",
-   "text": "Alerta naranja y amarilla por tormentas este martes 8 de diciembre: Córdoba, Santa Fe y otras ocho provincias en naranja, con 50 a 90 mm, granizo y ráfagas de más de 90 km/h",
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-miercoles-9-de-diciembre-las-provincias-nid09122026/",
+   "publishedAt": "2026-12-09T03:06:00.000Z",
+   "publishedAtArg": "09/12 00:06",
+   "text": "Alerta naranja por tormentas fuertes y algunas severas este miércoles 9 de diciembre: Córdoba, Santa Fe, La Pampa, el noroeste de Buenos Aires y otras seis provincias, con 70 a 120 mm, granizo y ráfagas de más de 90 km/h",
    "rank": 1
   },
   {
@@ -47,24 +47,27 @@
    "text": "Clima. Advierten que El Niño se acerca a su pico: hasta cuándo se extendería y cómo afectaría por región"
   },
   {
-   "title": "AgRural: la siembra de soja 2026/27 alcanza el 94% en Brasil, con Mato Grosso promisorio y atención por exceso de humedad en el Sur y menos lluvias en parte del Matopiba",
-   "titleOriginal": "Plantio de soja alcança 94% com MT promissor e atenção no Sul e no Matopiba",
-   "source": "AgRural · traducido del portugués",
-   "handle": "AgRural",
-   "url": "https://agrural.com.br/imprensa-07-12-26/",
-   "publishedAt": "2026-12-07T11:55:00.000Z",
-   "publishedAtArg": "07/12 08:55",
-   "rank": 5,
-   "text": "AgRural: la siembra de soja 2026/27 alcanza el 94% en Brasil, con Mato Grosso promisorio y atención por exceso de humedad en el Sur y menos lluvias en parte del Matopiba"
+   "title": "Conab: la siembra de soja 2026/27 llega al 92% en Brasil (89,5% una semana antes); Mato Grosso, Minas Gerais y São Paulo terminaron, y Maranhão (46%) y Pará (36%) siguen atrasados por lluvias irregulares",
+   "titleOriginal": "Plantio de soja chega a 92% no Brasil, mas Maranhão e Pará avançam mais lentamente",
+   "source": "Dinheiro Rural (Conab) · traducido del portugués",
+   "handle": "Dinheiro Rural",
+   "url": "https://dinheirorural.com.br/plantio-soja-92-por-cento-brasil-safra-2026-2027",
+   "publishedAt": "2026-12-08T15:55:00.000Z",
+   "publishedAtArg": "08/12 12:55",
+   "text": "Conab: la siembra de soja 2026/27 llega al 92% en Brasil (89,5% una semana antes); Mato Grosso, Minas Gerais y São Paulo terminaron, y Maranhão (46%) y Pará (36%) siguen atrasados por lluvias irregulares",
+   "rank": 5
   }
  ],
  "descartadas": [
-  "Cron tarde RSS 08/12 (17:54 ART / asOf blob 20:54Z): entraron notas blandas — reclamo por biocombustibles y fin de retenciones sin medida nueva (Agroverdad 07/12), Vilella “cero mérito” en la cosecha récord (Bichos 08/12), récord de exportaciones de economías regionales y pesca (Clarín Rural 08/12), elección de Voytenco en la UATRE (Bichos 08/12), aceite de soja de EE. UU. vs UCO y sebo (Bichos 08/12) — se sacan",
-  "SMN alerta amarilla Santa Fe hasta el miércoles (Uno Santa Fe 08/12 07:56): continuación de la alerta naranja del 08/12",
-  "LN recaudación por retenciones (08/12): análisis sin medida nueva",
-  "Exportaciones del agro a la UE +23% en valor (Clarín Rural 08/12): dato de valor, no evento"
+  "Alerta naranja SMN 08/12 (LN 08/12 00:01): reemplazada por la alerta del 09/12",
+  "AgRural soja BR 94% (07/12): reemplazada por el avance Conab 92% del 08/12 (fuente oficial, más nueva)",
+  "ANDigital 'Paro en todos los puertos… 150 buques frenados' (fechada 09/12 03:38): conflicto de prácticos de agosto 2026 ya resuelto (imagen 08/2026; decreto suspendido); no es hecho nuevo",
+  "ANDigital baja de retenciones Milei/Caputo (fechadas 09/12): notas viejas republicadas, sin medida nueva",
+  "LN 'Se desarma un mito: bajan las retenciones…' (08/12 17:33): análisis sin medida nueva",
+  "BCBA trigo 25 Mt (03–04/12): más de 48 h",
+  "Ventas/inspecciones semanales USDA (07/12): dato de rutina; WASDE de diciembre aún no salió"
  ],
- "updatedAt": "2026-12-08T21:30:00.000Z",
- "updatedBy": "rutina tarde respaldo 08/12",
+ "updatedAt": "2026-12-09T10:05:00.000Z",
+ "updatedBy": "rutina mañana 09/12",
  "aviso": null
 }
