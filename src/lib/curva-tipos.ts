@@ -97,4 +97,9 @@ export interface CurvaSnapshot {
     vencimiento: string;
   };
   errores: string[];
+  /**
+   * Motivo si el informe de Chicago no se pudo leer (por ejemplo "HTTP 403").
+   * null cuando el informe llegó: un mes que no existe ahí es "sin contrato".
+   */
+  chicagoError: string | null;
 }

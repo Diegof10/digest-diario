@@ -214,6 +214,11 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
   const [posicion, setPosicion] = useState<Record<GranoCurva, string>>({ maiz: "", soja: "", trigo: "" });
   const datos = curva.granos[grano];
   const fechaChicago = datos.contratos.find((c) => c.chicago)?.chicago?.fecha ?? null;
+  const motivoChicago = datos.contratos.some((c) => c.chicago)
+    ? null
+    : curva.chicagoError
+      ?? curva.errores.find((e) => e.startsWith("Chicago:"))?.replace(/^Chicago:\s*/, "")
+      ?? (datos.contratos.length > 0 ? "sin respuesta del USDA" : null);
   const acopio = parseAcopio(acopioTxt[grano]);
   const acopioInvalido = acopioTxt[grano].trim() !== "" && acopio == null;
   const disponibleUsd =
@@ -300,7 +305,7 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
       <p className="mb-3 rounded-sm border border-[#0b1f3a]/15 px-3 py-2 text-[12px] leading-snug">
         <span className="font-medium">Última actualización: {fechaHoraArt(curva.armadoEn)}</span>
         <span className="mt-1 block text-[11px] opacity-75">
-          Pizarra {fechaCorta(datos.pizarra?.fecha)} · Ajustes de A3 {fechaCorta(datos.ajustesFecha)} · Chicago {fechaCorta(fechaChicago)} · FOB {fechaCorta(datos.fob?.fecha)} · FAS {fechaCorta(datos.fas?.fecha)} · Mayorista {fechaCorta(datos.mayorista?.fecha)}. Esas fuentes publican el día del dato, no una hora.
+          Pizarra {fechaCorta(datos.pizarra?.fecha)} · Ajustes de A3 {fechaCorta(datos.ajustesFecha)} · Chicago {fechaChicago ? fechaCorta(fechaChicago) : `sin dato${motivoChicago ? ` (${motivoChicago})` : ""}`} · FOB {fechaCorta(datos.fob?.fecha)} · FAS {fechaCorta(datos.fas?.fecha)} · Mayorista {fechaCorta(datos.mayorista?.fecha)}. Esas fuentes publican el día del dato, no una hora.
         </span>
       </p>
       {curva.errores.some((e) => e.startsWith("Se muestra el último guardado")) ? (
@@ -437,7 +442,7 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
                   </tr>
                 ) : (
                   posteriores.map((c) => (
-                    <Fila key={c.simbolo} c={c} refPrecio={refPrecio} refDesde={refDesde} />
+                    <Fila key={c.simbolo} c={c} refPrecio={refPrecio} refDesde={refDesde} motivoChicago={motivoChicago} />
                   ))
                 )}
               </tbody>
@@ -533,10 +538,12 @@ function Fila({
   c,
   refPrecio,
   refDesde,
+  motivoChicago,
 }: {
   c: ContratoCurva;
   refPrecio: number | null;
   refDesde: string | null;
+  motivoChicago: string | null;
 }) {
   const dias = refDesde && c.vencimiento ? diasEntre(refDesde, c.vencimiento) : null;
   const pase = refPrecio != null && dias != null ? paseEntre(refPrecio, c.ajusteUsd, dias) : null;
@@ -571,6 +578,11 @@ function Fila({
             <div className="text-[10px] opacity-50">
               {num(c.chicago.centavos, 2)} ¢/bu · {fechaCorta(c.chicago.fecha)}
             </div>
+          </>
+        ) : motivoChicago ? (
+          <>
+            <div className="font-semibold">sin dato</div>
+            <div className="max-w-[9rem] text-[10px] leading-snug opacity-60">{motivoChicago}</div>
           </>
         ) : (
           <span className="text-[11px] opacity-50">sin contrato</span>

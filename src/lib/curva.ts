@@ -37,8 +37,13 @@ const CAC_URL = "https://www.cac.bcr.com.ar/es/precios-de-pizarra";
 const CAC_CONSULTA = "https://www.cac.bcr.com.ar/es/precios-de-pizarra/consultas";
 const CAC_PRODUCTO: Record<GranoCurva, string> = { soja: "13", maiz: "3", trigo: "8" };
 const BCR_FAS_URL = "https://www.bcr.com.ar/es/mercados/mercado-de-granos/cotizaciones/cotizaciones-locales-1";
-const USDA_PDF = "https://www.ams.usda.gov/mnreports/ams_3223.pdf";
+const USDA_INFORMES = [
+  "https://www.ams.usda.gov/mnreports/ams_3223.pdf",
+  "https://www.ams.usda.gov/mnreports/ams_3049.pdf",
+];
 const USDA_VISTA = "https://mymarketnews.ams.usda.gov/viewReport/3223";
+const UA_NAVEGADOR =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const BCRA_TASA_URL = "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/1213";
 
 const FUENTE_PIZARRA = "Cámara Arbitral de Cereales de Rosario";
@@ -130,6 +135,102 @@ function dato(valor: number, fecha: string, fuente: string, url: string, nota: s
   return { valor, fecha, fuente, url, nota };
 }
 
+export interface LecturaChicago {
+  filas: ReturnType<typeof liquidacionesCbot>["filas"];
+  fecha: string | null;
+  error: string | null;
+}
+
+/** Baja el informe del USDA. Prueba más de una dirección: desde Vercel la primera a veces responde 403. */
+export async function leerChicago(): Promise<LecturaChicago> {
+  const intentos: string[] = [];
+  for (const url of USDA_INFORMES) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          "User-Agent": UA_NAVEGADOR,
+          Accept: "application/pdf,application/octet-stream,*/*",
+          "Accept-Language": "en-US,en;q=0.9",
+          Referer: "https://www.ams.usda.gov/",
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!res.ok) {
+        intentos.push(`${new URL(url).pathname} HTTP ${res.status}`);
+        continue;
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 1000) {
+        intentos.push(`${new URL(url).pathname} archivo vacío`);
+        continue;
+      }
+      const leido = liquidacionesCbot(textosDePdf(buf));
+      if (leido.filas.length === 0) {
+        intentos.push(`${new URL(url).pathname} sin liquidaciones`);
+        continue;
+      }
+      return { filas: leido.filas, fecha: leido.fecha, error: null };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      intentos.push(msg.includes("Timeout") || msg.includes("timeout") ? "tiempo agotado" : msg);
+    }
+  }
+  return { filas: [], fecha: null, error: intentos[0] ?? "sin respuesta del USDA" };
+}
+
+export function aplicarChicago(snap: CurvaSnapshot, lectura: LecturaChicago): CurvaSnapshot {
+  const errores = snap.errores.filter((e) => !e.startsWith("Chicago:"));
+  if (lectura.error || lectura.filas.length === 0) {
+    const error = lectura.error ?? "el informe no trae liquidaciones";
+    return {
+      ...snap,
+      chicagoError: error,
+      errores: [...errores, `Chicago: ${error}`],
+      granos: Object.fromEntries(
+        GRANOS_CURVA.map((g) => [
+          g,
+          {
+            ...snap.granos[g],
+            contratos: snap.granos[g].contratos.map((c) => ({ ...c, chicago: null })),
+          },
+        ]),
+      ) as CurvaSnapshot["granos"],
+    };
+  }
+  const granos = Object.fromEntries(
+    GRANOS_CURVA.map((g) => {
+      const bloque = snap.granos[g];
+      return [
+        g,
+        {
+          ...bloque,
+          contratos: bloque.contratos.map((c) => {
+            const chi = lectura.filas.find((f) => f.grano === g && f.mes === c.mes && f.anio === c.anio);
+            const usd = chi ? usdTDesdeCentavos(g, chi.centavos) : null;
+            return {
+              ...c,
+              chicago:
+                chi && usd != null && lectura.fecha
+                  ? { centavos: chi.centavos, usdT: usd, etiqueta: chi.etiqueta, fecha: lectura.fecha }
+                  : null,
+            };
+          }),
+        },
+      ];
+    }),
+  ) as CurvaSnapshot["granos"];
+  return { ...snap, chicagoError: null, errores, granos };
+}
+
+function chicagoPendiente(snap: CurvaSnapshot): boolean {
+  if (snap.chicagoError) return true;
+  if (snap.errores.some((e) => e.startsWith("Chicago:"))) return true;
+  const conDatos = GRANOS_CURVA.some((g) => snap.granos[g].contratos.some((c) => c.chicago));
+  const conContratos = GRANOS_CURVA.some((g) => snap.granos[g].contratos.length > 0);
+  return conContratos && !conDatos;
+}
+
 function mayoristaExacto(
   serie: Array<{ valor: number; fecha: string }>,
   fecha: string,
@@ -198,19 +299,7 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
         errores.push(`Ajustes de hace un año: ${err instanceof Error ? err.message : String(err)}`);
         return [] as FilaA3[];
       }),
-      fetch(USDA_PDF, {
-        headers: { "User-Agent": UA, Accept: "application/pdf" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(20_000),
-      })
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return Buffer.from(await res.arrayBuffer());
-        })
-        .catch((err: unknown) => {
-          errores.push(`Chicago: ${err instanceof Error ? err.message : String(err)}`);
-          return null;
-        }),
+      leerChicago(),
       fetch(`${BCRA_TASA_URL}?desde=${sumarDias(hoy, -90)}&hasta=${hoy}`, {
         headers: { "User-Agent": UA, Accept: "application/json" },
         cache: "no-store",
@@ -239,14 +328,10 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
   const fas = bcrHtml ? parseBcrFas(bcrHtml) : null;
   if (bcrHtml && !fas) errores.push("FAS teórico: la planilla de la Bolsa no trae un número legible.");
 
-  let chicagoFecha: string | null = null;
-  let chicagoFilas: ReturnType<typeof liquidacionesCbot>["filas"] = [];
-  if (chicagoBuf && chicagoBuf.length > 1000) {
-    const leido = liquidacionesCbot(textosDePdf(chicagoBuf));
-    chicagoFecha = leido.fecha;
-    chicagoFilas = leido.filas;
-    if (chicagoFilas.length === 0) errores.push("Chicago: el informe del USDA no trae liquidaciones legibles.");
-  }
+  const chicagoFecha = chicagoBuf.fecha;
+  const chicagoFilas = chicagoBuf.filas;
+  const chicagoError = chicagoBuf.error;
+  if (chicagoError) errores.push(`Chicago: ${chicagoError}`);
 
   const sesiones = porFecha(a3Reciente);
   const ajustesFecha = [...sesiones.keys()].sort().at(-1) ?? null;
@@ -381,6 +466,7 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
       : null,
     fuentes: FUENTES_CURVA,
     errores,
+    chicagoError,
   };
 
   if (curvaTienePrecios(snap)) await writeCurvaBlob(snap).catch(() => undefined);
@@ -398,8 +484,14 @@ export function curvaTienePrecios(snap: CurvaSnapshot): boolean {
  */
 export async function cargarCurva(): Promise<CurvaSnapshot> {
   const guardado = await readCurvaBlob().catch(() => null);
-  if (guardado && curvaTienePrecios(guardado) && blobVigente(guardado.armadoEn)) {
-    return { ...guardado, origen: "guardado" };
+  if (guardado && curvaTienePrecios(guardado) && blobVigente(guardado.armadoEn) && !chicagoPendiente(guardado)) {
+    return { ...guardado, origen: "guardado", chicagoError: guardado.chicagoError ?? null };
+  }
+  if (guardado && curvaTienePrecios(guardado) && blobVigente(guardado.armadoEn) && chicagoPendiente(guardado)) {
+    const lectura = await leerChicago();
+    const completo = aplicarChicago({ ...guardado, origen: "guardado" }, lectura);
+    if (!lectura.error) await writeCurvaBlob(completo).catch(() => undefined);
+    return completo;
   }
   try {
     const vivo = await armarCurva();
@@ -435,6 +527,7 @@ export async function cargarCurva(): Promise<CurvaSnapshot> {
       tasaDolar: null,
       fuentes: FUENTES_CURVA,
       errores: [detalle],
+      chicagoError: detalle,
     };
   }
 }
