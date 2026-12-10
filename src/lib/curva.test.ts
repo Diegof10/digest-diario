@@ -90,7 +90,7 @@ describe("vencimiento del reglamento", () => {
   });
 });
 
-describe("tasa anual y ejemplo del pase", () => {
+describe("tasa anual del pase", () => {
   it("anualiza con 365 y los días corridos", () => {
     const tasa = tasaAnual(186, 179, 14);
     assert.ok(tasa != null);
