@@ -211,7 +211,6 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
   const [grano, setGrano] = useState<GranoCurva>("maiz");
   const [acopioTxt, setAcopioTxt] = useState<Record<GranoCurva, string>>({ maiz: "", soja: "", trigo: "" });
   const [referencia, setReferencia] = useState<Record<GranoCurva, string>>({ maiz: "disp", soja: "disp", trigo: "disp" });
-  const [posicion, setPosicion] = useState<Record<GranoCurva, string>>({ maiz: "", soja: "", trigo: "" });
   const datos = curva.granos[grano];
   const fechaChicago = datos.contratos.find((c) => c.chicago)?.chicago?.fecha ?? null;
   const motivoChicago = datos.contratos.some((c) => c.chicago)
@@ -232,12 +231,6 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
   const refDesde = baseEsDisponible ? datos.pizarra?.fecha ?? datos.ajustesFecha : refContrato?.vencimiento ?? null;
   const baseIdx = baseEsDisponible ? -1 : datos.contratos.findIndex((c) => c.simbolo === refId);
   const posteriores = datos.contratos.filter((_, i) => i > baseIdx);
-
-  const posId = posteriores.some((c) => c.simbolo === posicion[grano]) ? posicion[grano] : posteriores[0]?.simbolo ?? "";
-  const pos = posteriores.find((c) => c.simbolo === posId) ?? null;
-  const diasEjemplo = pos?.vencimiento && refDesde ? diasEntre(refDesde, pos.vencimiento) : null;
-  const paseEjemplo =
-    pos && refPrecio != null && diasEjemplo != null ? paseEntre(refPrecio, pos.ajusteUsd, diasEjemplo) : null;
   const nombreBase = baseEsDisponible ? (usandoAcopio ? "el precio de acopio" : "el disponible") : refContrato?.etiqueta ?? "la base";
 
   const puntos: PuntoGrafico[] = [
@@ -457,61 +450,6 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
           </p>
         </section>
       </div>
-
-      <section className="digest-panel mt-3">
-        <h3 className="digest-panel-title">Ejemplo del pase</h3>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div>
-            <label htmlFor="posicion" className="text-[10px] font-semibold uppercase tracking-wide opacity-60">
-              Comparar la base contra
-            </label>
-            <select
-              id="posicion"
-              value={posId}
-              onChange={(e) => setPosicion((s) => ({ ...s, [grano]: e.target.value }))}
-              className="campo-select mt-1 w-full px-2 py-2 text-sm"
-            >
-              {posteriores.length === 0 ? <option value="">Sin posiciones posteriores</option> : null}
-              {posteriores.map((c) => (
-                <option key={c.simbolo} value={c.simbolo}>
-                  {c.etiqueta} · {num(c.ajusteUsd, 2)} US$/t
-                </option>
-              ))}
-            </select>
-            {paseEjemplo && pos && refPrecio != null ? (
-              <div className="mt-2 space-y-1 text-[12px] leading-snug">
-                <p>
-                  {baseEsDisponible
-                    ? `Del ${usandoAcopio ? "precio de acopio" : "disponible"} (${num(refPrecio, 2)} US$/t)`
-                    : `De ${refContrato?.etiqueta} (${num(refPrecio, 2)} US$/t, vence el ${fechaCorta(refContrato?.vencimiento)})`}
-                  {" "}a {pos.etiqueta} ({num(pos.ajusteUsd, 2)} US$/t, vence el {fechaCorta(pos.vencimiento)}):
-                </p>
-                <p>
-                  Pase: <strong className="tabular-nums">{num(paseEjemplo.paseUsdT, 2)} US$/t</strong>.
-                </p>
-                <p>
-                  Días: <strong className="tabular-nums">{paseEjemplo.dias}</strong>.
-                </p>
-                <p>
-                  Tasa anual: <strong className="tabular-nums">{paseEjemplo.tasa == null ? "sin dato" : pct(paseEjemplo.tasa, 1)}</strong> sobre 365 días.
-                </p>
-                <p>
-                  En 100 toneladas: <strong className="tabular-nums">US$ {num(paseEjemplo.resultado100t, 0)}</strong>.
-                </p>
-              </div>
-            ) : (
-              <p className="mt-2 text-[12px] opacity-60">
-                {posteriores.length === 0
-                  ? "Elegí una base que tenga posiciones posteriores."
-                  : "Falta el precio de la base o el vencimiento."}
-              </p>
-            )}
-            <p className="mt-2 text-[10px] leading-snug opacity-60">
-              Es una cuenta para mirar el pase. No descuenta comisiones ni impuestos, y no es una orden de venta.
-            </p>
-          </div>
-        </div>
-      </section>
 
       <details className="mt-3 text-[11px] leading-snug opacity-70">
         <summary className="cursor-pointer font-semibold">De dónde sale cada número</summary>

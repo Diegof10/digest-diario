@@ -1,6 +1,6 @@
 /**
  * Cuentas y lecturas de la curva. No consulta la red.
- * La tasa anual y el ejemplo del pase salen de acá, así la pantalla y los tests usan la misma fórmula.
+ * La tasa anual del pase sale de acá, así la tabla y los tests usan la misma fórmula.
  */
 
 import { inflateSync } from "node:zlib";

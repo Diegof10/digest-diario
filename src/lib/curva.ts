@@ -44,13 +44,10 @@ const USDA_INFORMES = [
 const USDA_VISTA = "https://mymarketnews.ams.usda.gov/viewReport/3223";
 const UA_NAVEGADOR =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
-const BCRA_TASA_URL = "https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/1213";
-
 const FUENTE_PIZARRA = "Cámara Arbitral de Cereales de Rosario";
 const FUENTE_FOB = "Secretaría de Agricultura, FOB oficial";
 const FUENTE_FAS = "Bolsa de Comercio de Rosario, FAS teórico de exportación";
 const FUENTE_CHICAGO = "USDA, liquidación del CBOT";
-const FUENTE_TASA = "BCRA, plazo fijo en dólares a 30 días";
 const FUENTE_VENCIMIENTO =
   "Reglamento de los futuros de soja, maíz y trigo en dólares de A3: última rueda previa a las últimas cinco ruedas del mes. No incluye feriados puente ni cierres extraordinarios.";
 
@@ -277,7 +274,7 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
     ];
   });
 
-  const [pizarraHtml, fob, bcrHtml, a3Reciente, a3Anio, chicagoBuf, tasas, fxHoy, fxAnio, ...consultasOk] =
+  const [pizarraHtml, fob, bcrHtml, a3Reciente, a3Anio, chicagoBuf, fxHoy, fxAnio, ...consultasOk] =
     await Promise.all([
       texto(CAC_URL).catch((err: unknown) => {
         errores.push(`Pizarra: ${err instanceof Error ? err.message : String(err)}`);
@@ -300,19 +297,6 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
         return [] as FilaA3[];
       }),
       leerChicago(),
-      fetch(`${BCRA_TASA_URL}?desde=${sumarDias(hoy, -90)}&hasta=${hoy}`, {
-        headers: { "User-Agent": UA, Accept: "application/json" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(12_000),
-      })
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json() as Promise<{ results?: Array<{ detalle?: Array<{ fecha?: string; valor?: number }> }> }>;
-        })
-        .catch((err: unknown) => {
-          errores.push(`Tasa en dólares: ${err instanceof Error ? err.message : String(err)}`);
-          return null;
-        }),
       fetchA3500({ desde: sumarDias(hoy, -20), hasta: hoy }).catch((err: unknown) => {
         errores.push(`Dólar mayorista: ${err instanceof Error ? err.message : String(err)}`);
         return [];
@@ -342,11 +326,6 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
     ? fechaMasCercana(restarAnio(ajustesFecha), [...sesionesAnio.keys()])
     : null;
   const delAnio = anteriorFecha ? sesionesAnio.get(anteriorFecha) ?? [] : [];
-
-  const detalleTasa = tasas?.results?.[0]?.detalle ?? [];
-  const tasaUltima = detalleTasa
-    .filter((d) => d.fecha && d.valor != null && Number.isFinite(d.valor))
-    .sort((a, b) => (a.fecha! < b.fecha! ? 1 : -1))[0];
 
   for (const g of GRANOS_CURVA) {
     const bloque = granos[g];
@@ -456,14 +435,6 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
     armadoEn: ahora.toISOString(),
     origen: "vivo",
     granos,
-    tasaDolar: tasaUltima?.fecha && tasaUltima.valor != null
-      ? {
-          tnaPct: tasaUltima.valor,
-          fecha: tasaUltima.fecha,
-          fuente: FUENTE_TASA,
-          url: "https://www.bcra.gob.ar/estadisticas/",
-        }
-      : null,
     fuentes: FUENTES_CURVA,
     errores,
     chicagoError,
@@ -524,7 +495,6 @@ export async function cargarCurva(): Promise<CurvaSnapshot> {
       armadoEn: new Date().toISOString(),
       origen: "vivo",
       granos,
-      tasaDolar: null,
       fuentes: FUENTES_CURVA,
       errores: [detalle],
       chicagoError: detalle,

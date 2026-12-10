@@ -74,19 +74,10 @@ export interface GranoCurvaDatos {
   errores: string[];
 }
 
-export interface TasaDolar {
-  /** Porcentaje nominal anual, tal como lo publica la fuente (0,81 = 0,81 % anual) */
-  tnaPct: number;
-  fecha: string;
-  fuente: string;
-  url: string;
-}
-
 export interface CurvaSnapshot {
   armadoEn: string;
   origen: "vivo" | "guardado";
   granos: Record<GranoCurva, GranoCurvaDatos>;
-  tasaDolar: TasaDolar | null;
   fuentes: {
     pizarra: string;
     mayorista: string;
