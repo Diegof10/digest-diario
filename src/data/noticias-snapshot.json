@@ -1,20 +1,20 @@
 {
- "asOf": "2026-12-09T21:05:00.000Z",
- "asOfArg": "09/12/2026, 18:05",
+ "asOf": "2026-12-10T09:44:12.387Z",
+ "asOfArg": "10/12/2026, 06:44",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina tarde respaldo · filtro manual · 09/12/2026, 18:05 ARG",
+ "note": "Rutina matutina · filtro manual · 10/12/2026 ARG",
  "items": [
   {
-   "title": "Alerta naranja por tormentas fuertes y algunas severas este miércoles 9 de diciembre: Córdoba, Santa Fe, La Pampa, el noroeste de Buenos Aires y otras seis provincias, con 70 a 120 mm, granizo y ráfagas de más de 90 km/h",
+   "title": "Alerta naranja por lluvias fuertes y persistentes este jueves 10 de diciembre en el centro y sur de Buenos Aires, con 60 a 120 mm; alerta amarilla por tormentas con granizo en Formosa, Misiones, Entre Ríos, San Luis, Mendoza y La Rioja",
    "source": "La Nación (SMN)",
    "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-miercoles-9-de-diciembre-las-provincias-nid09122026/",
-   "publishedAt": "2026-12-09T03:06:00.000Z",
-   "publishedAtArg": "09/12 00:06",
-   "text": "Alerta naranja por tormentas fuertes y algunas severas este miércoles 9 de diciembre: Córdoba, Santa Fe, La Pampa, el noroeste de Buenos Aires y otras seis provincias, con 70 a 120 mm, granizo y ráfagas de más de 90 km/h",
-   "rank": 1
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-vientos-para-este-jueves-10-de-diciembre-las-nid10122026/",
+   "publishedAt": "2026-12-10T06:39:00.000Z",
+   "publishedAtArg": "10/12 03:39",
+   "rank": 1,
+   "text": "Alerta naranja por lluvias fuertes y persistentes este jueves 10 de diciembre en el centro y sur de Buenos Aires, con 60 a 120 mm; alerta amarilla por tormentas con granizo en Formosa, Misiones, Entre Ríos, San Luis, Mendoza y La Rioja"
   },
   {
    "title": "Luego de un noviembre complejo, Córdoba declaró la emergencia agropecuaria por los daños del granizo en Traslasierra",
@@ -27,14 +27,14 @@
    "rank": 2
   },
   {
-   "title": "Aceiteros cuestionó el paro de cuatro horas de la CGT del 21 de diciembre y exigió una huelga por tiempo indeterminado",
-   "source": "Perfil",
-   "handle": "Perfil",
-   "url": "https://www.perfil.com/politica/aceiteros-cuestiono-a-la-cgt-por-el-paro-de-cuatro-horas-y-exigio-una-huelga-por-tiempo-indeterminado-aZszw3G4OrUv",
-   "publishedAt": "2026-12-07T20:20:00.000Z",
-   "publishedAtArg": "07/12 17:20",
-   "text": "Aceiteros cuestionó el paro de cuatro horas de la CGT del 21 de diciembre y exigió una huelga por tiempo indeterminado",
-   "rank": 3
+   "title": "ARCA reglamentó la devolución del IVA a exportadores (RG 5932 y 5933, Boletín Oficial 9/12) y un mecanismo para usar saldos a favor contra obligaciones aduaneras",
+   "source": "El Economista",
+   "handle": "El Economista",
+   "url": "https://eleconomista.com.ar/economia/alivio-exportadores-arca-establecio-procedimientos-solicitar-devolucion-iva-n100319",
+   "publishedAt": "2026-12-09T22:04:00.000Z",
+   "publishedAtArg": "09/12 19:04",
+   "rank": 3,
+   "text": "ARCA reglamentó la devolución del IVA a exportadores (RG 5932 y 5933, Boletín Oficial 9/12) y un mecanismo para usar saldos a favor contra obligaciones aduaneras"
   },
   {
    "title": "Trigo en Santa Fe: la cosecha alcanzó el 93% con rindes récord de hasta 65 quintales",
@@ -59,16 +59,13 @@
   }
  ],
  "descartadas": [
-  "Cron tarde RSS 09/12 (17:54 ART / asOf blob 20:54Z): entraron notas blandas — aluvión récord de camiones con trigo a los puertos (Clarín 09/12 15:01; logística/exportación, con lectura de precios), exportaciones de vino en alza (Infocampo 09/12 15:47; economía regional) y la Bolsa de Rosario busca el primer lote de soja (Infocampo 09/12 10:37; certamen) — se sacan",
-  "Trigo sur santafesino rindió menos (TodoAgro 07/12): reemplazada por el informe SEA/BCSF de trigo Santa Fe 93% (09/12)",
-  "El Niño OMM (Agroverdad 07/12): sale por ranking (máx. 5)",
-  "Ley de semillas, reclamo de la industria (Agrofy 09/12): reclamo sin medida nueva",
-  "ANDigital 'Paro en todos los puertos… 150 buques frenados' (fechada 09/12 03:38): conflicto de prácticos de agosto 2026 ya resuelto (imagen 08/2026; decreto suspendido); no es hecho nuevo",
-  "ANDigital baja de retenciones Milei/Caputo (fechadas 09/12): notas viejas republicadas, sin medida nueva",
-  "LN 'Se desarma un mito: bajan las retenciones…' (08/12 17:33): análisis sin medida nueva",
-  "Ventas/inspecciones semanales USDA (07/12): dato de rutina; WASDE de diciembre aún no salió"
+  "Alerta naranja SMN miércoles 09/12: reemplazada por la del jueves 10/12",
+  "Aceiteros vs paro CGT (Perfil 07/12): más de 48 h",
+  "Paro de prácticos en puertos (ANDigital, nota del 03/08): vieja",
+  "Resolución 2101/2026 DJVE (03/12): más de 48 h",
+  "Chicharrita baja presión (AgroNoa 09/12): sin hora de publicación y sin cambio de riesgo"
  ],
- "updatedAt": "2026-12-09T21:05:00.000Z",
- "updatedBy": "rutina tarde respaldo 09/12",
+ "updatedAt": "2026-12-10T09:44:12.387Z",
+ "updatedBy": "rutina matutina 10/12",
  "aviso": null
 }
