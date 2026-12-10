@@ -223,6 +223,41 @@ export function tasaAnual(precio: number, referencia: number, dias: number): num
   return dif * (365 / dias);
 }
 
+export interface PaseEntre {
+  /** Posición menos base, en US$/t */
+  paseUsdT: number;
+  dias: number;
+  /** Tanto por uno. null si no hay días por delante. */
+  tasa: number | null;
+  /** Almacenaje sobre el precio de la base, prorrateado por días/30, en US$/t */
+  almacenajeUsdT: number;
+  /** Pase menos almacenaje, en US$/t */
+  netoUsdT: number;
+}
+
+/**
+ * Pase entre una base (disponible o una posición) y una posición posterior.
+ * El almacenaje es un porcentaje por mes sobre el precio de la base, en proporción a los días/30.
+ */
+export function paseEntre(
+  precioBase: number,
+  precioPosicion: number,
+  dias: number,
+  almacenajePctMes: number,
+): PaseEntre | null {
+  if (!(precioBase > 0) || !(precioPosicion > 0) || !(dias > 0)) return null;
+  if (!Number.isFinite(almacenajePctMes) || almacenajePctMes < 0) return null;
+  const paseUsdT = precioPosicion - precioBase;
+  const almacenajeUsdT = precioBase * (almacenajePctMes / 100) * (dias / 30);
+  return {
+    paseUsdT,
+    dias,
+    tasa: tasaAnual(precioPosicion, precioBase, dias),
+    almacenajeUsdT,
+    netoUsdT: paseUsdT - almacenajeUsdT,
+  };
+}
+
 export interface EjemploPase {
   toneladas: number;
   valorHoy: number;

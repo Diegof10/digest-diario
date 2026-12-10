@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  diasEntre,
   diferenciaRatio,
   ejemploPase,
   esFeriado,
@@ -10,10 +11,12 @@ import {
   parseAcopio,
   parseBcrFas,
   pascua,
+  paseEntre,
   tasaAnual,
   usdPorTonelada,
   usdTDesdeCentavos,
   vencimientoContrato,
+  vencimientoDe,
 } from "./curva-calc";
 
 describe("disponible en dólares", () => {
@@ -84,6 +87,21 @@ describe("tasa anual y ejemplo del pase", () => {
     assert.ok(tasa != null);
     assert.equal(Math.round(tasa * 1000) / 10, Math.round((186 / 179 - 1) * (365 / 14) * 1000) / 10);
     assert.equal(tasaAnual(186, 179, 0), null);
+  });
+
+  it("ene27 contra jul27 usa los días entre los dos vencimientos", () => {
+    const desde = vencimientoDe(2027, "ENE");
+    const hasta = vencimientoDe(2027, "JUL");
+    assert.equal(desde, "2027-01-22");
+    assert.equal(hasta, "2027-07-23");
+    const dias = diasEntre(desde!, hasta!);
+    assert.equal(dias, 182);
+    const pase = paseEntre(187.5, 188.2, dias!, 0.8);
+    assert.ok(pase);
+    assert.equal(Math.round(pase.paseUsdT * 100) / 100, 0.7);
+    assert.equal(Math.round((pase.tasa ?? 0) * 1000) / 10, 0.7);
+    assert.equal(Math.round(pase.almacenajeUsdT * 100) / 100, 9.1);
+    assert.equal(Math.round(pase.netoUsdT * 100) / 100, -8.4);
   });
 
   it("descuenta el almacenaje prorrateado y compara con la tasa en dólares", () => {

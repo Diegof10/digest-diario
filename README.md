@@ -117,7 +117,7 @@ Pestaña `/curva`. No usa la base de la otra computadora ni Yahoo: cada visita (
 | Chicago | liquidación CBOT que publica el USDA en el informe diario de granos, pasada a US$/t con el factor del bushel |
 | Tasa en dólares del ejemplo | BCRA, plazo fijo a 30 días en dólares (serie 1213). Se puede cambiar en la pantalla |
 
-La tasa anual del pase es `(ajuste / referencia − 1) × (365 / días corridos)`. El vencimiento es el del reglamento: la última rueda previa a las últimas cinco ruedas del mes. Una rueda es un día de semana que no es feriado nacional. No se descuentan feriados puente.
+El mes base se elige en la pestaña (por cultivo): el disponible, o cualquier posición. El pase, la tasa y el neto de almacenaje se calculan solo contra las posiciones posteriores. La tasa anual es `(ajuste / base − 1) × (365 / días corridos)`. Los días van de la fecha del disponible, o del vencimiento de la base, al vencimiento de cada posición. El vencimiento es el del reglamento: la última rueda previa a las últimas cinco ruedas del mes. Una rueda es un día de semana que no es feriado nacional. No se descuentan feriados puente. Si la base es una posición, el precio de acopio no la reemplaza.
 
 `GET /api/curva` devuelve el mismo armado. El cron es `/api/cron/curva` (11:30 y 19:45 ART, lun–vie).
 
