@@ -1,6 +1,6 @@
-import { unstable_cache } from "next/cache";
 import { fetchA3500, FUENTE_A3500 } from "@/lib/bcra";
 import {
+  blobVigente,
   claveMes,
   fechaMasCercana,
   filasA3,
@@ -391,30 +391,37 @@ export function curvaTienePrecios(snap: CurvaSnapshot): boolean {
   return GRANOS_CURVA.some((g) => snap.granos[g].pizarra != null || snap.granos[g].contratos.length > 0);
 }
 
-const armarCacheada = unstable_cache(
-  async () => {
-    const snap = await armarCurva();
-    if (!curvaTienePrecios(snap)) {
-      throw new Error(snap.errores.join(" · ") || "sin precios");
-    }
-    return snap;
-  },
-  ["curva-pase-v1"],
-  { revalidate: 900 },
-);
-
-/** La pestaña lee esto: fuentes en vivo, y si fallan el último guardado. */
+/**
+ * Cada visita lee el último archivo guardado (el cron lo reescribe).
+ * Si ese archivo no existe o tiene más de 18 horas, se vuelven a consultar las fuentes
+ * y se guarda el resultado. No hay una copia congelada en el build.
+ */
 export async function cargarCurva(): Promise<CurvaSnapshot> {
+  const guardado = await readCurvaBlob().catch(() => null);
+  if (guardado && curvaTienePrecios(guardado) && blobVigente(guardado.armadoEn)) {
+    return { ...guardado, origen: "guardado" };
+  }
   try {
-    return await armarCacheada();
-  } catch (err) {
-    const prev = await readCurvaBlob();
-    if (prev && curvaTienePrecios(prev)) {
+    const vivo = await armarCurva();
+    if (curvaTienePrecios(vivo)) return vivo;
+    if (guardado && curvaTienePrecios(guardado)) {
       return {
-        ...prev,
+        ...guardado,
         origen: "guardado",
         errores: [
-          ...prev.errores,
+          ...guardado.errores,
+          "Se muestra el último guardado porque ahora no se pudieron leer las fuentes.",
+        ],
+      };
+    }
+    return vivo;
+  } catch (err) {
+    if (guardado && curvaTienePrecios(guardado)) {
+      return {
+        ...guardado,
+        origen: "guardado",
+        errores: [
+          ...guardado.errores,
           "Se muestra el último guardado porque ahora no se pudieron leer las fuentes.",
         ],
       };

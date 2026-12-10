@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   diferenciaRatio,
   diasEntre,
-  ejemploPase,
   parseAcopio,
   paseEntre,
   usdPorTonelada,
@@ -43,6 +42,24 @@ function pct(ratio: number, dec = 2) {
 
 function fechaCorta(iso: string | null | undefined) {
   return iso ? isoToDmy(iso) : "sin fecha";
+}
+
+function fechaHoraArt(iso: string) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "sin hora";
+  const fecha = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Cordoba",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(t));
+  const hora = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Cordoba",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(t));
+  return `${fecha} ${hora} (hora de Córdoba)`;
 }
 
 function Tarjeta({
@@ -124,24 +141,24 @@ function Grafico({ puntos, color }: { puntos: PuntoGrafico[]; color: string }) {
 
   const linea = (pts: Array<{ x: number; y: number }>) => pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   const ticks = [0, 1, 2, 3].map((i) => y0 + ((y1 - y0) * i) / 3);
-  const etiquetas: Array<{ i: number; x: number; y: number; texto: string; anchor: "start" | "middle" | "end" }> = [];
-  const ultimo = puntos.length - 1;
+  const etiquetas: Array<{ i: number; x: number; y: number; texto: string; arriba: boolean }> = [];
   puntos.forEach((p, i) => {
     if (p.este == null) return;
     const cx = x(i);
     const cy = y(p.este);
-    const anchor: "start" | "middle" | "end" = i === 0 ? "start" : i === ultimo ? "end" : "middle";
-    const lx = anchor === "start" ? cx + 8 : anchor === "end" ? cx - 8 : cx;
-    const preferida = i === 0 ? cy + 18 : cy - 18;
-    const alternativa = i === 0 ? cy - 18 : cy + 18;
-    const choca = (yy: number) => etiquetas.some((e) => Math.abs(e.x - lx) < 46 && Math.abs(e.y - yy) < 15);
-    const entra = (yy: number) => yy > T + 2 && yy < base - 2 && !choca(yy);
-    const ly = entra(preferida) ? preferida : entra(alternativa) ? alternativa : preferida;
-    etiquetas.push({ i, x: lx, y: ly, texto: num(p.este, 1), anchor });
+    const texto = num(p.este, 1);
+    const preferida = i % 2 === 0 ? cy - 14 : cy + 14;
+    const alternativa = i % 2 === 0 ? cy + 14 : cy - 14;
+    const choca = (yy: number) => etiquetas.some((e) => Math.abs(e.x - cx) < 34 && Math.abs(e.y - yy) < 12);
+    const entra = (yy: number) => yy > T + 4 && yy < base - 4 && !choca(yy);
+    const ly = entra(preferida) ? preferida : entra(alternativa) ? alternativa : null;
+    if (ly == null) return;
+    etiquetas.push({ i, x: cx, y: ly, texto, arriba: ly < cy });
   });
 
   return (
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva de precios de este año y de hace un año" className="h-auto w-full min-w-[40rem] lg:min-w-0">
+    <div className="relative min-w-[40rem] lg:min-w-0">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Curva de precios de este año y de hace un año" className="h-auto w-full">
       {ticks.map((v) => (
         <g key={v}>
           <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="currentColor" strokeOpacity="0.12" />
@@ -167,17 +184,26 @@ function Grafico({ puntos, color }: { puntos: PuntoGrafico[]; color: string }) {
       {puntos.map((p, i) =>
         p.este == null ? null : <circle key={`c${p.etiqueta}`} cx={x(i)} cy={y(p.este)} r="3.2" fill={color} />,
       )}
-      {etiquetas.map((e) => (
-        <text key={`v${e.i}`} x={e.x} y={e.y} textAnchor={e.anchor} fontSize="13" fontWeight="700" fill={color}>
-          {e.texto}
-        </text>
-      ))}
       {puntos.map((p, i) => (
         <text key={`t${p.etiqueta}`} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="currentColor" opacity="0.75">
           {p.etiqueta === "Disponible" ? "Disp." : p.etiqueta}
         </text>
       ))}
     </svg>
+      {etiquetas.map((e) => (
+        <span
+          key={`v${e.i}`}
+          className="etiqueta-curva pointer-events-none absolute whitespace-nowrap"
+          style={{
+            left: `${(e.x / W) * 100}%`,
+            top: `${(e.y / H) * 100}%`,
+            transform: e.arriba ? "translate(-50%, -100%)" : "translate(-50%, 0)",
+          }}
+        >
+          {e.texto}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -186,10 +212,8 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
   const [acopioTxt, setAcopioTxt] = useState<Record<GranoCurva, string>>({ maiz: "", soja: "", trigo: "" });
   const [referencia, setReferencia] = useState<Record<GranoCurva, string>>({ maiz: "disp", soja: "disp", trigo: "disp" });
   const [posicion, setPosicion] = useState<Record<GranoCurva, string>>({ maiz: "", soja: "", trigo: "" });
-  const [almacenajeTxt, setAlmacenajeTxt] = useState("0,8");
-  const [tasaTxt, setTasaTxt] = useState(curva.tasaDolar ? num(curva.tasaDolar.tnaPct, 2) : "");
-
   const datos = curva.granos[grano];
+  const fechaChicago = datos.contratos.find((c) => c.chicago)?.chicago?.fecha ?? null;
   const acopio = parseAcopio(acopioTxt[grano]);
   const acopioInvalido = acopioTxt[grano].trim() !== "" && acopio == null;
   const disponibleUsd =
@@ -206,23 +230,9 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
 
   const posId = posteriores.some((c) => c.simbolo === posicion[grano]) ? posicion[grano] : posteriores[0]?.simbolo ?? "";
   const pos = posteriores.find((c) => c.simbolo === posId) ?? null;
-  const almacenaje = parseAcopio(almacenajeTxt);
-  const tasa = tasaTxt.trim() === "" ? null : parseAcopio(tasaTxt);
   const diasEjemplo = pos?.vencimiento && refDesde ? diasEntre(refDesde, pos.vencimiento) : null;
   const paseEjemplo =
-    pos && refPrecio != null && diasEjemplo != null && almacenaje != null
-      ? paseEntre(refPrecio, pos.ajusteUsd, diasEjemplo, almacenaje)
-      : null;
-  const ejemplo =
-    paseEjemplo && refPrecio != null && pos
-      ? ejemploPase({
-          disponibleUsd: refPrecio,
-          ajusteUsd: pos.ajusteUsd,
-          dias: paseEjemplo.dias,
-          almacenajePctMes: almacenaje ?? 0,
-          tasaAnualPct: tasa,
-        })
-      : null;
+    pos && refPrecio != null && diasEjemplo != null ? paseEntre(refPrecio, pos.ajusteUsd, diasEjemplo) : null;
   const nombreBase = baseEsDisponible ? (usandoAcopio ? "el precio de acopio" : "el disponible") : refContrato?.etiqueta ?? "la base";
 
   const puntos: PuntoGrafico[] = [
@@ -287,7 +297,13 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
         </div>
       </div>
 
-      {curva.origen === "guardado" ? (
+      <p className="mb-3 rounded-sm border border-[#0b1f3a]/15 px-3 py-2 text-[12px] leading-snug">
+        <span className="font-medium">Última actualización: {fechaHoraArt(curva.armadoEn)}</span>
+        <span className="mt-1 block text-[11px] opacity-75">
+          Pizarra {fechaCorta(datos.pizarra?.fecha)} · Ajustes de A3 {fechaCorta(datos.ajustesFecha)} · Chicago {fechaCorta(fechaChicago)} · FOB {fechaCorta(datos.fob?.fecha)} · FAS {fechaCorta(datos.fas?.fecha)} · Mayorista {fechaCorta(datos.mayorista?.fecha)}. Esas fuentes publican el día del dato, no una hora.
+        </span>
+      </p>
+      {curva.errores.some((e) => e.startsWith("Se muestra el último guardado")) ? (
         <p className="mb-2 rounded-sm bg-amber-100 px-2 py-1 text-[11px] text-amber-900">
           Se muestra el último guardado porque ahora no se pudieron leer las fuentes. Cada número conserva la fecha de su publicación.
         </p>
@@ -362,30 +378,24 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
         <section className="digest-panel min-w-0">
           <h3 className="digest-panel-title">Contratos</h3>
           <div className="mb-2">
-            <div id="mes-base" className="mb-1 text-[10px] font-semibold uppercase tracking-wide opacity-60">Mes base</div>
-            <div role="radiogroup" aria-labelledby="mes-base" className="flex gap-1 overflow-x-auto pb-1">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={baseEsDisponible}
-                onClick={() => setReferencia((s) => ({ ...s, [grano]: "disp" }))}
-                className={`shrink-0 rounded-sm px-2.5 py-1.5 text-[12px] font-semibold ${baseEsDisponible ? "bg-[#1f4a32] text-white" : "ring-1 ring-current/30"}`}
-              >
-                Disponible
-              </button>
+            <label htmlFor="mes-base" className="mb-1 block text-[10px] font-semibold uppercase tracking-wide opacity-60">
+              Mes base
+            </label>
+            <select
+              id="mes-base"
+              value={refId}
+              onChange={(e) => setReferencia((s) => ({ ...s, [grano]: e.target.value }))}
+              className="campo-select mt-1 w-full max-w-sm px-2 py-2 text-sm"
+            >
+              <option value="disp">
+                Disponible{refId === "disp" && refPrecio != null ? ` · ${num(refPrecio, 2)} US$/t` : disponibleUsd != null ? ` · ${num(disponibleUsd, 2)} US$/t` : ""}
+              </option>
               {datos.contratos.map((c) => (
-                <button
-                  key={c.simbolo}
-                  type="button"
-                  role="radio"
-                  aria-checked={refId === c.simbolo}
-                  onClick={() => setReferencia((s) => ({ ...s, [grano]: c.simbolo }))}
-                  className={`shrink-0 rounded-sm px-2.5 py-1.5 text-[12px] font-semibold ${refId === c.simbolo ? "bg-[#1f4a32] text-white" : "ring-1 ring-current/30"}`}
-                >
-                  {c.etiqueta}
-                </button>
+                <option key={c.simbolo} value={c.simbolo}>
+                  {c.etiqueta} · {num(c.ajusteUsd, 2)} US$/t
+                </option>
               ))}
-            </div>
+            </select>
             <p className="mt-1 text-[11px] leading-snug">
               {refPrecio == null
                 ? "Sin precio de base."
@@ -398,15 +408,16 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
           <div className="max-w-full overflow-x-auto">
             <table className="w-full min-w-[46rem] border-collapse text-left text-[12px] lg:min-w-0">
               <caption className="sr-only">
-                Pase de {NOMBRE_GRANO[grano]} contra {nombreBase}, tasa anual, neto de almacenaje y Chicago
+                Pase de {NOMBRE_GRANO[grano]} contra {nombreBase}, días, tasa anual y resultado en 100 toneladas
               </caption>
               <thead>
                 <tr className="border-b text-[10px] uppercase tracking-wide opacity-60">
                   <th className="py-1 pr-2 font-semibold">Contrato</th>
                   <th className="py-1 pr-2 font-semibold">Ajuste</th>
                   <th className="py-1 pr-2 font-semibold">Pase<span className="block font-normal normal-case tracking-normal">US$/t</span></th>
+                  <th className="py-1 pr-2 font-semibold">Días</th>
                   <th className="py-1 pr-2 font-semibold">Tasa anual</th>
-                  <th className="py-1 pr-2 font-semibold">Neto<span className="block font-normal normal-case tracking-normal">US$/t</span></th>
+                  <th className="py-1 pr-2 font-semibold">En 100 t<span className="block font-normal normal-case tracking-normal">US$</span></th>
                   <th className="py-1 pr-2 font-semibold">Chicago</th>
                   <th className="py-1 font-semibold">Contra Chicago</th>
                 </tr>
@@ -414,25 +425,19 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
               <tbody>
                 {datos.contratos.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-3 text-[11px] opacity-60">
+                    <td colSpan={8} className="py-3 text-[11px] opacity-60">
                       Sin ajustes de A3 para este grano.
                     </td>
                   </tr>
                 ) : posteriores.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-3 text-[11px] opacity-60">
+                    <td colSpan={8} className="py-3 text-[11px] opacity-60">
                       No hay posiciones posteriores a la base.
                     </td>
                   </tr>
                 ) : (
                   posteriores.map((c) => (
-                    <Fila
-                      key={c.simbolo}
-                      c={c}
-                      refPrecio={refPrecio}
-                      refDesde={refDesde}
-                      almacenajePct={almacenaje}
-                    />
+                    <Fila key={c.simbolo} c={c} refPrecio={refPrecio} refDesde={refDesde} />
                   ))
                 )}
               </tbody>
@@ -442,7 +447,7 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
             La tabla muestra solo las posiciones posteriores a la base. El pase es la diferencia de ajuste, en dólares por tonelada.
             La tasa anual la lleva a un año de 365 días, con los días corridos
             {baseEsDisponible ? " desde la fecha del disponible hasta cada vencimiento" : " entre el vencimiento de la base y el de cada posición"}.
-            El neto descuenta un almacenaje de {num(almacenaje ?? 0, 1)}% por mes sobre el precio de la base, prorrateado por esos días.
+            En 100 toneladas el resultado es ese pase multiplicado por 100.
             Chicago es la liquidación del CBOT del mismo mes. Si ese mes no existe, queda en blanco.
           </p>
         </section>
@@ -459,7 +464,7 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
               id="posicion"
               value={posId}
               onChange={(e) => setPosicion((s) => ({ ...s, [grano]: e.target.value }))}
-              className="mt-1 w-full rounded-sm border border-black/15 bg-transparent px-2 py-1.5 text-sm"
+              className="campo-select mt-1 w-full px-2 py-2 text-sm"
             >
               {posteriores.length === 0 ? <option value="">Sin posiciones posteriores</option> : null}
               {posteriores.map((c) => (
@@ -468,75 +473,33 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
                 </option>
               ))}
             </select>
-            <label htmlFor="almacenaje" className="mt-2 block text-[10px] font-semibold uppercase tracking-wide opacity-60">
-              Almacenaje, % por mes
-            </label>
-            <input
-              id="almacenaje"
-              inputMode="decimal"
-              value={almacenajeTxt}
-              onChange={(e) => setAlmacenajeTxt(e.target.value)}
-              className="mt-1 w-28 rounded-sm border border-black/15 bg-transparent px-2 py-1 text-sm tabular-nums"
-            />
-            {paseEjemplo && ejemplo && pos && refPrecio != null ? (
+            {paseEjemplo && pos && refPrecio != null ? (
               <div className="mt-2 space-y-1 text-[12px] leading-snug">
                 <p>
                   {baseEsDisponible
                     ? `Del ${usandoAcopio ? "precio de acopio" : "disponible"} (${num(refPrecio, 2)} US$/t)`
                     : `De ${refContrato?.etiqueta} (${num(refPrecio, 2)} US$/t, vence el ${fechaCorta(refContrato?.vencimiento)})`}
-                  {" "}a {pos.etiqueta} ({num(pos.ajusteUsd, 2)} US$/t, vence el {fechaCorta(pos.vencimiento)}), en {paseEjemplo.dias} días:
+                  {" "}a {pos.etiqueta} ({num(pos.ajusteUsd, 2)} US$/t, vence el {fechaCorta(pos.vencimiento)}):
                 </p>
                 <p>
                   Pase: <strong className="tabular-nums">{num(paseEjemplo.paseUsdT, 2)} US$/t</strong>.
                 </p>
                 <p>
-                  Tasa anual: <strong className="tabular-nums">{paseEjemplo.tasa == null ? "sin dato" : pct(paseEjemplo.tasa, 1)}</strong>.
+                  Días: <strong className="tabular-nums">{paseEjemplo.dias}</strong>.
                 </p>
                 <p>
-                  Almacenaje ({num(almacenaje ?? 0, 2)}% por mes sobre la base):{" "}
-                  <strong className="tabular-nums">{num(paseEjemplo.almacenajeUsdT, 2)} US$/t</strong>.
+                  Tasa anual: <strong className="tabular-nums">{paseEjemplo.tasa == null ? "sin dato" : pct(paseEjemplo.tasa, 1)}</strong> sobre 365 días.
                 </p>
                 <p>
-                  Neto después del almacenaje: <strong className="tabular-nums">{num(paseEjemplo.netoUsdT, 2)} US$/t</strong>.
-                </p>
-                <p>
-                  En 100 toneladas, el pase son US$ {num(ejemplo.diferencia, 0)} y el neto US$ {num(ejemplo.resultado, 0)}.
+                  En 100 toneladas: <strong className="tabular-nums">US$ {num(paseEjemplo.resultado100t, 0)}</strong>.
                 </p>
               </div>
             ) : (
               <p className="mt-2 text-[12px] opacity-60">
                 {posteriores.length === 0
                   ? "Elegí una base que tenga posiciones posteriores."
-                  : "Falta el precio de la base, el vencimiento o un almacenaje válido."}
+                  : "Falta el precio de la base o el vencimiento."}
               </p>
-            )}
-          </div>
-          <div>
-            <label htmlFor="tasa" className="text-[10px] font-semibold uppercase tracking-wide opacity-60">
-              Tasa en dólares, % anual
-            </label>
-            <input
-              id="tasa"
-              inputMode="decimal"
-              value={tasaTxt}
-              onChange={(e) => setTasaTxt(e.target.value)}
-              className="mt-1 w-28 rounded-sm border border-black/15 bg-transparent px-2 py-1 text-sm tabular-nums"
-            />
-            <p className="mt-1 text-[10px] leading-snug opacity-60">
-              {curva.tasaDolar
-                ? `Para arrancar está cargada la tasa de plazo fijo en dólares a 30 días del BCRA: ${num(curva.tasaDolar.tnaPct, 2)}% anual, del ${fechaCorta(curva.tasaDolar.fecha)}. Podés cambiarla.`
-                : "El BCRA no publicó la tasa de plazo fijo en dólares. Cargá la tasa que quieras usar."}
-            </p>
-            {ejemplo?.oportunidad != null ? (
-              <p className="mt-2 text-[12px] leading-snug">
-                Si en vez de dejar el grano pusieras los dólares de la base a esa tasa, en los mismos {ejemplo.dias} días ganarías{" "}
-                <strong className="tabular-nums">US$ {num(ejemplo.oportunidad, 0)}</strong>.
-                {ejemplo.resultado > ejemplo.oportunidad
-                  ? " El pase, después del almacenaje, deja más que esa tasa."
-                  : " Esa tasa deja más que el pase después del almacenaje."}
-              </p>
-            ) : (
-              <p className="mt-2 text-[12px] opacity-60">Sin una tasa no se calcula el costo de oportunidad.</p>
             )}
             <p className="mt-2 text-[10px] leading-snug opacity-60">
               Es una cuenta para mirar el pase. No descuenta comisiones ni impuestos, y no es una orden de venta.
@@ -555,7 +518,6 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
           <li>Ajustes: {curva.fuentes.ajustes}.</li>
           <li>Chicago: {curva.fuentes.chicago}. Maíz: centavos × 0,393682. Soja y trigo: centavos × 0,367437.</li>
           <li>Vencimiento: {curva.fuentes.vencimiento}</li>
-          {curva.tasaDolar ? <li>Tasa de referencia: {curva.tasaDolar.fuente}, {fechaCorta(curva.tasaDolar.fecha)}.</li> : null}
         </ul>
         {datos.errores.length > 0 || curva.errores.length > 0 ? (
           <p className="mt-2">
@@ -571,15 +533,13 @@ function Fila({
   c,
   refPrecio,
   refDesde,
-  almacenajePct,
 }: {
   c: ContratoCurva;
   refPrecio: number | null;
   refDesde: string | null;
-  almacenajePct: number | null;
 }) {
   const dias = refDesde && c.vencimiento ? diasEntre(refDesde, c.vencimiento) : null;
-  const pase = refPrecio != null && dias != null && almacenajePct != null ? paseEntre(refPrecio, c.ajusteUsd, dias, almacenajePct) : null;
+  const pase = refPrecio != null && dias != null ? paseEntre(refPrecio, c.ajusteUsd, dias) : null;
   const contra = c.chicago ? diferenciaRatio(c.ajusteUsd, c.chicago.usdT) : null;
   const tono = (v: number | null) => (v == null ? "" : v > 0 ? "text-emerald-700" : v < 0 ? "text-red-700" : "");
 
@@ -594,15 +554,15 @@ function Fila({
         <div className="font-semibold">{pase ? `${num(pase.paseUsdT, 2)}` : "—"}</div>
         <div className="text-[10px] font-normal opacity-60">{pase?.tasa == null ? "" : pct(pase.paseUsdT / (refPrecio ?? 1), 2)}</div>
       </td>
+      <td className="py-1.5 pr-2 tabular-nums">{pase ? pase.dias : "—"}</td>
       <td className={`py-1.5 pr-2 tabular-nums ${tono(pase?.tasa ?? null)}`}>
         <div className="font-semibold">{pase?.tasa == null ? "—" : pct(pase.tasa, 1)}</div>
         <div className="text-[10px] font-normal opacity-50">
           {c.vencimiento ? `vence ${fechaCorta(c.vencimiento)}` : "sin vencimiento"}
-          {dias != null && dias > 0 ? ` · ${dias} días` : ""}
         </div>
       </td>
-      <td className={`py-1.5 pr-2 tabular-nums font-semibold ${tono(pase?.netoUsdT ?? null)}`}>
-        {pase ? num(pase.netoUsdT, 2) : "—"}
+      <td className={`py-1.5 pr-2 tabular-nums font-semibold ${tono(pase?.resultado100t ?? null)}`}>
+        {pase ? num(pase.resultado100t, 0) : "—"}
       </td>
       <td className="py-1.5 pr-2 tabular-nums">
         {c.chicago ? (

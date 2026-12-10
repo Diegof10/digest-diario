@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { armarCurva, curvaTienePrecios } from "@/lib/curva";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
 /**
@@ -24,6 +26,7 @@ export async function GET(req: NextRequest) {
       ok,
       cron: true,
       ranAt: new Date().toISOString(),
+      armadoEn: curva.armadoEn,
       ms: Date.now() - started,
       errores: curva.errores,
       granos: Object.fromEntries(

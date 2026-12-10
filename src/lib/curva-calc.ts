@@ -62,6 +62,16 @@ export function usdTDesdeCentavos(grano: GranoCurva, centavos: number): number |
   return Math.round(centavos * FACTOR_CENTAVOS_A_USD_T[grano] * 100) / 100;
 }
 
+/** El archivo guardado sigue vigente si se armó hace menos de estas horas. */
+export const HORAS_BLOB_VIGENTE = 18;
+
+export function blobVigente(armadoEn: string, ahora = Date.now(), horas = HORAS_BLOB_VIGENTE): boolean {
+  const t = Date.parse(armadoEn);
+  if (!Number.isFinite(t)) return false;
+  const edad = ahora - t;
+  return edad >= 0 && edad < horas * 3_600_000;
+}
+
 export function sumarDias(iso: string, dias: number): string {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));
@@ -229,80 +239,19 @@ export interface PaseEntre {
   dias: number;
   /** Tanto por uno. null si no hay días por delante. */
   tasa: number | null;
-  /** Almacenaje sobre el precio de la base, prorrateado por días/30, en US$/t */
-  almacenajeUsdT: number;
-  /** Pase menos almacenaje, en US$/t */
-  netoUsdT: number;
+  /** Pase por 100 toneladas, en US$ */
+  resultado100t: number;
 }
 
-/**
- * Pase entre una base (disponible o una posición) y una posición posterior.
- * El almacenaje es un porcentaje por mes sobre el precio de la base, en proporción a los días/30.
- */
-export function paseEntre(
-  precioBase: number,
-  precioPosicion: number,
-  dias: number,
-  almacenajePctMes: number,
-): PaseEntre | null {
+/** Pase entre una base y una posición posterior. */
+export function paseEntre(precioBase: number, precioPosicion: number, dias: number): PaseEntre | null {
   if (!(precioBase > 0) || !(precioPosicion > 0) || !(dias > 0)) return null;
-  if (!Number.isFinite(almacenajePctMes) || almacenajePctMes < 0) return null;
-  const paseUsdT = precioPosicion - precioBase;
-  const almacenajeUsdT = precioBase * (almacenajePctMes / 100) * (dias / 30);
+  const paseUsdT = Math.round((precioPosicion - precioBase) * 100) / 100;
   return {
     paseUsdT,
     dias,
     tasa: tasaAnual(precioPosicion, precioBase, dias),
-    almacenajeUsdT,
-    netoUsdT: paseUsdT - almacenajeUsdT,
-  };
-}
-
-export interface EjemploPase {
-  toneladas: number;
-  valorHoy: number;
-  valorPosicion: number;
-  diferencia: number;
-  dias: number;
-  almacenaje: number;
-  resultado: number;
-  oportunidad: number | null;
-}
-
-/**
- * Venta de N toneladas a una posición, contra venderlas hoy.
- * El almacenaje es un porcentaje por mes sobre el valor de hoy, prorrateado por días/30.
- * El costo de oportunidad usa la tasa anual cargada y un año de 365 días.
- * Todo en dólares. No descuenta comisiones ni impuestos.
- */
-export function ejemploPase(opts: {
-  disponibleUsd: number;
-  ajusteUsd: number;
-  dias: number;
-  almacenajePctMes: number;
-  tasaAnualPct: number | null;
-  toneladas?: number;
-}): EjemploPase | null {
-  const toneladas = opts.toneladas ?? 100;
-  if (!(opts.disponibleUsd > 0) || !(opts.ajusteUsd > 0) || !(opts.dias > 0) || !(toneladas > 0)) return null;
-  if (!Number.isFinite(opts.almacenajePctMes) || opts.almacenajePctMes < 0) return null;
-  const valorHoy = opts.disponibleUsd * toneladas;
-  const valorPosicion = opts.ajusteUsd * toneladas;
-  const diferencia = valorPosicion - valorHoy;
-  const almacenaje = valorHoy * (opts.almacenajePctMes / 100) * (opts.dias / 30);
-  const oportunidad =
-    opts.tasaAnualPct != null && Number.isFinite(opts.tasaAnualPct)
-      ? valorHoy * (opts.tasaAnualPct / 100) * (opts.dias / 365)
-      : null;
-  return {
-    toneladas,
-    valorHoy,
-    valorPosicion,
-    diferencia,
-    dias: opts.dias,
-    almacenaje,
-    resultado: diferencia - almacenaje,
-    oportunidad,
+    resultado100t: Math.round(paseUsdT * 100),
   };
 }
 

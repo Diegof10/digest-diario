@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  blobVigente,
   diasEntre,
   diferenciaRatio,
-  ejemploPase,
   esFeriado,
   fechaMasCercana,
   filasA3,
@@ -18,6 +18,15 @@ import {
   vencimientoContrato,
   vencimientoDe,
 } from "./curva-calc";
+
+describe("archivo guardado", () => {
+  it("sigue vigente dentro de las 18 horas y vence después", () => {
+    const ahora = Date.parse("2026-12-10T15:00:00.000Z");
+    assert.equal(blobVigente("2026-12-10T14:00:00.000Z", ahora), true);
+    assert.equal(blobVigente("2026-12-09T20:00:00.000Z", ahora), false);
+    assert.equal(blobVigente("no-es-fecha", ahora), false);
+  });
+});
 
 describe("disponible en dólares", () => {
   it("divide la pizarra por el mayorista del mismo día", () => {
@@ -96,29 +105,11 @@ describe("tasa anual y ejemplo del pase", () => {
     assert.equal(hasta, "2027-07-23");
     const dias = diasEntre(desde!, hasta!);
     assert.equal(dias, 182);
-    const pase = paseEntre(187.5, 188.2, dias!, 0.8);
+    const pase = paseEntre(187.5, 188.2, dias!);
     assert.ok(pase);
     assert.equal(Math.round(pase.paseUsdT * 100) / 100, 0.7);
     assert.equal(Math.round((pase.tasa ?? 0) * 1000) / 10, 0.7);
-    assert.equal(Math.round(pase.almacenajeUsdT * 100) / 100, 9.1);
-    assert.equal(Math.round(pase.netoUsdT * 100) / 100, -8.4);
-  });
-
-  it("descuenta el almacenaje prorrateado y compara con la tasa en dólares", () => {
-    const ej = ejemploPase({
-      disponibleUsd: 179,
-      ajusteUsd: 186,
-      dias: 14,
-      almacenajePctMes: 0.8,
-      tasaAnualPct: 0.81,
-      toneladas: 100,
-    });
-    assert.ok(ej);
-    assert.equal(ej.valorHoy, 17900);
-    assert.equal(ej.diferencia, 700);
-    assert.equal(Math.round(ej.almacenaje * 100) / 100, Math.round(17900 * 0.008 * (14 / 30) * 100) / 100);
-    assert.equal(ej.resultado, ej.diferencia - ej.almacenaje);
-    assert.ok(ej.oportunidad != null && ej.oportunidad > 0);
+    assert.equal(pase.resultado100t, 70);
   });
 
   it("la diferencia contra Chicago usa los dos precios", () => {
