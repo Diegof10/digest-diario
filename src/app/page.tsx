@@ -4,10 +4,11 @@ import FiscalBlock from "@/components/FiscalBlock";
 import MarketBoard from "@/components/MarketBoard";
 import MorningBrief from "@/components/MorningBrief";
 import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
 import { parseTema } from "@/lib/tema";
 import { buildTicker } from "@/lib/ticker";
 import Ticker from "@/components/ui/Ticker";
-import { cordobaParts, DEFAULT_KM, X_HANDLE, X_PROFILE_URL } from "@/lib/digest";
+import { cordobaParts, DEFAULT_KM } from "@/lib/digest";
 import { getHomeData } from "@/lib/home-data";
 
 // El HTML sale completo: el resumen es el último guardado por el cron (Blob).
@@ -21,10 +22,9 @@ export default async function Home({
 }) {
   const sp = await searchParams;
   const kmRaw = sp.km;
-  const km =
-    kmRaw != null && kmRaw !== "" && Number.isFinite(Number(kmRaw))
-      ? Number(kmRaw)
-      : DEFAULT_KM;
+  const kmExplicito =
+    kmRaw != null && kmRaw !== "" && Number.isFinite(Number(kmRaw)) ? Number(kmRaw) : null;
+  const km = kmExplicito ?? DEFAULT_KM;
 
   const tema = parseTema(sp.tema);
   const { fechaCorta, label: fechaLabel } = cordobaParts();
@@ -36,46 +36,8 @@ export default async function Home({
   return (
     <div data-tema={tema} className="tema-root">
     {ticker ? <Ticker items={ticker} /> : null}
-    <main className="mx-auto w-full max-w-5xl px-2 py-3 sm:px-4 sm:py-5">
-      {/* Header bar — placa style */}
-      <header className="mb-3 flex items-center justify-between gap-3 rounded-sm bg-[#0b1f3a] px-3 py-2.5 text-white sm:px-4">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className="inline-flex h-5 w-5 items-center justify-center"
-          >
-            <span className="relative flex h-4 w-3.5">
-              <span className="absolute left-0 top-0 h-4 w-1.5 rounded-full bg-[#c9a227]" />
-              <span className="absolute left-1 top-0 h-4 w-1.5 rounded-full bg-[#e67e22] opacity-90" />
-              <span className="absolute left-2 top-0 h-4 w-1.5 rounded-full bg-[#1f6b3a] opacity-90" />
-            </span>
-          </span>
-          <div>
-            <h1 className="text-sm font-bold tracking-[0.14em] sm:text-base">
-              RESUMEN AGRARIO
-            </h1>
-            <a
-              href={X_PROFILE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium tracking-normal text-white/75 hover:text-white"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden className="h-3 w-3 fill-current">
-                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z" />
-              </svg>
-              {X_HANDLE}
-            </a>
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="text-sm font-semibold tabular-nums">
-            {fechaCorta}
-          </div>
-          <div className="hidden text-[10px] capitalize opacity-70 sm:block">
-            {fechaLabel}
-          </div>
-        </div>
-      </header>
+    <main className="mx-auto w-full min-w-0 max-w-5xl px-2 py-3 sm:px-4 sm:py-5">
+      <SiteHeader fechaCorta={fechaCorta} fechaLabel={fechaLabel} vista="resumen" tema={tema} km={kmExplicito} />
 
       <ClimaVivo clima={climaVivo} tema={tema} />
 

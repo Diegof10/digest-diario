@@ -102,6 +102,25 @@ curl -s http://localhost:3000/api/resumen-matutino | jq .
 |------|-----|
 | `GET /api/resumen-matutino` | Líneas activas del panel (CoS txt o fallback) |
 
+## Curva de precios y pase
+
+Pestaña `/curva`. No usa la base de la otra computadora ni Yahoo: cada visita (y el cron) lee las fuentes oficiales y, si responden, deja una copia en Blob (`curva/latest.json`) por si la vez siguiente fallan.
+
+| Dato | Fuente |
+|------|--------|
+| Pizarra Rosario, en pesos y la de hace un año | Cámara Arbitral de Cereales, [precios de pizarra](https://www.cac.bcr.com.ar/es/precios-de-pizarra) |
+| Dólares por tonelada | esa pizarra ÷ mayorista A3500 **del mismo día** (BCRA) |
+| FOB | Secretaría de Agricultura, [precios](https://www.magyp.gob.ar/mercadosagropecuarios/precios.php) |
+| FAS teórico | Bolsa de Comercio de Rosario, planilla de FAS de exportación, embarque spot |
+| Curva de futuros | A3 Mercados, ajustes de `SOJ`/`MAI`/`TRI.ROS` |
+| Curva de hace un año | la misma API de A3, en la fecha de un año antes (o el día hábil más cercano) |
+| Chicago | liquidación CBOT que publica el USDA en el informe diario de granos, pasada a US$/t con el factor del bushel |
+| Tasa en dólares del ejemplo | BCRA, plazo fijo a 30 días en dólares (serie 1213). Se puede cambiar en la pantalla |
+
+La tasa anual del pase es `(ajuste / referencia − 1) × (365 / días corridos)`. El vencimiento es el del reglamento: la última rueda previa a las últimas cinco ruedas del mes. Una rueda es un día de semana que no es feriado nacional. No se descuentan feriados puente.
+
+`GET /api/curva` devuelve el mismo armado. El cron es `/api/cron/curva` (11:30 y 19:45 ART, lun–vie).
+
 ## Cron
 
 `vercel.json`: `0 10 * * *` → `/api/cron/digest`
