@@ -40,6 +40,48 @@ code {
   min-height: 1.25rem;
 }
 
+/* Desplegables: color y fondo explícitos. En el tema oscuro, color-scheme
+   oscuro para que el selector nativo de iOS no pinte letra clara sobre blanco. */
+.campo-select {
+  appearance: auto;
+  background-color: #fff;
+  color: #0b1f3a;
+  color-scheme: light;
+  border: 1px solid rgba(11, 31, 58, 0.4);
+  border-radius: 2px;
+  font: inherit;
+  font-weight: 500;
+}
+.campo-select option,
+.campo-select optgroup {
+  background-color: #fff;
+  color: #0b1f3a;
+}
+
+.etiqueta-curva {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  line-height: 1;
+  color: #3a4250;
+}
+@media (min-width: 1024px) {
+  .etiqueta-curva {
+    font-size: 12px;
+  }
+}
+
+/* Pestaña inactiva: en el tema oscuro el azul marino no se lee. */
+.nav-tab {
+  color: rgba(11, 31, 58, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(11, 31, 58, 0.28);
+}
+[data-tema="a"] .nav-tab {
+  color: #e2e8f0;
+  box-shadow: inset 0 0 0 1px rgba(226, 232, 240, 0.35);
+}
+
 /* ================================================================== */
 /* Propuesta visual (rama ui-propuesta) · ?tema=a | ?tema=b            */
 /* ================================================================== */
@@ -119,6 +161,21 @@ code {
   min-height: 100vh;
   background: #05070a;
   color: #e5e7eb;
+  color-scheme: dark;
+}
+[data-tema="a"] .campo-select {
+  background-color: #111827;
+  color: #f4f1ea;
+  color-scheme: dark;
+  border-color: #6b7280;
+}
+[data-tema="a"] .campo-select option,
+[data-tema="a"] .campo-select optgroup {
+  background-color: #111827;
+  color: #f4f1ea;
+}
+[data-tema="a"] .etiqueta-curva {
+  color: #d6d3cd;
 }
 [data-tema="a"] header { background: #000 !important; border: 1px solid #1f2937; }
 [data-tema="a"] .digest-panel {
