@@ -35,9 +35,9 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
     country: "US",
     countryLabel: "Estados Unidos",
     bullet:
-      "Mapa USDM 01/12 (publicado 03/12): mejoras amplias en el Midwest (Missouri, Illinois, Indiana y Kentucky, con lluvias de 50–100 mm), en el Oeste (California, Nevada, Arizona, Colorado, Nuevo México) y en Carolina del Norte y Virginia por un nor'easter; empeora en el sur de Wisconsin, norte de Michigan y el Idaho Panhandle, y sigue el deterioro en Arkansas, Luisiana, oeste de Mississippi y este de Texas (faltantes de 300 a más de 500 mm en 12 meses). 31,6% del país en sequía moderada o peor (33,6% la semana previa). CPC SDO (emitido 19/11, válido hasta 28/02/2027): El Niño fuerte como motor; persistencia en Grandes Lagos, alto Mississippi/Illinois y norte de las Planicies; mejora en el sur y la costa Este.",
+      "Mapa USDM 08/12 (publicado 10/12): semana más cálida de lo normal (8 a 16 °F arriba en Planicies, Midwest y Sur) y lluvias sobre lo normal; mejoras amplias de una clase en Missouri, Illinois, Indiana y Kentucky (más del doble de la lluvia normal), con D3 reducido en Missouri y eliminado del centro-este de Illinois; también mejora en Oklahoma, Arkansas, Luisiana, Mississippi, Tennessee, Alabama, oeste de Georgia, este de Wyoming, Nebraska, este de Colorado y sur de Kansas; empeora en zonas del oeste de Washington, sur de Dakota del Sur y Texas (el sur de Texas recibió menos del 25% de lo normal). 28,5% del país en sequía moderada o peor (31,6% la semana previa). CPC SDO (emitido 19/11, válido hasta 28/02/2027): El Niño fuerte como motor; persistencia en Grandes Lagos, alto Mississippi/Illinois y norte de las Planicies; mejora en el sur y la costa Este.",
     fuente: "US Drought Monitor · NOAA CPC Seasonal Drought Outlook",
-    fecha: "01–03/12/2026",
+    fecha: "08–10/12/2026",
     url: "https://droughtmonitor.unl.edu/Summary.aspx",
     secondaryUrl:
       "https://www.cpc.ncep.noaa.gov/products/expert_assessment/sdo_summary.php",
@@ -48,14 +48,14 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
 const CURADO_ISO: Record<ClimaEntry["country"], string> = {
   AR: "2026-11-27",
   BR: "2026-11-09",
-  /** Publicación del mapa (el mapa en sí es del 01/12; la antigüedad mira esa fecha). */
-  US: "2026-12-03",
+  /** Publicación del mapa (el mapa en sí es del 08/12; la antigüedad mira esa fecha). */
+  US: "2026-12-10",
 };
 /** Fecha del dato de base que se muestra (no la de la corrida del cron). USDM = fecha del mapa. */
 const BASE_ISO: Record<ClimaEntry["country"], string> = {
   AR: "2026-11-27",
   BR: "2026-11-09",
-  US: "2026-12-01",
+  US: "2026-12-08",
 };
 /** Mes (portugués) del boletín INMET curado arriba */
 const INMET_CURADO = "novembro/2026";
@@ -135,9 +135,9 @@ export async function getClima(opts: { blob?: ClimaBlobFile | null; now?: Date }
   const corrida = blob?.ultimaCorrida ?? null;
   const note = actualizadoAt
     ? vigente
-      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 09/11 · USDM 01–03/12 curados.`
-      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 09/11 · USDM 01–03/12.`
-    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 09/11 · USDM 01–03/12 · CPC 19/11";
+      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 09/11 · USDM 08–10/12 curados.`
+      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 09/11 · USDM 08–10/12.`
+    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 09/11 · USDM 08–10/12 · CPC 19/11";
 
   return {
     ok: true,

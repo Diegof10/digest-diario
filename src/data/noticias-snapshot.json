@@ -1,71 +1,72 @@
 {
- "asOf": "2026-12-10T09:44:12.387Z",
- "asOfArg": "10/12/2026, 06:44",
+ "asOf": "2026-12-11T09:49:26.000Z",
+ "asOfArg": "11/12/2026, 06:49",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 10/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 11/12/2026 ARG",
  "items": [
   {
-   "title": "Alerta naranja por lluvias fuertes y persistentes este jueves 10 de diciembre en el centro y sur de Buenos Aires, con 60 a 120 mm; alerta amarilla por tormentas con granizo en Formosa, Misiones, Entre Ríos, San Luis, Mendoza y La Rioja",
+   "title": "La GEA de la Bolsa de Comercio de Rosario elevó la estimación nacional de trigo 2026/27 a 25,8 Mt; en el SE cordobés y SO santafesino los lotes golpeados por heladas promedian unos 30 qq/ha",
+   "source": "Palabra de Campo (GEA-BCR)",
+   "handle": "Palabra de Campo",
+   "url": "https://palabradecampo.com/la-super-campana-de-trigo-sube-a-258-mt/",
+   "publishedAt": "2026-12-11T06:04:32.000Z",
+   "publishedAtArg": "11/12 03:04",
+   "rank": 1,
+   "text": "La GEA de la Bolsa de Comercio de Rosario elevó la estimación nacional de trigo 2026/27 a 25,8 Mt; en el SE cordobés y SO santafesino los lotes golpeados por heladas promedian unos 30 qq/ha"
+  },
+  {
+   "title": "WASDE de diciembre: el USDA subió la producción de trigo argentino a 24 Mt y sus exportaciones a 17,5 Mt (+1 Mt cada una), mantuvo la soja de Brasil en 186 Mt y el maíz de Argentina en 57 Mt, y elevó las exportaciones de soja de EE. UU. a 47,4 Mt",
+   "source": "BCR Mercados (USDA WASDE)",
+   "handle": "@BCRmercados",
+   "url": "https://x.com/BCRmercados/status/2131075990260789267",
+   "publishedAt": "2026-12-10T17:18:04.000Z",
+   "publishedAtArg": "10/12 14:18",
+   "rank": 2,
+   "text": "WASDE de diciembre: el USDA subió la producción de trigo argentino a 24 Mt y sus exportaciones a 17,5 Mt (+1 Mt cada una), mantuvo la soja de Brasil en 186 Mt y el maíz de Argentina en 57 Mt, y elevó las exportaciones de soja de EE. UU. a 47,4 Mt"
+  },
+  {
+   "title": "Norte de Córdoba: lluvias de 70 a 80 mm anegaron caminos rurales y campos en La Puerta, La Para y Obispo Trejo, cortaron la ruta provincial 17 y complican la siembra",
+   "source": "El Doce",
+   "handle": "El Doce",
+   "url": "https://eldoce.tv/actualidad/2026/12/11/videos-preocupacion-por-caminos-inundados-y-campos-bajo-agua-tras-las-lluvias-en-el-norte-de-cordoba/",
+   "publishedAt": "2026-12-11T03:05:00.000Z",
+   "publishedAtArg": "11/12 00:05",
+   "rank": 3,
+   "text": "Norte de Córdoba: lluvias de 70 a 80 mm anegaron caminos rurales y campos en La Puerta, La Para y Obispo Trejo, cortaron la ruta provincial 17 y complican la siembra"
+  },
+  {
+   "title": "Alerta naranja del SMN por tormentas fuertes este viernes 11 de diciembre en Formosa, Chaco, Salta, Misiones y Corrientes, con granizo, ráfagas de más de 90 km/h y lluvias intensas",
    "source": "La Nación (SMN)",
    "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-vientos-para-este-jueves-10-de-diciembre-las-nid10122026/",
-   "publishedAt": "2026-12-10T06:39:00.000Z",
-   "publishedAtArg": "10/12 03:39",
-   "rank": 1,
-   "text": "Alerta naranja por lluvias fuertes y persistentes este jueves 10 de diciembre en el centro y sur de Buenos Aires, con 60 a 120 mm; alerta amarilla por tormentas con granizo en Formosa, Misiones, Entre Ríos, San Luis, Mendoza y La Rioja"
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-nevadas-para-este-viernes-11-de-diciembre-las-nid11122026/",
+   "publishedAt": "2026-12-11T03:01:00.000Z",
+   "publishedAtArg": "11/12 00:01",
+   "rank": 4,
+   "text": "Alerta naranja del SMN por tormentas fuertes este viernes 11 de diciembre en Formosa, Chaco, Salta, Misiones y Corrientes, con granizo, ráfagas de más de 90 km/h y lluvias intensas"
   },
   {
-   "title": "Luego de un noviembre complejo, Córdoba declaró la emergencia agropecuaria por los daños del granizo en Traslasierra",
-   "source": "Bichos de Campo",
-   "handle": "Bichos de Campo",
-   "url": "https://bichosdecampo.com/luego-de-un-noviembre-complejo-cordoba-declaro-la-emergencia-agropecuaria-por-los-danos-del-granizo-en-traslasierra/",
-   "publishedAt": "2026-12-09T16:51:00.000Z",
-   "publishedAtArg": "09/12 13:51",
-   "text": "Luego de un noviembre complejo, Córdoba declaró la emergencia agropecuaria por los daños del granizo en Traslasierra",
-   "rank": 2
-  },
-  {
-   "title": "ARCA reglamentó la devolución del IVA a exportadores (RG 5932 y 5933, Boletín Oficial 9/12) y un mecanismo para usar saldos a favor contra obligaciones aduaneras",
-   "source": "El Economista",
-   "handle": "El Economista",
-   "url": "https://eleconomista.com.ar/economia/alivio-exportadores-arca-establecio-procedimientos-solicitar-devolucion-iva-n100319",
-   "publishedAt": "2026-12-09T22:04:00.000Z",
-   "publishedAtArg": "09/12 19:04",
-   "rank": 3,
-   "text": "ARCA reglamentó la devolución del IVA a exportadores (RG 5932 y 5933, Boletín Oficial 9/12) y un mecanismo para usar saldos a favor contra obligaciones aduaneras"
-  },
-  {
-   "title": "Trigo en Santa Fe: la cosecha alcanzó el 93% con rindes récord de hasta 65 quintales",
-   "source": "TodoAgro (Bolsa de Comercio de Santa Fe)",
-   "handle": "TodoAgro",
-   "url": "https://www.todoagro.com.ar/trigo-en-santa-fe-la-cosecha-alcanzo-el-93-con-rindes-record-de-hasta-65-quintales/",
-   "publishedAt": "2026-12-09T15:42:46.000Z",
-   "publishedAtArg": "09/12 12:42",
-   "text": "Trigo en Santa Fe: la cosecha alcanzó el 93% con rindes récord de hasta 65 quintales",
-   "rank": 4
-  },
-  {
-   "title": "Conab: la siembra de soja 2026/27 llega al 92% en Brasil (89,5% una semana antes); Mato Grosso, Minas Gerais y São Paulo terminaron, y Maranhão (46%) y Pará (36%) siguen atrasados por lluvias irregulares",
-   "titleOriginal": "Plantio de soja chega a 92% no Brasil, mas Maranhão e Pará avançam mais lentamente",
-   "source": "Dinheiro Rural (Conab) · traducido del portugués",
-   "handle": "Dinheiro Rural",
-   "url": "https://dinheirorural.com.br/plantio-soja-92-por-cento-brasil-safra-2026-2027",
-   "publishedAt": "2026-12-08T15:55:00.000Z",
-   "publishedAtArg": "08/12 12:55",
-   "text": "Conab: la siembra de soja 2026/27 llega al 92% en Brasil (89,5% una semana antes); Mato Grosso, Minas Gerais y São Paulo terminaron, y Maranhão (46%) y Pará (36%) siguen atrasados por lluvias irregulares",
-   "rank": 5
+   "title": "Lluvias de más de 80 mm en algunas localidades recomponen la humedad para maíces con estrés y la siembra de soja de segunda y maíz tardío, aunque pueden demorar la cosecha de trigo",
+   "source": "La Nación Campo",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/economia/campo/una-hermosa-lluvia-el-agua-llego-en-un-momento-clave-para-los-maices-y-permitiran-acelerar-la-nid10122026/",
+   "publishedAt": "2026-12-10T19:28:00.000Z",
+   "publishedAtArg": "10/12 16:28",
+   "rank": 5,
+   "text": "Lluvias de más de 80 mm en algunas localidades recomponen la humedad para maíces con estrés y la siembra de soja de segunda y maíz tardío, aunque pueden demorar la cosecha de trigo"
   }
  ],
  "descartadas": [
-  "Alerta naranja SMN miércoles 09/12: reemplazada por la del jueves 10/12",
-  "Aceiteros vs paro CGT (Perfil 07/12): más de 48 h",
+  "Alerta naranja SMN jueves 10/12: reemplazada por la del viernes 11/12",
+  "ARCA RG 5932/5933 IVA exportadores (09/12): desplazada por eventos de mayor impacto para el productor",
+  "Emergencia agropecuaria por granizo en Traslasierra (09/12): frutihortícola, desplazada",
+  "Trigo SF 93% (BCSF 09/12) y Conab soja BR 92% (08/12): superadas por informes más nuevos / más de 48 h",
+  "Conab 366,13 Mt (nota del 10/12 sobre el levantamiento del 13/11): dato viejo",
   "Paro de prácticos en puertos (ANDigital, nota del 03/08): vieja",
-  "Resolución 2101/2026 DJVE (03/12): más de 48 h",
-  "Chicharrita baja presión (AgroNoa 09/12): sin hora de publicación y sin cambio de riesgo"
+  "Caída de Wall Street y del petróleo 10/12: movimiento de precios, fuera de criterio"
  ],
- "updatedAt": "2026-12-10T09:44:12.387Z",
- "updatedBy": "rutina matutina 10/12",
+ "updatedAt": "2026-12-11T09:49:26.000Z",
+ "updatedBy": "rutina matutina 11/12",
  "aviso": null
 }

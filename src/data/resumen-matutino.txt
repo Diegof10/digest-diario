@@ -1,7 +1,7 @@
-fecha: 2026-12-10 ART
+fecha: 2026-12-11 ART
 titulo_ui: Resumen matutino
 
-CBOT (cierre mié 9/12; soja ene-27, maíz y trigo mar-27): soja 466,5 US$/t (+0,4% vs 8/12) · maíz 179,3 (+0,4%) · trigo 207,8 (−2,5%); electrónico 10/12 6:32 ART: soja 467,6 · maíz 178,5 · trigo 210,3
-FX (DolarAPI; oficial cierre 9/12, resto act. 9/12 23:50 ART): oficial 1.650 · blue 1.675 · MEP 1.674,4 · CCL 1.755,2 · riesgo país 898 (8/12)
-Mercados (cierre mié 9/12): S&P 0,0% · Nasdaq +0,2% · Dow 0,0% · UST 10a 4,94% · WTI 82,1 y Brent 90,0 a las 6:32 ART
-Nota: El SMN emitió para el jueves 10/12 alerta naranja por lluvias fuertes y persistentes en el centro y sur de Buenos Aires, con 60–120 mm acumulados, y alerta amarilla por tormentas en Formosa, Misiones, Entre Ríos, San Luis, Mendoza y La Rioja (La Nación, 10/12 03:39).
+CBOT (Yahoo, futuro 1ª posición, 11/12 6:42 ART; var. vs cierre previo): soja 466,2 US$/t (−0,3%) · maíz 176,2 (+0,2%) · trigo 207,2 (−0,5%)
+FX (DolarAPI; oficial act. 10/12 15:55 ART, resto act. 11/12 2:47 ART): oficial 1.655 · blue 1.670 · MEP 1.659,1 · CCL 1.756,3 · riesgo país 911 (9/12, ArgentinaDatos)
+Mercados (cierre jue 10/12): S&P −2,9% · Nasdaq −3,0% · Dow −3,1% · UST 10a 4,93% · WTI 77,8 (−5,0%) y Brent 84,0 (−6,9%) vs cierre 10/12, a las 6:36 ART
+Nota: La GEA de la Bolsa de Comercio de Rosario elevó la estimación nacional de trigo 2026/27 a 25,8 Mt; en el SE cordobés y SO santafesino (Chañar Ladeado, Cafferata, Arias) los lotes golpeados por heladas promedian unos 30 qq/ha (Palabra de Campo, 11/12 03:04).
