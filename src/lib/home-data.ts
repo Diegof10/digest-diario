@@ -10,7 +10,7 @@ import { loadResumenMatutino } from "@/lib/resumen-matutino";
 import { getClima } from "@/lib/clima";
 import { curatedInsumoSlots } from "@/lib/insumos";
 import { applyClima, applyNoticias } from "@/lib/mercado";
-import { getNoticias } from "@/lib/noticias";
+import { buildValorFromItems, combinarNoticias, getNoticias, type NoticiasFile } from "@/lib/noticias";
 import type { CostoInsumoSlot, DigestSnapshot } from "@/lib/types";
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
@@ -25,8 +25,21 @@ async function conRepoMasNuevo(saved: DigestSnapshot): Promise<DigestSnapshot> {
     getNoticias().catch(() => null),
     getClima().catch(() => null),
   ]);
-  if (noticias?.ok && ms(noticias.asOf) > ms(mercado.noticias?.asOf)) {
+  // Noticias: getNoticias() ya combina el snapshot curado del repo con el Blob del cron
+  // (manda el curado si está fresco), así que se usa siempre que esté ok. Comparar por
+  // asOf dejaba en la home lo que guardó el cron del digest (noticias del RSS).
+  if (noticias?.ok) {
     mercado = applyNoticias(mercado, noticias);
+  } else if (mercado.noticias?.ok) {
+    // Lo guardado por el cron del digest pasa igual por el filtro de eventos.
+    const guardadas = mercado.noticias;
+    const filtrado = combinarNoticias(null, { ...guardadas, items: guardadas.items ?? [] } as unknown as NoticiasFile);
+    const items = filtrado?.items ?? [];
+    if (items.length !== (guardadas.items ?? []).length) {
+      mercado = items.length
+        ? applyNoticias(mercado, { ...guardadas, items, valor: buildValorFromItems(items) })
+        : { ...mercado, noticias: { ...guardadas, ok: false, items: [], valor: null } };
+    }
   }
   // Por país: alcanza con que un boletín curado (AR/BR/US) sea más nuevo que el guardado.
   const savedBase = new Map((mercado.clima?.entries ?? []).map((e) => [e.country, ms(e.fechaIso)]));

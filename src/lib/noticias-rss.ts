@@ -200,7 +200,11 @@ export function puntuar(it: RssItem): NoticiaCandidata | null {
   // Promesas de campaña sobre retenciones: fuera aunque SIEMPRE_EVENTO matchee.
   if (PROMESA_RETENCIONES.test(t) && !RETENCIONES_MEDIDA.test(t)) return null;
   // Recaudación fiscal por retenciones (análisis de ingresos, sin medida nueva): fuera aunque diga "retenciones".
-  if (/\brecaudacion\b/.test(t) && SIEMPRE_EVENTO.test(t) && !RETENCIONES_MEDIDA.test(t)) return null;
+  // "Alícuotas" o un % en el título no alcanzan: la nota de LN "El secreto detrás de las
+  // retenciones: bajaron un 30% las alícuotas y la recaudación resistió" (13/12) pasaba por eso.
+  if (/\brecaudacion\b/.test(t) && SIEMPRE_EVENTO.test(t) && !/\b(decreto|resolucion|boletin oficial|\brg\s*\d)\b/.test(t)) return null;
+  // Análisis/opinión ("el secreto detrás de…", "resultó clave para…"): no es un hecho nuevo.
+  if (/\bsecreto detras de\b|\bresulto clave\b/.test(t)) return null;
   // Reclamos o pedidos por retenciones (sin medida nueva): fuera aunque diga "retenciones".
   if (/\b(reclamo|reclamaron|pidieron|pidio|pedido)\b/.test(t) && SIEMPRE_EVENTO.test(t) && !RETENCIONES_MEDIDA.test(t)) return null;
   if (PRECIOS.test(t) && !SIEMPRE_EVENTO.test(t)) return null;

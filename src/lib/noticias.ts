@@ -2,6 +2,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import type { EtiquetaDato } from "@/lib/types";
 import { readNoticiasBlob } from "@/lib/noticias-cron";
+import { normUrl, puntuar } from "@/lib/noticias-rss";
 
 /**
  * Noticias agro — snapshot fechado de EVENTOS que mueven la decisión del
@@ -141,7 +142,66 @@ async function loadRepoFile(): Promise<NoticiasFile | null> {
   }
 }
 
-/** El más nuevo entre el Blob del cron (noticias/latest.json) y el snapshot del repo. */
+const msOf = (iso: string | null | undefined) => (iso ? Date.parse(iso) || 0 : 0);
+
+function esFresco(f: NoticiasFile | null, now = Date.now()): boolean {
+  if (!f?.asOf || !Array.isArray(f.items) || f.items.length === 0) return false;
+  const age = (now - msOf(f.asOf)) / 3_600_000;
+  return age <= (f.maxAgeHours ?? DEFAULT_MAX_AGE_H);
+}
+
+/**
+ * Items del cron RSS que pueden entrar: pasan el mismo filtro de EVENTOS que la
+ * búsqueda RSS (por si el blob guardó algo antes de endurecer el filtro).
+ */
+function itemsCronValidos(blob: NoticiasFile | null): NoticiasItem[] {
+  return (blob?.items ?? []).filter((it) => {
+    const titulo = (it.title || it.text || "").trim();
+    if (!titulo || !it.url || !/^https?:\/\//.test(it.url)) return false;
+    const publicado = it.publishedAt ? new Date(it.publishedAt) : new Date(NaN);
+    return !!puntuar({ titulo, url: it.url, fuente: it.source || it.handle || "", publicado, general: false });
+  });
+}
+
+/**
+ * Snapshot curado del repo (rutina matutina, filtro manual) + Blob del cron RSS.
+ * - Si el repo está fresco: manda el repo. Del cron sólo se suman notas publicadas
+ *   DESPUÉS del asOf del repo (lo anterior ya lo vio y descartó la rutina), que pasen
+ *   el filtro, sin duplicar, hasta 5 en total.
+ * - Si el repo falta o está vencido: el cron, filtrado.
+ * Antes ganaba el más nuevo por asOf, y el cron de las 6:38 (que Hobby corre tarde,
+ * ~07:24) pisaba la selección curada de las 06:47 con 2 notas del RSS.
+ */
+export function combinarNoticias(repo: NoticiasFile | null, blob: NoticiasFile | null, now = Date.now()): NoticiasFile | null {
+  const cron = itemsCronValidos(blob);
+  if (!esFresco(repo, now)) {
+    if (!blob) return repo;
+    return { ...blob, items: cron.slice(0, 5) };
+  }
+  const base = repo!;
+  const corte = msOf(base.asOf);
+  const vistos = new Set(base.items.map((i) => (i.url ? normUrl(i.url) : "")));
+  const nuevas = cron
+    .filter((i) => msOf(i.publishedAt) > corte && !vistos.has(normUrl(i.url!)))
+    .sort((a, b) => msOf(b.publishedAt) - msOf(a.publishedAt));
+  const items = [...base.items];
+  for (const n of nuevas) {
+    if (items.length >= 5) break;
+    if (vistos.has(normUrl(n.url!))) continue;
+    vistos.add(normUrl(n.url!));
+    items.push(n);
+  }
+  const sumadas = items.length - base.items.length;
+  const asOf = sumadas > 0 && msOf(blob?.asOf) > corte ? blob!.asOf : base.asOf;
+  return {
+    ...base,
+    items,
+    asOf,
+    asOfArg: asOf === base.asOf ? base.asOfArg : blob?.asOfArg ?? base.asOfArg,
+    valor: sumadas > 0 ? null : base.valor,
+  };
+}
+
 export async function loadNoticiasFile(): Promise<NoticiasFile | null> {
   const [repo, blob] = await Promise.all([
     loadRepoFile(),
@@ -149,10 +209,7 @@ export async function loadNoticiasFile(): Promise<NoticiasFile | null> {
       ? readNoticiasBlob().catch(() => null)
       : Promise.resolve(null),
   ]);
-  const t = (f: NoticiasFile | null) => (f?.asOf ? Date.parse(f.asOf) || 0 : 0);
-  if (!blob) return repo;
-  if (!repo) return blob;
-  return t(blob) >= t(repo) ? blob : repo;
+  return combinarNoticias(repo, blob);
 }
 
 /**
