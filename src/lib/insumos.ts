@@ -5,17 +5,23 @@ import { frescuraCiclo } from "@/lib/habiles";
 export const SE_SURTIDOR_CSV_URL =
   "http://datos.energia.gob.ar/dataset/1c181390-5045-475e-94dc-410429be4b17/resource/80ac25de-a44a-4445-9215-090cf55cfda5/download/precios-en-surtidor-resolucin-3142016.csv";
 
-/** IF (informe semanal: plaza sin MAP/DAP físico, urea mayorista sin cambio) vía Bichos de Campo / Valor Soja — publicado 5 Dic 2026 11:11 ART. Curated snapshot only. */
+/** IF (informe semanal al 10 Dic 2026: urea mayorista 558 FCA, CFR 454; MAP mayorista 1.035 FCA, CFR 854) vía Tardáguila — publicado 11 Dic 2026. Curated snapshot only. */
 export const FERT_SOURCE_URL =
+  "https://tardaguila.uy/agricultura/la-urea-sigue-a-la-baja-y-brasil-ya-registra-negocios-a-us-t-420";
+
+const FERT_AS_OF = "2026-12-10";
+const FERT_SOURCE_LABEL = "IF vía Tardáguila";
+
+/** DAP: el informe IF del 10/12 no publica DAP; queda el último dato (IF 05/12 vía Bichos de Campo, MAP/DAP sin físico). */
+export const DAP_SOURCE_URL =
   "https://bichosdecampo.com/argentina-opera-con-existencias-minimas-de-fertilizantes-fosfatados-pero-los-precios-apenas-se-enteraron-ante-una-demanda-flojisima/";
+const DAP_AS_OF = "2026-12-05";
+const DAP_SOURCE_LABEL = "IF vía Bichos de Campo";
 
-const FERT_AS_OF = "2026-12-05";
-const FERT_SOURCE_LABEL = "IF vía Bichos de Campo";
-
-/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 9 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 8/12). */
+/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 14 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 9/12). */
 export const GLIFO_SOURCE_URL =
   "https://www.camposimple.com.ar/default/herbicidas/glifosato.html";
-const GLIFO_AS_OF = "2026-12-09";
+const GLIFO_AS_OF = "2026-12-14";
 const GLIFO_SOURCE_LABEL = "Campo Simple";
 const GLIFO_LOW = 5.5; // genérico 66,2% eq.ác. 54% · 20 L
 const GLIFO_HIGH = 5.9; // Power Plus II 54% · 20 L
@@ -92,6 +98,12 @@ function mid(low: number, high: number): number {
 }
 
 function fmtRange(low: number, high: number, digits = 0): string {
+  if (low === high) {
+    return low.toLocaleString("es-AR", {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+  }
   const a = low.toLocaleString("es-AR", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
@@ -146,6 +158,11 @@ function fertPoint(
   basis: string,
   channel: string,
   note: string | null = null,
+  src: { asOf: string; url: string; label: string } = {
+    asOf: FERT_AS_OF,
+    url: FERT_SOURCE_URL,
+    label: FERT_SOURCE_LABEL,
+  },
 ): InsumoPricePoint {
   return {
     value: mid(low, high),
@@ -154,36 +171,39 @@ function fertPoint(
     unit: "usd_t",
     basis,
     channel,
-    asOf: FERT_AS_OF,
+    asOf: src.asOf,
     sourceId: "if-rif",
-    sourceUrl: FERT_SOURCE_URL,
-    sourceLabel: FERT_SOURCE_LABEL,
+    sourceUrl: src.url,
+    sourceLabel: src.label,
     etiqueta: "ÚLTIMO_GUARDADO",
     note,
   };
 }
 
+const DAP_SRC = { asOf: DAP_AS_OF, url: DAP_SOURCE_URL, label: DAP_SOURCE_LABEL };
+
 /**
- * Curated weekly snapshot IF vía Bichos de Campo / Valor Soja (5 Dic 2026) (prev. IF vía Aplica 30/11: urea 565–575 FCA, CFR 475, MAP/DAP 975–995).
+ * Curated weekly snapshot IF al 10 Dic 2026 vía Tardáguila (11 Dic 2026) (prev. IF vía Bichos de Campo 05/12: urea 565–575 FCA, CFR 465–475, MAP/DAP 1030–1040 sin físico, CFR 850–865).
  * Not a live scrape — etiqueta ÚLTIMO_GUARDADO.
- * Urea mayorista 565–575 (sin cambio); urea granular importación CFR 465–475.
- * MAP/DAP: plaza sin producto físico ni barcos en camino; el único importador con stock ofrece a costo de reposición 1030–1040 USD/t; importación CFR 850–865.
+ * Urea mayorista 558 FCA (570 la semana previa); importación CFR 454 (467).
+ * MAP mayorista 1.035 FCA (1.018 la semana previa) por falta de mercadería; importación CFR 854 estable.
+ * DAP: sin dato en el informe del 10/12 → queda IF 05/12 (MAP/DAP 1030–1040 FCA, CFR 850–865).
  */
 function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
   return {
     urea: {
-      local: fertPoint(565, 575, "FCA", "wholesale", "IF vía Bichos de Campo 05/12: urea granular mayorista 565–575 (sin cambio)"),
-      import: fertPoint(465, 475, "CFR", "import_replacement", "IF vía Bichos de Campo 05/12: urea granular importación 465–475 CFR"),
+      local: fertPoint(558, 558, "FCA", "wholesale", "IF 10/12 vía Tardáguila: urea mayorista 558 FCA (570 la semana previa)"),
+      import: fertPoint(454, 454, "CFR", "import_replacement", "IF 10/12 vía Tardáguila: urea importación 454 CFR (467 la semana previa)"),
     },
     map: {
       local: fertPoint(
-        1030,
-        1040,
+        1035,
+        1035,
         "FCA",
-        "wholesale_bulk_port",
-        "IF 05/12: plaza sin MAP/DAP físico; único importador con stock a costo de reposición 1030–1040",
+        "wholesale",
+        "IF 10/12 vía Tardáguila: MAP mayorista 1.035 FCA (1.018 la semana previa) por falta de mercadería",
       ),
-      import: fertPoint(850, 865, "CFR", "import_replacement", "IF 05/12: DAP/MAP importación 850–865 CFR"),
+      import: fertPoint(854, 854, "CFR", "import_replacement", "IF 10/12 vía Tardáguila: MAP importación 854 CFR (estable)"),
     },
     dap: {
       local: fertPoint(
@@ -192,8 +212,9 @@ function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
         "FCA",
         "wholesale_bulk_port",
         "IF 05/12: plaza sin MAP/DAP físico; único importador con stock a costo de reposición 1030–1040",
+        DAP_SRC,
       ),
-      import: fertPoint(850, 865, "CFR", "import_replacement", "IF 05/12: DAP/MAP importación 850–865 CFR"),
+      import: fertPoint(850, 865, "CFR", "import_replacement", "IF 05/12: DAP/MAP importación 850–865 CFR", DAP_SRC),
     },
   };
 }
@@ -341,8 +362,9 @@ function buildSlots(
   const map = fert.map.local;
   const dap = fert.dap.local;
 
-  const fertFecha = fmtEsDate(FERT_AS_OF);
-  const fertFuente = `${FERT_SOURCE_LABEL} · último valor guardado`;
+  const fecha = (p: InsumoPricePoint | null) => (p?.asOf ? fmtEsDate(p.asOf) : null);
+  const fuente = (p: InsumoPricePoint | null) =>
+    p ? `${p.sourceLabel ?? FERT_SOURCE_LABEL} · último valor guardado` : null;
   const glifoFecha = fmtEsDate(GLIFO_AS_OF);
   const glifoFuente = `${GLIFO_SOURCE_LABEL} · lista web`;
 
@@ -354,8 +376,8 @@ function buildSlots(
         ? fmtRange(urea.valueLow!, urea.valueHigh!)
         : null,
       unidad: "USD/t",
-      fecha: urea ? fertFecha : null,
-      fuente: urea ? fertFuente : null,
+      fecha: fecha(urea),
+      fuente: fuente(urea),
       etiqueta: urea ? "ÚLTIMO_GUARDADO" : "VACÍO",
     },
     {
@@ -363,8 +385,8 @@ function buildSlots(
       label: "MAP FCA",
       valor: map ? fmtRange(map.valueLow!, map.valueHigh!) : null,
       unidad: "USD/t",
-      fecha: map ? fertFecha : null,
-      fuente: map ? fertFuente : null,
+      fecha: fecha(map),
+      fuente: fuente(map),
       etiqueta: map ? "ÚLTIMO_GUARDADO" : "VACÍO",
     },
     {
@@ -372,8 +394,8 @@ function buildSlots(
       label: "DAP FCA",
       valor: dap ? fmtRange(dap.valueLow!, dap.valueHigh!) : null,
       unidad: "USD/t",
-      fecha: dap ? fertFecha : null,
-      fuente: dap ? fertFuente : null,
+      fecha: fecha(dap),
+      fuente: fuente(dap),
       etiqueta: dap ? "ÚLTIMO_GUARDADO" : "VACÍO",
     },
     {
@@ -406,9 +428,9 @@ function buildSlots(
   ];
   // Ciclos: fertilizantes mensual; glifosato y gasoil semanal.
   const meta: Record<string, { fecha: string | null; ciclo: number }> = {
-    urea: { fecha: FERT_AS_OF, ciclo: 31 },
-    map: { fecha: FERT_AS_OF, ciclo: 31 },
-    dap: { fecha: FERT_AS_OF, ciclo: 31 },
+    urea: { fecha: urea?.asOf ?? null, ciclo: 31 },
+    map: { fecha: map?.asOf ?? null, ciclo: 31 },
+    dap: { fecha: dap?.asOf ?? null, ciclo: 31 },
     glifosato: { fecha: GLIFO_AS_OF, ciclo: 7 },
     gasoil: { fecha: gasoil?.asOf ? gasoil.asOf.slice(0, 10) : null, ciclo: 7 },
   };
@@ -434,7 +456,7 @@ export async function getInsumos(): Promise<InsumosSnapshot> {
   );
 
   const noteParts = [
-    `Fertilizantes: snapshot curado IF vía Bichos de Campo (${fmtEsDate(FERT_AS_OF)}), no scrape en vivo.`,
+    `Fertilizantes: snapshot curado ${FERT_SOURCE_LABEL} (urea/MAP ${fmtEsDate(FERT_AS_OF)}; DAP ${DAP_SOURCE_LABEL} ${fmtEsDate(DAP_AS_OF)}), no scrape en vivo.`,
     gas.ok
       ? `Gasoil: mediana SE YPF G2 Diurno (retail_pump), n=${gas.point?.nStations}.`
       : `Gasoil: vacío (${gas.error ?? "sin dato"}).`,
@@ -455,7 +477,7 @@ export async function getInsumos(): Promise<InsumosSnapshot> {
       },
       {
         id: "if-rif",
-        label: "IF vía Aplica (curated)",
+        label: "IF vía Tardáguila / Bichos de Campo (curated)",
         ok: true,
       },
       {

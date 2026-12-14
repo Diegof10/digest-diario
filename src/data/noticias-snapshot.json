@@ -1,72 +1,65 @@
 {
- "asOf": "2026-12-11T09:49:26.000Z",
- "asOfArg": "11/12/2026, 06:49",
+ "asOf": "2026-12-14T09:47:24.000Z",
+ "asOfArg": "14/12/2026, 06:47",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 11/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 14/12/2026 ARG",
  "items": [
   {
-   "title": "La GEA de la Bolsa de Comercio de Rosario elevó la estimación nacional de trigo 2026/27 a 25,8 Mt; en el SE cordobés y SO santafesino los lotes golpeados por heladas promedian unos 30 qq/ha",
-   "source": "Palabra de Campo (GEA-BCR)",
-   "handle": "Palabra de Campo",
-   "url": "https://palabradecampo.com/la-super-campana-de-trigo-sube-a-258-mt/",
-   "publishedAt": "2026-12-11T06:04:32.000Z",
-   "publishedAtArg": "11/12 03:04",
-   "rank": 1,
-   "text": "La GEA de la Bolsa de Comercio de Rosario elevó la estimación nacional de trigo 2026/27 a 25,8 Mt; en el SE cordobés y SO santafesino los lotes golpeados por heladas promedian unos 30 qq/ha"
-  },
-  {
-   "title": "WASDE de diciembre: el USDA subió la producción de trigo argentino a 24 Mt y sus exportaciones a 17,5 Mt (+1 Mt cada una), mantuvo la soja de Brasil en 186 Mt y el maíz de Argentina en 57 Mt, y elevó las exportaciones de soja de EE. UU. a 47,4 Mt",
-   "source": "BCR Mercados (USDA WASDE)",
-   "handle": "@BCRmercados",
-   "url": "https://x.com/BCRmercados/status/2131075990260789267",
-   "publishedAt": "2026-12-10T17:18:04.000Z",
-   "publishedAtArg": "10/12 14:18",
-   "rank": 2,
-   "text": "WASDE de diciembre: el USDA subió la producción de trigo argentino a 24 Mt y sus exportaciones a 17,5 Mt (+1 Mt cada una), mantuvo la soja de Brasil en 186 Mt y el maíz de Argentina en 57 Mt, y elevó las exportaciones de soja de EE. UU. a 47,4 Mt"
-  },
-  {
-   "title": "Norte de Córdoba: lluvias de 70 a 80 mm anegaron caminos rurales y campos en La Puerta, La Para y Obispo Trejo, cortaron la ruta provincial 17 y complican la siembra",
-   "source": "El Doce",
-   "handle": "El Doce",
-   "url": "https://eldoce.tv/actualidad/2026/12/11/videos-preocupacion-por-caminos-inundados-y-campos-bajo-agua-tras-las-lluvias-en-el-norte-de-cordoba/",
-   "publishedAt": "2026-12-11T03:05:00.000Z",
-   "publishedAtArg": "11/12 00:05",
-   "rank": 3,
-   "text": "Norte de Córdoba: lluvias de 70 a 80 mm anegaron caminos rurales y campos en La Puerta, La Para y Obispo Trejo, cortaron la ruta provincial 17 y complican la siembra"
-  },
-  {
-   "title": "Alerta naranja del SMN por tormentas fuertes este viernes 11 de diciembre en Formosa, Chaco, Salta, Misiones y Corrientes, con granizo, ráfagas de más de 90 km/h y lluvias intensas",
+   "title": "Alerta naranja del SMN por tormentas fuertes este lunes 14 de diciembre en Corrientes, Misiones, noroeste de Chaco y Formosa, con 60 a 120 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Entre Ríos, centro de Santa Fe, San Luis, Santiago del Estero y Río Negro",
    "source": "La Nación (SMN)",
    "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-nevadas-para-este-viernes-11-de-diciembre-las-nid11122026/",
-   "publishedAt": "2026-12-11T03:01:00.000Z",
-   "publishedAtArg": "11/12 00:01",
-   "rank": 4,
-   "text": "Alerta naranja del SMN por tormentas fuertes este viernes 11 de diciembre en Formosa, Chaco, Salta, Misiones y Corrientes, con granizo, ráfagas de más de 90 km/h y lluvias intensas"
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-lunes-14-de-diciembre-las-provincias-afectadas-nid14122026/",
+   "publishedAt": "2026-12-14T03:59:00.000Z",
+   "publishedAtArg": "14/12 00:59",
+   "rank": 1,
+   "text": "Alerta naranja del SMN por tormentas fuertes este lunes 14 de diciembre en Corrientes, Misiones, noroeste de Chaco y Formosa, con 60 a 120 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Entre Ríos, centro de Santa Fe, San Luis, Santiago del Estero y Río Negro"
   },
   {
-   "title": "Lluvias de más de 80 mm en algunas localidades recomponen la humedad para maíces con estrés y la siembra de soja de segunda y maíz tardío, aunque pueden demorar la cosecha de trigo",
-   "source": "La Nación Campo",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/economia/campo/una-hermosa-lluvia-el-agua-llego-en-un-momento-clave-para-los-maices-y-permitiran-acelerar-la-nid10122026/",
-   "publishedAt": "2026-12-10T19:28:00.000Z",
-   "publishedAtArg": "10/12 16:28",
-   "rank": 5,
-   "text": "Lluvias de más de 80 mm en algunas localidades recomponen la humedad para maíces con estrés y la siembra de soja de segunda y maíz tardío, aunque pueden demorar la cosecha de trigo"
+   "title": "Lluvias del fin de semana en la zona agrícola: 140 mm en Colonia Liebig (Corrientes), 111,6 mm en Colonia Vignaud (Córdoba), 92 mm en Sauce Viejo (Santa Fe), 90 mm en La Esmeralda (Entre Ríos) y 75 mm en Rolón (La Pampa); recargan perfiles para soja y maíz, con siembra de soja de segunda en curso y alertas del SMN en 18 provincias por ciclogénesis",
+   "source": "TN Campo (SMN)",
+   "handle": "TN",
+   "url": "https://tn.com.ar/campo/2026/12/14/diluvio-en-el-campo-el-agua-recargo-los-lotes-de-la-region-nucleo/",
+   "publishedAt": "2026-12-14T09:00:00.000Z",
+   "publishedAtArg": "14/12 06:00",
+   "rank": 2,
+   "text": "Lluvias del fin de semana en la zona agrícola: 140 mm en Colonia Liebig (Corrientes), 111,6 mm en Colonia Vignaud (Córdoba), 92 mm en Sauce Viejo (Santa Fe), 90 mm en La Esmeralda (Entre Ríos) y 75 mm en Rolón (La Pampa); recargan perfiles para soja y maíz, con siembra de soja de segunda en curso y alertas del SMN en 18 provincias por ciclogénesis"
+  },
+  {
+   "title": "Granizo de gran tamaño en el Este de Mendoza (La Paz, Desaguadero, Rivadavia) y en San Luis el sábado 12 de diciembre, con daños en cultivos, viviendas y tendidos eléctricos; en La Paz cayeron piedras de hasta 191 gramos",
+   "source": "Tiempo de San Juan",
+   "handle": "Tiempo de San Juan",
+   "url": "https://www.tiempodesanjuan.com/mendoza/granizo-de-gran-tamano-y-destrozos-el-temporal-golpeo-a-mendoza-y-san-luis_1797120899",
+   "publishedAt": "2026-12-13T00:14:59.000Z",
+   "publishedAtArg": "12/12 21:14",
+   "rank": 3,
+   "text": "Granizo de gran tamaño en el Este de Mendoza (La Paz, Desaguadero, Rivadavia) y en San Luis el sábado 12 de diciembre, con daños en cultivos, viviendas y tendidos eléctricos; en La Paz cayeron piedras de hasta 191 gramos"
+  },
+  {
+   "title": "Santiago del Estero: en Sacháyoj la sequía y la chicharrita, con pérdidas totales en lotes de maíz, obligaron a reducir los rodeos por falta de forraje, según la Sociedad Rural local",
+   "source": "TN Campo",
+   "handle": "TN",
+   "url": "https://tn.com.ar/campo/2026/12/13/la-sequia-y-la-chicharrita-en-el-maiz-obligaron-a-reducir-los-rodeos-en-santiago-del-estero/",
+   "publishedAt": "2026-12-13T09:00:00.000Z",
+   "publishedAtArg": "13/12 06:00",
+   "rank": 4,
+   "text": "Santiago del Estero: en Sacháyoj la sequía y la chicharrita, con pérdidas totales en lotes de maíz, obligaron a reducir los rodeos por falta de forraje, según la Sociedad Rural local"
   }
  ],
  "descartadas": [
-  "Alerta naranja SMN jueves 10/12: reemplazada por la del viernes 11/12",
-  "ARCA RG 5932/5933 IVA exportadores (09/12): desplazada por eventos de mayor impacto para el productor",
-  "Emergencia agropecuaria por granizo en Traslasierra (09/12): frutihortícola, desplazada",
-  "Trigo SF 93% (BCSF 09/12) y Conab soja BR 92% (08/12): superadas por informes más nuevos / más de 48 h",
-  "Conab 366,13 Mt (nota del 10/12 sobre el levantamiento del 13/11): dato viejo",
-  "Paro de prácticos en puertos (ANDigital, nota del 03/08): vieja",
-  "Caída de Wall Street y del petróleo 10/12: movimiento de precios, fuera de criterio"
+  "Alertas naranja SMN viernes 11/12 y domingo 13/12: reemplazadas por la del lunes 14/12",
+  "GEA-BCR trigo 25,8 Mt, WASDE dic, anegamientos norte de Córdoba, lluvias 10/12: ya publicadas el 11/12",
+  "Panorama BCBA/BCR (TN 12/12 09:11; Ruralnet 12/12; AgroNoa 14/12): informes del 10–11/12, más de 48 h y trigo 25,8 Mt ya publicado",
+  "Extensión de la tregua comercial EE. UU.–China (anuncio 10/12): más de 48 h",
+  "Nueva baja de retenciones (La Vanguardia, fechada 13/12): es el anuncio de enero 2026 (soja 26→24%), no es nuevo",
+  "Paro de prácticos en puertos (ANDigital, fechada 14/12): conflicto de agosto 2026, viejo",
+  "Paro de transporte con pérdidas de US$ 100 M (La Letra Chica, fechada 14/12): nota del 14/04/2026, vieja",
+  "Retenciones y recaudación (La Nación 13/12; Infonoroeste 14/12): análisis sin hecho nuevo",
+  "Trigo y chicharrita en el norte; premio por diferir ventas de trigo; Canadá y el trigo (Bichos de Campo 13–14/12): análisis/opinión",
+  "Nueva Hilux, perfiles, ganadería y notas de color (12–14/12): fuera de criterio"
  ],
- "updatedAt": "2026-12-11T09:49:26.000Z",
- "updatedBy": "rutina matutina 11/12",
+ "updatedAt": "2026-12-14T09:47:24.000Z",
+ "updatedBy": "rutina matutina 14/12",
  "aviso": null
 }

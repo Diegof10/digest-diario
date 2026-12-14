@@ -23,13 +23,13 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
     country: "BR",
     countryLabel: "Brasil",
     bullet:
-      "Trimestre nov–ene: lluvias sobre la media en todo el Sul (más de +100 mm en RS, gran parte de SC y oeste de PR; excedentes de noviembre de más de 150 mm en oeste y norte de RS y oeste de SC), MS y sur de MT y GO; cerca o algo bajo la media en gran parte de GO, DF y MT (hasta −100 mm en el norte de MT) y bajo la media en casi todo el Norte y Nordeste; temps sobre la media en casi todo el país (hasta +2 °C en MT, GO y DF), más frías en gran parte de RS. El exceso de noviembre puede dificultar la cosecha de invierno y la implantación de verano en el Sul; déficit en MATOPIBA puede atrasar maíz y afectar floración de soja (INMET 09/11).",
-    fuente: "INMET Boletim Agroclimatológico Mensal novembro/2026 (NDJ)",
-    fecha: "09/11/2026",
-    url: "https://portal.inmet.gov.br/noticias/boletim-agroclimatol%C3%B3gico-mensal-novembro-2026",
+      "Trimestre dic–feb: lluvias sobre la media en todo el Sul (más de +100 mm en centro, oeste y norte de RS, oeste de SC y sudoeste de PR) y en todo el Sudeste; cerca o sobre la media en MS, DF y Goiás (hasta +200 mm en sudoeste de MS y sur de GO); bajo la media en gran parte de MT (hasta −200 mm en el norte), del Norte y del Nordeste (hasta −200 mm en Maranhão, Piauí y oeste de Ceará); temps sobre la media en casi todo el país (hasta +3 °C en norte de MT, Maranhão y Piauí) y bajo la media en gran parte de RS. Suelo con más de 70% de agua disponible en todo el Sul todo el trimestre (favorable a soja y maíz, con más presión de enfermedades fúngicas y roya asiática); en el oeste de PR las lluvias de enero pueden demorar la cosecha de soja temprana y la siembra de maíz safrinha; en MATOPIBA (sur de Maranhão y sudoeste de Piauí) estrés hídrico en diciembre con riesgo de aborto de flores y vainas (INMET 11/12).",
+    fuente: "INMET Boletim Agroclimatológico Mensal dezembro/2026 (DJF)",
+    fecha: "11/12/2026",
+    url: "https://portal.inmet.gov.br/noticias/boletim-agroclimatol%C3%B3gico-mensal-dezembro-2026",
     secondaryUrl:
-      "https://portal.inmet.gov.br/uploads/boletinsAgroclimatologicos/Boletim_AGRO_Novembro_2026.pdf",
-    secondaryNote: "Boletim publicado 09/11/2026 16h41 (PDF completo)",
+      "https://portal.inmet.gov.br/uploads/boletinsAgroclimatologicos/BOLETIM_AGRO_Dezembro_2026.pdf",
+    secondaryNote: "Boletim publicado 11/12/2026 13h53 (PDF completo)",
   },
   {
     country: "US",
@@ -47,18 +47,18 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
 
 const CURADO_ISO: Record<ClimaEntry["country"], string> = {
   AR: "2026-11-27",
-  BR: "2026-11-09",
+  BR: "2026-12-11",
   /** Publicación del mapa (el mapa en sí es del 08/12; la antigüedad mira esa fecha). */
   US: "2026-12-10",
 };
 /** Fecha del dato de base que se muestra (no la de la corrida del cron). USDM = fecha del mapa. */
 const BASE_ISO: Record<ClimaEntry["country"], string> = {
   AR: "2026-11-27",
-  BR: "2026-11-09",
+  BR: "2026-12-11",
   US: "2026-12-08",
 };
 /** Mes (portugués) del boletín INMET curado arriba */
-const INMET_CURADO = "novembro/2026";
+const INMET_CURADO = "dezembro/2026";
 
 const OPEN_METEO_URL = "https://open-meteo.com/";
 const USDM_URL = "https://droughtmonitor.unl.edu/";
@@ -135,9 +135,9 @@ export async function getClima(opts: { blob?: ClimaBlobFile | null; now?: Date }
   const corrida = blob?.ultimaCorrida ?? null;
   const note = actualizadoAt
     ? vigente
-      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 09/11 · USDM 08–10/12 curados.`
-      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 09/11 · USDM 08–10/12.`
-    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 09/11 · USDM 08–10/12 · CPC 19/11";
+      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 11/12 · USDM 08–10/12 curados.`
+      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 11/12 · USDM 08–10/12.`
+    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 11/12 · USDM 08–10/12 · CPC 19/11";
 
   return {
     ok: true,
