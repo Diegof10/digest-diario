@@ -1,7 +1,7 @@
-fecha: 2026-12-14 ART
+fecha: 2026-12-15 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición, 14/12 6:33 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre vie 11/12): soja 463,7 US$/t (−0,2%) · maíz 174,5 (−0,2%) · trigo 204,9 (−0,4%)
-FX (DolarAPI; oficial act. 11/12 15:55 ART, resto act. 14/12 0:36 ART): oficial 1.655 · blue 1.680 · MEP 1.665,4 · CCL 1.761,2 · riesgo país 940 (11/12, ArgentinaDatos)
-Mercados (cierre vie 11/12): S&P +0,3% · Nasdaq +1,1% · Dow −0,3% · UST 10a 4,88% · WTI 77,9 (+0,9%) y Brent 83,8 (−1,1%) vs cierre 11/12, a las 6:33 ART
-Nota: Entre el sábado 12 y el domingo 13 llovieron 111,6 mm en Colonia Vignaud (Córdoba), 92 mm en Sauce Viejo (Santa Fe), 90 mm en La Esmeralda (Entre Ríos) y 140 mm en Colonia Liebig (Corrientes); para este lunes 14/12 el SMN mantiene alerta naranja por tormentas en Corrientes, Misiones, noroeste de Chaco y Formosa (60–120 mm) y amarilla en Buenos Aires, Entre Ríos, centro de Santa Fe, San Luis y Santiago del Estero (TN 14/12 06:00; La Nación 14/12 00:59).
+CBOT (Yahoo, futuro 1ª posición, 15/12 6:33 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre lun 14/12): soja 458,4 US$/t (−0,5%) · maíz 175,6 (+0,2%) · trigo 203,5 (−0,5%)
+FX (DolarAPI; oficial act. 14/12 15:05 ART, resto act. 14/12 18:04 ART): oficial 1.655 · blue 1.700 · MEP 1.672 · CCL 1.764 · riesgo país 940 (11/12, ArgentinaDatos)
+Mercados (cierre lun 14/12): S&P −1,2% · Nasdaq −1,2% · Dow −1,0% · UST 10a 4,86% · WTI 77,3 (−0,3%) y Brent 82,9 (−2,2%) vs cierre 14/12, a las 6:33 ART
+Nota: Para este martes 15/12 el SMN mantiene alerta roja por tormentas en Misiones (60–120 mm, ráfagas de hasta 100 km/h y granizo ocasional) por las abundantes lluvias de las últimas horas, naranja en el noreste de Formosa (60–100 mm) y amarilla en el noroeste de Formosa, Salta, Chaco y Jujuy (30–70 mm) (La Nación 15/12 00:01).

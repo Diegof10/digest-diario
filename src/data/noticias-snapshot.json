@@ -1,65 +1,46 @@
 {
- "asOf": "2026-12-14T09:47:24.000Z",
- "asOfArg": "14/12/2026, 06:47",
+ "asOf": "2026-12-15T09:55:00.000Z",
+ "asOfArg": "15/12/2026, 06:55",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 14/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 15/12/2026 ARG",
  "items": [
   {
-   "title": "Alerta naranja del SMN por tormentas fuertes este lunes 14 de diciembre en Corrientes, Misiones, noroeste de Chaco y Formosa, con 60 a 120 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Entre Ríos, centro de Santa Fe, San Luis, Santiago del Estero y Río Negro",
+   "title": "Alerta roja del SMN por tormentas este martes 15 de diciembre en Misiones (60 a 120 mm, ráfagas de hasta 100 km/h y granizo ocasional), elevada por las abundantes lluvias de las últimas horas; alerta naranja en el noreste de Formosa (60 a 100 mm) y amarilla en el noroeste de Formosa, Salta, Chaco y Jujuy (30 a 70 mm)",
    "source": "La Nación (SMN)",
    "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-para-este-lunes-14-de-diciembre-las-provincias-afectadas-nid14122026/",
-   "publishedAt": "2026-12-14T03:59:00.000Z",
-   "publishedAtArg": "14/12 00:59",
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-amarilla-naranja-y-roja-por-tormentas-para-este-martes-15-de-diciembre-las-provincias-nid15122026/",
+   "publishedAt": "2026-12-15T03:01:00.000Z",
+   "publishedAtArg": "15/12 00:01",
    "rank": 1,
-   "text": "Alerta naranja del SMN por tormentas fuertes este lunes 14 de diciembre en Corrientes, Misiones, noroeste de Chaco y Formosa, con 60 a 120 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Entre Ríos, centro de Santa Fe, San Luis, Santiago del Estero y Río Negro"
+   "text": "Alerta roja del SMN por tormentas este martes 15 de diciembre en Misiones (60 a 120 mm, ráfagas de hasta 100 km/h y granizo ocasional), elevada por las abundantes lluvias de las últimas horas; alerta naranja en el noreste de Formosa (60 a 100 mm) y amarilla en el noroeste de Formosa, Salta, Chaco y Jujuy (30 a 70 mm)"
   },
   {
-   "title": "Lluvias del fin de semana en la zona agrícola: 140 mm en Colonia Liebig (Corrientes), 111,6 mm en Colonia Vignaud (Córdoba), 92 mm en Sauce Viejo (Santa Fe), 90 mm en La Esmeralda (Entre Ríos) y 75 mm en Rolón (La Pampa); recargan perfiles para soja y maíz, con siembra de soja de segunda en curso y alertas del SMN en 18 provincias por ciclogénesis",
-   "source": "TN Campo (SMN)",
-   "handle": "TN",
-   "url": "https://tn.com.ar/campo/2026/12/14/diluvio-en-el-campo-el-agua-recargo-los-lotes-de-la-region-nucleo/",
-   "publishedAt": "2026-12-14T09:00:00.000Z",
-   "publishedAtArg": "14/12 06:00",
+   "title": "Agrotour 2026 de la Bolsa de Cereales de Bahía Blanca: trigo 4.600 kg/ha y cebada 4.800 kg/ha en el sudoeste bonaerense y este de La Pampa (vs. 3.600 y 3.300 kg de trigo en 2024/25 y 2025/26); circuito Sierra 5.500 kg de trigo y 5.300 de cebada; circuito Mar 5.700 kg de trigo (−7%) con Fusarium; área BCP con 1,51 M ha de trigo (−8%) y 1,04 M ha de cebada (−4%) por el costo de los fertilizantes",
+   "source": "Sudoeste BA (Bolsa de Cereales de Bahía Blanca)",
+   "handle": "Sudoeste BA",
+   "url": "https://www.sudoesteba.com/2026-12-14/agrotour-2026-rindes-de-trigo-y-cebada-superan-el-promedio-historico-en-gran-parte-del-sudoeste-bonaerense-14801/",
+   "publishedAt": "2026-12-14T11:31:00.000Z",
+   "publishedAtArg": "14/12 08:31",
    "rank": 2,
-   "text": "Lluvias del fin de semana en la zona agrícola: 140 mm en Colonia Liebig (Corrientes), 111,6 mm en Colonia Vignaud (Córdoba), 92 mm en Sauce Viejo (Santa Fe), 90 mm en La Esmeralda (Entre Ríos) y 75 mm en Rolón (La Pampa); recargan perfiles para soja y maíz, con siembra de soja de segunda en curso y alertas del SMN en 18 provincias por ciclogénesis"
-  },
-  {
-   "title": "Granizo de gran tamaño en el Este de Mendoza (La Paz, Desaguadero, Rivadavia) y en San Luis el sábado 12 de diciembre, con daños en cultivos, viviendas y tendidos eléctricos; en La Paz cayeron piedras de hasta 191 gramos",
-   "source": "Tiempo de San Juan",
-   "handle": "Tiempo de San Juan",
-   "url": "https://www.tiempodesanjuan.com/mendoza/granizo-de-gran-tamano-y-destrozos-el-temporal-golpeo-a-mendoza-y-san-luis_1797120899",
-   "publishedAt": "2026-12-13T00:14:59.000Z",
-   "publishedAtArg": "12/12 21:14",
-   "rank": 3,
-   "text": "Granizo de gran tamaño en el Este de Mendoza (La Paz, Desaguadero, Rivadavia) y en San Luis el sábado 12 de diciembre, con daños en cultivos, viviendas y tendidos eléctricos; en La Paz cayeron piedras de hasta 191 gramos"
-  },
-  {
-   "title": "Santiago del Estero: en Sacháyoj la sequía y la chicharrita, con pérdidas totales en lotes de maíz, obligaron a reducir los rodeos por falta de forraje, según la Sociedad Rural local",
-   "source": "TN Campo",
-   "handle": "TN",
-   "url": "https://tn.com.ar/campo/2026/12/13/la-sequia-y-la-chicharrita-en-el-maiz-obligaron-a-reducir-los-rodeos-en-santiago-del-estero/",
-   "publishedAt": "2026-12-13T09:00:00.000Z",
-   "publishedAtArg": "13/12 06:00",
-   "rank": 4,
-   "text": "Santiago del Estero: en Sacháyoj la sequía y la chicharrita, con pérdidas totales en lotes de maíz, obligaron a reducir los rodeos por falta de forraje, según la Sociedad Rural local"
+   "text": "Agrotour 2026 de la Bolsa de Cereales de Bahía Blanca: trigo 4.600 kg/ha y cebada 4.800 kg/ha en el sudoeste bonaerense y este de La Pampa (vs. 3.600 y 3.300 kg de trigo en 2024/25 y 2025/26); circuito Sierra 5.500 kg de trigo y 5.300 de cebada; circuito Mar 5.700 kg de trigo (−7%) con Fusarium; área BCP con 1,51 M ha de trigo (−8%) y 1,04 M ha de cebada (−4%) por el costo de los fertilizantes"
   }
  ],
  "descartadas": [
-  "Alertas naranja SMN viernes 11/12 y domingo 13/12: reemplazadas por la del lunes 14/12",
-  "GEA-BCR trigo 25,8 Mt, WASDE dic, anegamientos norte de Córdoba, lluvias 10/12: ya publicadas el 11/12",
-  "Panorama BCBA/BCR (TN 12/12 09:11; Ruralnet 12/12; AgroNoa 14/12): informes del 10–11/12, más de 48 h y trigo 25,8 Mt ya publicado",
-  "Extensión de la tregua comercial EE. UU.–China (anuncio 10/12): más de 48 h",
-  "Nueva baja de retenciones (La Vanguardia, fechada 13/12): es el anuncio de enero 2026 (soja 26→24%), no es nuevo",
-  "Paro de prácticos en puertos (ANDigital, fechada 14/12): conflicto de agosto 2026, viejo",
-  "Paro de transporte con pérdidas de US$ 100 M (La Letra Chica, fechada 14/12): nota del 14/04/2026, vieja",
-  "Retenciones y recaudación (La Nación 13/12; Infonoroeste 14/12): análisis sin hecho nuevo",
-  "Trigo y chicharrita en el norte; premio por diferir ventas de trigo; Canadá y el trigo (Bichos de Campo 13–14/12): análisis/opinión",
-  "Nueva Hilux, perfiles, ganadería y notas de color (12–14/12): fuera de criterio"
+  "Alerta roja SMN lunes 14/12 en Misiones y Corrientes (Perfil 14/12 16:54; Bichos de Campo 14/12): reemplazada por la del martes 15/12",
+  "Lluvias del fin de semana, alertas del 14/12, granizo Mendoza/San Luis y chicharrita/sequía Santiago del Estero: ya publicadas el 14/12",
+  "Siembra soja 61,2%, maíz 62,8% y cosecha de girasol (Infobae 14/12; Difusión Empresarial 14/12): datos del panorama BCBA del 10/12, más de 48 h",
+  "Trigo: US$ 4.800 M con 25,8 Mt (Noticias AgroPecuarias 14/12): estimación BCR del 10/12 ya publicada",
+  "Sesión de Diputados 16/12 con biocombustibles (DeQuéSeTrata y Radio Mitre 11/12): notas de más de 48 h",
+  "Récord de divisas agro-minería-energía US$ 53.420 M (Agrofy 14/12): dato macro sin impacto directo en decisión del productor",
+  "ARCA RG 5934 adelanta vencimientos de IVA al 23/12 (Agrositio 11/12 23:50): más de 48 h",
+  "Paro de prácticos en puertos (ANDigital, fechada 15/12): conflicto de agosto 2026, viejo",
+  "Compras de China de soja EE. UU. (Reuters vía Awani): nota de octubre 2026, vieja",
+  "Promesa de baja de retenciones a 15% para 2028 (El Diario del Lunes, fechada 15/12): nota de julio 2026; retenciones y recaudación: análisis sin hecho nuevo",
+  "Remates de hacienda y notas de color (14–15/12): fuera de criterio"
  ],
- "updatedAt": "2026-12-14T09:47:24.000Z",
- "updatedBy": "rutina matutina 14/12",
+ "updatedAt": "2026-12-15T09:55:00.000Z",
+ "updatedBy": "rutina matutina 15/12",
  "aviso": null
 }
