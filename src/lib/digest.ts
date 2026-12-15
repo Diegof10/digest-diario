@@ -32,6 +32,16 @@ const getInsumosCached = unstable_cache(
   { revalidate: 21_600, tags: ["insumos"] },
 );
 
+/**
+ * «Martes, 15 de diciembre de 2026»: mayúscula solo al inicio.
+ * El mes y «de» quedan en minúscula aunque el texto venga en título.
+ */
+export function etiquetaFecha(label: string): string {
+  const t = label.trim();
+  if (!t) return t;
+  return t.charAt(0).toLocaleUpperCase("es-AR") + t.slice(1).toLocaleLowerCase("es-AR");
+}
+
 export function cordobaParts(d = new Date()) {
   const fmt = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Argentina/Cordoba",
@@ -40,13 +50,15 @@ export function cordobaParts(d = new Date()) {
     day: "2-digit",
   });
   const fecha = fmt.format(d); // YYYY-MM-DD
-  const label = new Intl.DateTimeFormat("es-AR", {
-    timeZone: "America/Argentina/Cordoba",
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(d);
+  const label = etiquetaFecha(
+    new Intl.DateTimeFormat("es-AR", {
+      timeZone: "America/Argentina/Cordoba",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }).format(d),
+  );
   const [y, m, day] = fecha.split("-");
   const fechaCorta = `${day}/${m}/${y}`;
   return { fecha, label, fechaCorta };

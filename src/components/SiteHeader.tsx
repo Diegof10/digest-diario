@@ -66,7 +66,7 @@ export default function SiteHeader({
         </div>
         <div className="text-right">
           <div className="text-sm font-semibold tabular-nums">{fechaCorta}</div>
-          <div className="hidden text-[10px] capitalize opacity-70 sm:block">{fechaLabel}</div>
+          <div className="hidden text-[10px] opacity-70 sm:block">{fechaLabel}</div>
         </div>
       </header>
       <nav aria-label="Secciones" className="mb-3 flex flex-wrap gap-1">
