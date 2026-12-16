@@ -1,46 +1,72 @@
 {
- "asOf": "2026-12-15T09:55:00.000Z",
- "asOfArg": "15/12/2026, 06:55",
+ "asOf": "2026-12-16T09:47:35.014Z",
+ "asOfArg": "16/12/2026, 06:47",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 15/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 16/12/2026 ARG",
  "items": [
   {
-   "title": "Alerta roja del SMN por tormentas este martes 15 de diciembre en Misiones (60 a 120 mm, ráfagas de hasta 100 km/h y granizo ocasional), elevada por las abundantes lluvias de las últimas horas; alerta naranja en el noreste de Formosa (60 a 100 mm) y amarilla en el noroeste de Formosa, Salta, Chaco y Jujuy (30 a 70 mm)",
-   "source": "La Nación (SMN)",
+   "title": "Cofco colocará unas 300.000 toneladas de trigo argentino de la nueva cosecha 2026/27 en China: segundo año consecutivo de ventas a ese destino, tras las ~400.000 t de 2025/26 (primeras en 30 años)",
+   "source": "La Nación Campo",
    "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-amarilla-naranja-y-roja-por-tormentas-para-este-martes-15-de-diciembre-las-provincias-nid15122026/",
-   "publishedAt": "2026-12-15T03:01:00.000Z",
-   "publishedAtArg": "15/12 00:01",
+   "url": "https://www.lanacion.com.ar/economia/campo/un-gigante-da-el-primer-paso-la-argentina-exportara-trigo-a-china-por-segundo-ano-consecutivo-y-nid16122026/",
+   "publishedAt": "2026-12-16T09:00:00.000Z",
+   "publishedAtArg": "16/12 06:00",
    "rank": 1,
-   "text": "Alerta roja del SMN por tormentas este martes 15 de diciembre en Misiones (60 a 120 mm, ráfagas de hasta 100 km/h y granizo ocasional), elevada por las abundantes lluvias de las últimas horas; alerta naranja en el noreste de Formosa (60 a 100 mm) y amarilla en el noroeste de Formosa, Salta, Chaco y Jujuy (30 a 70 mm)"
+   "text": "Cofco colocará unas 300.000 toneladas de trigo argentino de la nueva cosecha 2026/27 en China: segundo año consecutivo de ventas a ese destino, tras las ~400.000 t de 2025/26 (primeras en 30 años)"
   },
   {
-   "title": "Agrotour 2026 de la Bolsa de Cereales de Bahía Blanca: trigo 4.600 kg/ha y cebada 4.800 kg/ha en el sudoeste bonaerense y este de La Pampa (vs. 3.600 y 3.300 kg de trigo en 2024/25 y 2025/26); circuito Sierra 5.500 kg de trigo y 5.300 de cebada; circuito Mar 5.700 kg de trigo (−7%) con Fusarium; área BCP con 1,51 M ha de trigo (−8%) y 1,04 M ha de cebada (−4%) por el costo de los fertilizantes",
-   "source": "Sudoeste BA (Bolsa de Cereales de Bahía Blanca)",
-   "handle": "Sudoeste BA",
-   "url": "https://www.sudoesteba.com/2026-12-14/agrotour-2026-rindes-de-trigo-y-cebada-superan-el-promedio-historico-en-gran-parte-del-sudoeste-bonaerense-14801/",
-   "publishedAt": "2026-12-14T11:31:00.000Z",
-   "publishedAtArg": "14/12 08:31",
+   "title": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil",
+   "source": "Bichos de Campo (Valor Soja, Conab)",
+   "handle": "Bichos de Campo",
+   "url": "https://bichosdecampo.com/conab-vuelve-a-incrementar-la-estimacion-de-importacion-de-trigo-por-parte-de-brasil-y-anticipa-un-vaciamiento-de-existencias-internas/",
+   "publishedAt": "2026-12-15T20:48:00.000Z",
+   "publishedAtArg": "15/12 17:48",
    "rank": 2,
-   "text": "Agrotour 2026 de la Bolsa de Cereales de Bahía Blanca: trigo 4.600 kg/ha y cebada 4.800 kg/ha en el sudoeste bonaerense y este de La Pampa (vs. 3.600 y 3.300 kg de trigo en 2024/25 y 2025/26); circuito Sierra 5.500 kg de trigo y 5.300 de cebada; circuito Mar 5.700 kg de trigo (−7%) con Fusarium; área BCP con 1,51 M ha de trigo (−8%) y 1,04 M ha de cebada (−4%) por el costo de los fertilizantes"
+   "text": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil"
+  },
+  {
+   "title": "La producción brasileña de granos llegaría a 365,3 millones de toneladas en 2026/27, según la Conab: soja 181,6 Mt (área 49,3 M ha, +1,4%; rinde −0,8% a 3.684 kg/ha por El Niño) y maíz total 147,6 Mt",
+   "source": "Conab (gov.br) · traducido del portugués",
+   "handle": "Conab",
+   "url": "https://www.gov.br/conab/pt-br/assuntos/noticias/producao-brasileira-de-graos-deve-registrar-365-3-milhoes-de-toneladas-no-ciclo-2026-27-segundo-a-conab",
+   "publishedAt": "2026-12-15T12:00:00.000Z",
+   "publishedAtArg": "15/12 09:00",
+   "rank": 3,
+   "text": "La producción brasileña de granos llegaría a 365,3 millones de toneladas en 2026/27, según la Conab: soja 181,6 Mt (área 49,3 M ha, +1,4%; rinde −0,8% a 3.684 kg/ha por El Niño) y maíz total 147,6 Mt",
+   "titleOriginal": "Produção brasileira de grãos deve registrar 365,3 milhões de toneladas no ciclo 2026/27, segundo a Conab"
+  },
+  {
+   "title": "Diputados trata hoy miércoles 16/12 el nuevo marco regulatorio de biodiésel y bioetanol, que ya tiene media sanción del Senado; entidades de Córdoba piden aprobarlo sin dilaciones y las pymes de biodiésel mantienen reclamos",
+   "source": "Infocampo",
+   "handle": "Infocampo",
+   "url": "https://www.infocampo.com.ar/dia-clave-para-los-biocombustibles-diputados-debate-la-nueva-ley-con-renovada-presion-desde-el-agro/",
+   "publishedAt": "2026-12-16T03:22:00.000Z",
+   "publishedAtArg": "16/12 00:22",
+   "rank": 4,
+   "text": "Diputados trata hoy miércoles 16/12 el nuevo marco regulatorio de biodiésel y bioetanol, que ya tiene media sanción del Senado; entidades de Córdoba piden aprobarlo sin dilaciones y las pymes de biodiésel mantienen reclamos"
+  },
+  {
+   "title": "Alerta amarilla del SMN por tormentas este miércoles 16 de diciembre en La Pampa, el sur de Buenos Aires, Mendoza y Santa Cruz: 10 a 20 mm (localmente más), granizo ocasional y ráfagas de 40 a 70 km/h",
+   "source": "La Nación (SMN)",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-amarilla-por-tormentas-para-este-miercoles-16-de-diciembre-las-provincias-afectadas-nid16122026/",
+   "publishedAt": "2026-12-16T05:29:00.000Z",
+   "publishedAtArg": "16/12 02:29",
+   "rank": 5,
+   "text": "Alerta amarilla del SMN por tormentas este miércoles 16 de diciembre en La Pampa, el sur de Buenos Aires, Mendoza y Santa Cruz: 10 a 20 mm (localmente más), granizo ocasional y ráfagas de 40 a 70 km/h"
   }
  ],
  "descartadas": [
-  "Alerta roja SMN lunes 14/12 en Misiones y Corrientes (Perfil 14/12 16:54; Bichos de Campo 14/12): reemplazada por la del martes 15/12",
-  "Lluvias del fin de semana, alertas del 14/12, granizo Mendoza/San Luis y chicharrita/sequía Santiago del Estero: ya publicadas el 14/12",
-  "Siembra soja 61,2%, maíz 62,8% y cosecha de girasol (Infobae 14/12; Difusión Empresarial 14/12): datos del panorama BCBA del 10/12, más de 48 h",
-  "Trigo: US$ 4.800 M con 25,8 Mt (Noticias AgroPecuarias 14/12): estimación BCR del 10/12 ya publicada",
-  "Sesión de Diputados 16/12 con biocombustibles (DeQuéSeTrata y Radio Mitre 11/12): notas de más de 48 h",
-  "Récord de divisas agro-minería-energía US$ 53.420 M (Agrofy 14/12): dato macro sin impacto directo en decisión del productor",
-  "ARCA RG 5934 adelanta vencimientos de IVA al 23/12 (Agrositio 11/12 23:50): más de 48 h",
-  "Paro de prácticos en puertos (ANDigital, fechada 15/12): conflicto de agosto 2026, viejo",
-  "Compras de China de soja EE. UU. (Reuters vía Awani): nota de octubre 2026, vieja",
-  "Promesa de baja de retenciones a 15% para 2028 (El Diario del Lunes, fechada 15/12): nota de julio 2026; retenciones y recaudación: análisis sin hecho nuevo",
-  "Remates de hacienda y notas de color (14–15/12): fuera de criterio"
+  "Acuerdo comercial EE. UU.–Vietnam del 14/12 (Clarín Rural 15/12 15:08): sin ventaja arancelaria nueva para maíz y harina de soja; queda sexto",
+  "Temporal con granizo y silos derribados en Sauce, Corrientes (La Nación 15/12 16:34): evento del sábado 12/12, más de 48 h",
+  "Ley de biocombustibles: notas previas de Clarín Rural y Agroverdad 15/12 unificadas en la de Infocampo 16/12",
+  "Márgenes de soja 14% por debajo (Ieral vía Clarín/La Nación 15/12): análisis sin hecho nuevo",
+  "ARCA RG 5934 vencimientos IVA 23/12 (Ámbito 15/12): medida del BO 11/12, ya descartada por más de 48 h",
+  "Paro de prácticos (ANDigital), Milei retenciones 15% a 2028 (El Diario del Lunes), Sinograin (Awani) y cosecha de trigo (MillingandMillers): notas viejas con fecha actual en buscadores"
  ],
- "updatedAt": "2026-12-15T09:55:00.000Z",
- "updatedBy": "rutina matutina 15/12",
+ "updatedAt": "2026-12-16T09:47:35.014Z",
+ "updatedBy": "rutina matutina 16/12",
  "aviso": null
 }
