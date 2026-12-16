@@ -1,6 +1,5 @@
--- Pruebas de las restricciones de Mi Campaña.
--- Se corre sobre una base vacía donde ya se aplicó la migración
--- y existe auth.users. Si una expectativa no se cumple, el script termina con error.
+-- Pruebas de las restricciones de Mi Campaña, incluidas las decisiones del 16/12/2026.
+-- Si una expectativa no se cumple, el script termina con error.
 
 create or replace function pg_temp.debe_fallar(p_sql text, p_codigo text)
 returns void
@@ -20,10 +19,24 @@ exception
 end;
 $$;
 
-insert into auth.users (id) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into auth.users (id) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10');
 
 insert into public.profiles (id, full_name, country, preferred_currency)
-values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Productor prueba', 'AR', 'USD');
+values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Productor prueba', 'AR', 'USD'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', 'Otro productor', 'AR', 'ARS');
+
+-- Monedas: solo ARS y USD.
+select pg_temp.debe_fallar(
+  $sql$
+    update public.profiles
+       set preferred_currency = 'EUR'
+     where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  $sql$,
+  '23514'
+);
 
 insert into public.campaigns (id, user_id, name, status, base_currency)
 values (
@@ -34,58 +47,106 @@ values (
   'USD'
 );
 
-insert into public.farms (id, campaign_id, name, location, total_hectares)
+insert into public.farms (id, user_id, name, location)
 values (
   'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   'La Esperanza',
-  'Marcos Juárez',
-  150
+  'Marcos Juárez'
 );
 
--- Un lote no puede colgarse de una campaña distinta a la de su establecimiento.
+insert into public.fields (id, farm_id, user_id, name)
+values
+  (
+    'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'Lote 1'
+  ),
+  (
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'Lote 2'
+  ),
+  (
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'Lote 3'
+  );
+
+insert into public.farms (id, user_id, name)
+values (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+  'Campo ajeno'
+);
+
 select pg_temp.debe_fallar(
   $sql$
-    insert into public.fields (farm_id, campaign_id, name, hectares, tenure_type)
-    values (
-      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-      '99999999-9999-4999-8999-999999999999',
-      'Lote ajeno',
-      10,
-      'own'
+    insert into public.campaign_farms (
+      campaign_id, user_id, farm_id, name, total_hectares
+    ) values (
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+      'Campo ajeno',
+      10
     )
   $sql$,
   '23503'
 );
 
-insert into public.fields (id, farm_id, campaign_id, name, hectares, tenure_type)
-values (
-  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+insert into public.campaign_farms (
+  id, campaign_id, user_id, farm_id, name, location, total_hectares
+) values (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc01',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'La Esperanza',
+  'Marcos Juárez',
+  150
+);
+
+insert into public.campaign_fields (
+  id, campaign_id, user_id, campaign_farm_id, farm_id, field_id,
+  name, hectares, tenure_type
+) values (
+  'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc01',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
   'Lote 1',
   100,
   'own'
 );
 
--- Campo propio: no se guarda alquiler efectivo.
+-- Campo propio de esta campaña: no se guarda alquiler.
 select pg_temp.debe_fallar(
   $sql$
-    update public.fields
+    update public.campaign_fields
        set rent_amount = 300, rent_currency = 'USD', rent_unit = 'per_ha'
-     where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+     where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01'
   $sql$,
   'MC_PROPIO'
 );
 
-insert into public.fields (
-  id, farm_id, campaign_id, name, hectares, tenure_type,
-  rent_unit, rent_crop_id, rent_qq_per_ha, rent_price_reference,
-  rent_price_date, rent_price_currency, rent_price_used, rent_price_source
+insert into public.campaign_fields (
+  id, campaign_id, user_id, campaign_farm_id, farm_id, field_id,
+  name, hectares, tenure_type, rent_unit, rent_crop_id, rent_qq_per_ha,
+  rent_price_reference, rent_price_date, rent_price_currency, rent_price_used,
+  rent_price_source
 ) values (
-  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
-  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc01',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
   'Lote 2',
   50,
   'rented',
@@ -99,14 +160,13 @@ insert into public.fields (
   'Pizarra Rosario, cargada a mano'
 );
 
--- El contrato en quintales no se convierte solo a dinero.
 do $$
 declare
   importe numeric;
 begin
   select rent_amount into importe
-  from public.fields
-  where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  from public.campaign_fields
+  where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01';
   if importe is not null then
     raise exception 'El alquiler en qq/ha guardó un importe en dinero.';
   end if;
@@ -114,21 +174,26 @@ end $$;
 
 select pg_temp.debe_fallar(
   $sql$
-    update public.fields
+    update public.campaign_fields
        set rent_amount = 5120, rent_currency = 'USD'
-     where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+     where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01'
   $sql$,
   'MC_ALQUILER'
 );
 
--- La suma de los lotes no puede pasar la superficie del establecimiento.
+-- 100 + 50 = 150. Un lote más no entra.
 select pg_temp.debe_fallar(
   $sql$
-    insert into public.fields (farm_id, campaign_id, name, hectares, tenure_type)
-    values (
-      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    insert into public.campaign_fields (
+      campaign_id, user_id, campaign_farm_id, farm_id, field_id,
+      name, hectares, tenure_type
+    ) values (
       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      'Lote de más',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccc01',
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03',
+      'Lote 3',
       1,
       'own'
     )
@@ -136,30 +201,15 @@ select pg_temp.debe_fallar(
   'MC_ESTABLECIMIENTO'
 );
 
--- Un plan no puede usar el id de un establecimiento como si fuera la campaña.
-select pg_temp.debe_fallar(
-  $sql$
-    insert into public.crop_plans (campaign_id, field_id, crop_id, status, hectares)
-    values (
-      'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
-      'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-      '11111111-1111-4111-8111-111111111111',
-      'draft',
-      60
-    )
-  $sql$,
-  '23503'
-);
-
 insert into public.crop_plans (
-  id, campaign_id, field_id, crop_id, status, hectares, expected_yield, expected_price, price_currency
+  id, campaign_id, campaign_field_id, crop_id, status,
+  expected_yield, expected_price, price_currency
 ) values (
   'ffffffff-ffff-4fff-8fff-ffffffffffff',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
   '11111111-1111-4111-8111-111111111111',
   'ready',
-  60,
   40,
   320,
   'USD'
@@ -168,56 +218,126 @@ insert into public.crop_plans (
 select pg_temp.debe_fallar(
   $sql$
     insert into public.crop_plans (
-      campaign_id, field_id, crop_id, status, hectares
+      campaign_id, campaign_field_id, crop_id, status
     ) values (
       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
       '22222222-2222-4222-8222-222222222222',
-      'ready',
-      10
+      'draft'
     )
+  $sql$,
+  '23505'
+);
+
+-- Otro lote, otro cultivo.
+insert into public.crop_plans (
+  id, campaign_id, campaign_field_id, crop_id, status
+) values (
+  '44444444-4444-4444-8444-444444444444',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',
+  '22222222-2222-4222-8222-222222222222',
+  'draft'
+);
+
+-- Un plan listo sin precio no pasa.
+select pg_temp.debe_fallar(
+  $sql$
+    update public.crop_plans
+       set status = 'ready', expected_yield = 30
+     where id = '44444444-4444-4444-8444-444444444444'
   $sql$,
   '23514'
 );
 
-insert into public.crop_plans (
-  id, campaign_id, field_id, crop_id, status, hectares
-) values (
-  '44444444-4444-4444-8444-444444444444',
-  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-  '22222222-2222-4222-8222-222222222222',
-  'draft',
-  40
+-- Cultivo propio.
+insert into public.crops (id, user_id, name, unit)
+values (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa20',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'Sorgo',
+  'qq'
 );
 
--- 60 + 40 entran en las 100 ha. 60 + 40 + 10 no.
 select pg_temp.debe_fallar(
   $sql$
-    insert into public.crop_plans (
-      campaign_id, field_id, crop_id, status, hectares
-    ) values (
-      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
-      '33333333-3333-4333-8333-333333333333',
-      'draft',
-      10
+    insert into public.crops (user_id, name, unit)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'sorgo', 'qq')
+  $sql$,
+  '23505'
+);
+
+select pg_temp.debe_fallar(
+  $sql$
+    insert into public.crops (user_id, name, unit)
+    values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Soja', 'qq')
+  $sql$,
+  'MC_CULTIVO'
+);
+
+insert into public.campaigns (id, user_id, name)
+values (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+  'Campaña ajena'
+);
+
+insert into public.campaign_farms (
+  id, campaign_id, user_id, farm_id, name
+) values (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc98',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+  'Campo ajeno'
+);
+
+insert into public.fields (id, farm_id, user_id, name)
+values (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa30',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+  'Lote ajeno'
+);
+
+insert into public.campaign_fields (
+  id, campaign_id, user_id, campaign_farm_id, farm_id, field_id,
+  name, hectares, tenure_type
+) values (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa31',
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc98',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa30',
+  'Lote ajeno',
+  20,
+  'own'
+);
+
+select pg_temp.debe_fallar(
+  $sql$
+    insert into public.crop_plans (campaign_id, campaign_field_id, crop_id, status)
+    values (
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa31',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa20',
+      'draft'
     )
   $sql$,
-  'MC_HECTAREAS'
+  'MC_CULTIVO'
 );
 
--- Achicar el lote por debajo de lo asignado también falla.
-select pg_temp.debe_fallar(
-  $sql$
-    update public.fields
-       set hectares = 90
-     where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
-  $sql$,
-  'MC_HECTAREAS'
+-- El catálogo compartido sí lo puede usar el otro productor.
+insert into public.crop_plans (campaign_id, campaign_field_id, crop_id, status)
+values (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa31',
+  '33333333-3333-4333-8333-333333333333',
+  'draft'
 );
 
--- Costo indirecto: el método por defecto es por hectáreas.
+-- Costo indirecto: por hectáreas si no se dice el método.
 insert into public.costs (
   id, campaign_id, category, description, amount, currency,
   unit_type, cost_type, cost_class, hectares_imputed
@@ -246,7 +366,6 @@ begin
   end if;
 end $$;
 
--- Sin superficie imputada no se reparte, ni sobre toda la campaña.
 insert into public.costs (
   id, campaign_id, category, description, amount, currency,
   unit_type, cost_type, cost_class
@@ -277,7 +396,6 @@ select pg_temp.debe_fallar(
   'MC_SUPERFICIE'
 );
 
--- Con la base explícita, se guarda el original y lo asignado. La suma no puede pasarlo.
 insert into public.cost_allocations (
   cost_id, campaign_id, crop_plan_id, allocated_amount, allocated_hectares
 ) values (
@@ -317,28 +435,24 @@ do $$
 declare
   original numeric;
   asignado numeric;
+  otros numeric;
 begin
-  select amount into original
-  from public.costs
-  where id = '55555555-5555-4555-8555-555555555555';
-  select sum(allocated_amount) into asignado
-  from public.cost_allocations
-  where cost_id = '55555555-5555-4555-8555-555555555555'
-    and deleted_at is null;
-  if original <> 15000 or asignado <> 10000 then
-    raise exception 'No se conservó el costo original (%) o la asignación (%)', original, asignado;
+  select amount_original, amount_assigned, amount_otros
+    into original, asignado, otros
+  from mi_campana.costo_otros('55555555-5555-4555-8555-555555555555');
+  if original <> 15000 or asignado <> 10000 or otros <> 5000 then
+    raise exception 'Otros no cuadra: original %, asignado %, otros %', original, asignado, otros;
   end if;
 end $$;
 
--- Presupuestado y real conviven. El directo no acepta otro método.
 insert into public.costs (
-  id, campaign_id, crop_plan_id, field_id, category, description,
+  id, campaign_id, crop_plan_id, campaign_field_id, category, description,
   amount, currency, unit_type, cost_type, cost_class
 ) values (
   '77777777-7777-4777-8777-777777777777',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   'ffffffff-ffff-4fff-8fff-ffffffffffff',
-  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
   'semillas',
   'Semilla de soja, presupuesto',
   120,
@@ -349,13 +463,13 @@ insert into public.costs (
 );
 
 insert into public.costs (
-  id, campaign_id, crop_plan_id, field_id, category, description,
+  id, campaign_id, crop_plan_id, campaign_field_id, category, description,
   amount, currency, unit_type, cost_type, cost_class, cost_date
 ) values (
   '88888888-8888-4888-8888-888888888888',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   'ffffffff-ffff-4fff-8fff-ffffffffffff',
-  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
   'semillas',
   'Semilla de soja, real',
   128,
@@ -368,22 +482,12 @@ insert into public.costs (
 
 select pg_temp.debe_fallar(
   $sql$
-    update public.costs
-       set allocation_method = 'per_hectare'
-     where id = '77777777-7777-4777-8777-777777777777'
-  $sql$,
-  '23514'
-);
-
--- Alquiler efectivo sobre campo propio, no.
-select pg_temp.debe_fallar(
-  $sql$
     insert into public.costs (
-      campaign_id, field_id, category, description, amount, currency,
+      campaign_id, campaign_field_id, category, description, amount, currency,
       unit_type, cost_type, cost_class
     ) values (
       'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+      'dddddddd-dddd-4ddd-8ddd-dddddddddd01',
       'alquiler',
       'Alquiler que no corresponde',
       100,
@@ -396,7 +500,6 @@ select pg_temp.debe_fallar(
   'MC_PROPIO'
 );
 
--- Conversión solo si el tipo de cambio queda guardado. Nada lo completa solo.
 select pg_temp.debe_fallar(
   $sql$
     insert into public.costs (
@@ -457,62 +560,38 @@ select pg_temp.debe_fallar(
   'MC_INMUTABLE'
 );
 
--- Porcentaje manual: no puede pasar 100.
-insert into public.costs (
-  id, campaign_id, category, description, amount, currency, unit_type,
-  cost_type, cost_class, allocation_method, hectares_imputed
-) values (
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01',
-  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-  'seguros',
-  'Seguro, porcentaje manual',
-  1000,
-  'USD',
-  'total',
-  'budgeted',
-  'indirect',
-  'manual_percent',
-  100
-);
-
-insert into public.cost_allocations (
-  cost_id, campaign_id, crop_plan_id, allocated_amount, allocated_hectares, allocation_percent
-) values (
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01',
-  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-  'ffffffff-ffff-4fff-8fff-ffffffffffff',
-  600,
-  60,
-  60
-);
-
-select pg_temp.debe_fallar(
-  $sql$
-    insert into public.cost_allocations (
-      cost_id, campaign_id, crop_plan_id, allocated_amount, allocated_hectares, allocation_percent
-    ) values (
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01',
-      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      '44444444-4444-4444-8444-444444444444',
-      300,
-      40,
-      50
-    )
-  $sql$,
-  'MC_PORCENTAJE'
-);
-
--- Sin tope declarado, un lote alquilado incompleto se puede guardar en borrador.
+-- Editar el padrón no cambia la copia de la campaña.
 update public.farms
-   set total_hectares = null
+   set name = 'La Esperanza renombrada'
  where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 
-insert into public.fields (
-  id, farm_id, campaign_id, name, hectares, tenure_type, rent_unit
+do $$
+declare
+  nombre text;
+begin
+  select name into nombre
+  from public.campaign_farms
+  where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccc01';
+  if nombre <> 'La Esperanza' then
+    raise exception 'La campaña heredó el nombre nuevo del padrón: %', nombre;
+  end if;
+end $$;
+
+-- Sin tope, se puede guardar un alquiler incompleto en borrador.
+update public.campaign_farms
+   set total_hectares = null
+ where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccc01';
+
+insert into public.campaign_fields (
+  id, campaign_id, user_id, campaign_farm_id, farm_id, field_id,
+  name, hectares, tenure_type, rent_unit
 ) values (
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03',
-  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa32',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccc01',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03',
   'Lote incompleto',
   1,
   'rented',
@@ -528,11 +607,11 @@ select pg_temp.debe_fallar(
   'MC_ALQUILER'
 );
 
-update public.fields
+update public.campaign_fields
    set rent_crop_id = '33333333-3333-4333-8333-333333333333',
        rent_qq_per_ha = 18,
        rent_price_reference = 'fixed_at_settlement'
- where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa03';
+ where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa32';
 
 update public.campaigns
    set status = 'active'
@@ -561,17 +640,91 @@ select pg_temp.debe_fallar(
   'MC_CERRADA'
 );
 
+-- La confirmación de otro productor no sirve.
 select pg_temp.debe_fallar(
   $sql$
-    delete from public.campaigns
-     where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    insert into public.closed_campaign_confirmations (campaign_id, user_id, action)
+    values (
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10',
+      'modify'
+    )
+  $sql$,
+  'MC_CONFIRMACION'
+);
+
+begin;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', true);
+select pg_temp.debe_fallar(
+  $sql$
+    insert into public.closed_campaign_confirmations (campaign_id, user_id, action)
+    values (
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'modify'
+    )
+  $sql$,
+  'MC_CONFIRMACION'
+);
+rollback;
+
+begin;
+insert into public.closed_campaign_confirmations (campaign_id, user_id, action, note)
+values (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'modify',
+  'Corrijo la superficie del lote 1'
+);
+update public.campaign_fields
+   set hectares = 99
+ where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01';
+commit;
+
+-- Esa confirmación no autoriza un pedido posterior.
+select pg_temp.debe_fallar(
+  $sql$
+    update public.campaign_fields
+       set hectares = 98
+     where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01'
   $sql$,
   'MC_CERRADA'
 );
 
--- La confirmación es local a la transacción, igual que un pedido del servidor.
+-- El padrón se puede renombrar con la campaña cerrada, y la copia no cambia.
+update public.fields
+   set name = 'Lote 1 bis'
+ where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+do $$
+declare
+  nombre text;
+  superficie numeric;
+begin
+  select name, hectares into nombre, superficie
+  from public.campaign_fields
+  where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddd01';
+  if nombre <> 'Lote 1' or superficie <> 99 then
+    raise exception 'La campaña cerrada cambió con el padrón: % %', nombre, superficie;
+  end if;
+end $$;
+
+-- Borrar el lote del padrón no borra la historia.
+select pg_temp.debe_fallar(
+  $sql$
+    delete from public.fields
+     where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+  $sql$,
+  '23503'
+);
+
 begin;
-select set_config('mi_campana.confirm_closed_campaign', 'on', true);
+insert into public.closed_campaign_confirmations (campaign_id, user_id, action)
+values (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'soft_delete'
+);
 update public.campaigns
    set deleted_at = now()
  where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -579,39 +732,36 @@ commit;
 
 do $$
 declare
-  queda_campania int;
-  quedan_lotes int;
-  quedan_costos int;
+  queda int;
+  marcados int;
 begin
-  select count(*) into queda_campania from public.campaigns where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  select count(*) into quedan_lotes from public.fields where campaign_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  select count(*) into quedan_costos from public.costs where campaign_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-  if queda_campania <> 1 or quedan_lotes < 2 or quedan_costos < 2 then
-    raise exception 'El borrado lógico eliminó filas: campaña %, lotes %, costos %', queda_campania, quedan_lotes, quedan_costos;
+  select count(*) into queda
+  from public.campaigns
+  where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  select count(*) into marcados
+  from public.campaign_fields
+  where campaign_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    and deleted_at is null;
+  if queda <> 1 or marcados <> 0 then
+    raise exception 'El borrado lógico no conservó la campaña o dejó usos activos: % %', queda, marcados;
   end if;
-  if exists (
-    select 1 from public.campaigns
-    where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and deleted_at is null
+  if not exists (
+    select 1 from public.closed_campaign_confirmations
+    where campaign_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+      and action = 'soft_delete'
+      and consumed_at is not null
   ) then
-    raise exception 'La campaña no quedó marcada como eliminada.';
-  end if;
-  if exists (
-    select 1 from public.costs
-    where campaign_id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' and deleted_at is null
-  ) then
-    raise exception 'El borrado lógico no alcanzó a los costos.';
+    raise exception 'La confirmación no quedó registrada como usada.';
   end if;
 end $$;
 
--- Los tres cultivos iniciales están.
 do $$
 begin
-  if (select count(*) from public.crops where name in ('Soja', 'Maíz', 'Trigo') and unit = 'qq' and active) <> 3 then
+  if (select count(*) from public.crops where user_id is null and name in ('Soja', 'Maíz', 'Trigo') and active) <> 3 then
     raise exception 'Faltan los cultivos iniciales.';
   end if;
 end $$;
 
--- Toda clave foránea tiene un índice que la cubre.
 do $$
 declare
   faltan text;
@@ -635,7 +785,6 @@ begin
   end if;
 end $$;
 
--- RLS queda apagado a propósito. La TAREA 004 lo enciende.
 do $$
 begin
   if exists (
@@ -643,10 +792,6 @@ begin
     from pg_class
     where relnamespace = 'public'::regnamespace
       and relkind = 'r'
-      and relname in (
-        'profiles', 'campaigns', 'farms', 'fields', 'crops', 'crop_plans',
-        'costs', 'cost_allocations', 'exchange_rates', 'scenarios'
-      )
       and relrowsecurity
   ) then
     raise exception 'RLS quedó activo y esta tarea no debía activarlo.';

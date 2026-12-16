@@ -11,6 +11,11 @@
 --
 -- Los márgenes no se guardan. Los calcula el motor económico (TAREA 005)
 -- con los importes, la moneda original y el tipo de cambio guardado acá.
+--
+-- El 16/12/2026 Diego pidió el padrón independiente, un cultivo por lote,
+-- cultivos propios, monedas ARS/USD, el resto sin asignar como «otros»
+-- y una confirmación explícita para campañas cerradas. Esta migración
+-- nunca se aplicó en una base remota: esos cambios están en este mismo archivo.
 
 create schema if not exists mi_campana;
 
@@ -369,6 +374,204 @@ begin
 end;
 $$;
 
+-- Decisiones del 16/12/2026. Reemplaza las funciones y las tablas
+-- que estaban debajo de validar_alquiler en este mismo archivo.
+
+create type public.closed_campaign_action as enum ('modify', 'soft_delete', 'hard_delete');
+
+comment on type public.closed_campaign_action is
+  'modify = cambiar datos; soft_delete = borrado lógico; hard_delete = borrar la fila.';
+
+create or replace function mi_campana.jwt_user_id()
+returns uuid
+language plpgsql
+stable
+set search_path = pg_catalog
+as $$
+declare
+  raw text;
+begin
+  raw := nullif(current_setting('request.jwt.claim.sub', true), '');
+  if raw is null then
+    return null;
+  end if;
+  begin
+    return raw::uuid;
+  exception
+    when invalid_text_representation then
+      return null;
+  end;
+end;
+$$;
+
+create or replace function mi_campana.exigir_confirmacion(
+  p_campaign_id uuid,
+  p_action public.closed_campaign_action,
+  p_cerrada boolean
+)
+returns void
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  conf_id uuid;
+  dueno uuid;
+begin
+  select user_id into dueno
+  from public.campaigns
+  where id = p_campaign_id;
+
+  select id
+    into conf_id
+  from public.closed_campaign_confirmations
+  where campaign_id = p_campaign_id
+    and user_id = dueno
+    and action = p_action
+    and created_xid = pg_current_xact_id()
+  limit 1;
+
+  if conf_id is null then
+    if p_cerrada then
+      raise exception 'MC_CERRADA: la campaña está cerrada y hace falta una confirmación explícita para esta acción.'
+        using errcode = 'check_violation';
+    end if;
+    raise exception 'MC_ELIMINADA: la campaña está eliminada y hace falta una confirmación explícita para esta acción.'
+      using errcode = 'check_violation';
+  end if;
+
+  update public.closed_campaign_confirmations
+     set consumed_at = coalesce(consumed_at, pg_catalog.now())
+   where id = conf_id;
+end;
+$$;
+
+create or replace function mi_campana.reject_if_closed()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  campania_id uuid;
+  estado public.campaign_status;
+  eliminada timestamptz;
+  accion public.closed_campaign_action;
+begin
+  if mi_campana.borrado_interno() then
+    if tg_op = 'DELETE' then
+      return old;
+    end if;
+    return new;
+  end if;
+
+  if tg_table_name = 'campaigns' then
+    if tg_op = 'DELETE' then
+      if old.status = 'closed' or old.deleted_at is not null then
+        perform mi_campana.exigir_confirmacion(old.id, 'hard_delete', old.status = 'closed');
+      end if;
+      return old;
+    end if;
+    if old.status = 'closed' or old.deleted_at is not null then
+      if new.deleted_at is not null and old.deleted_at is null then
+        accion := 'soft_delete';
+      else
+        accion := 'modify';
+      end if;
+      perform mi_campana.exigir_confirmacion(old.id, accion, old.status = 'closed');
+    end if;
+    return new;
+  end if;
+
+  if tg_op = 'DELETE' then
+    campania_id := old.campaign_id;
+    accion := 'hard_delete';
+  else
+    campania_id := new.campaign_id;
+    if tg_op = 'UPDATE' and new.deleted_at is not null and old.deleted_at is null then
+      accion := 'soft_delete';
+    else
+      accion := 'modify';
+    end if;
+  end if;
+
+  select status, deleted_at
+    into estado, eliminada
+  from public.campaigns
+  where id = campania_id;
+
+  if not found then
+    raise exception 'MC_CAMPANIA: la campaña no existe.'
+      using errcode = 'foreign_key_violation';
+  end if;
+
+  if estado = 'closed' or eliminada is not null then
+    perform mi_campana.exigir_confirmacion(campania_id, accion, estado = 'closed');
+  end if;
+
+  if tg_op = 'UPDATE' and old.campaign_id is distinct from new.campaign_id then
+    select status, deleted_at
+      into estado, eliminada
+    from public.campaigns
+    where id = old.campaign_id;
+    if estado = 'closed' or eliminada is not null then
+      perform mi_campana.exigir_confirmacion(old.campaign_id, 'modify', estado = 'closed');
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function mi_campana.soft_delete_children()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+begin
+  if tg_op <> 'UPDATE'
+     or old.deleted_at is not null
+     or new.deleted_at is null then
+    return new;
+  end if;
+
+  perform set_config('mi_campana.internal_soft_delete', 'on', true);
+
+  update public.campaign_farms
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+  update public.campaign_fields
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+  update public.crop_plans
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+  update public.costs
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+  update public.cost_allocations
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+  update public.exchange_rates
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+  update public.scenarios
+     set deleted_at = new.deleted_at
+   where campaign_id = new.id
+     and deleted_at is null;
+
+  perform set_config('mi_campana.internal_soft_delete', 'off', true);
+  return new;
+end;
+$$;
+
 create or replace function mi_campana.validar_lote()
 returns trigger
 language plpgsql
@@ -405,7 +608,7 @@ begin
 end;
 $$;
 
-create or replace function mi_campana.assert_farm_surface(p_farm_id uuid)
+create or replace function mi_campana.assert_farm_surface(p_campaign_farm_id uuid)
 returns void
 language plpgsql
 set search_path = pg_catalog, public
@@ -414,27 +617,72 @@ declare
   superficie numeric;
   usadas numeric;
 begin
-  perform 1 from public.farms where id = p_farm_id for update;
+  perform 1 from public.campaign_farms where id = p_campaign_farm_id for update;
 
   select total_hectares into superficie
-  from public.farms
-  where id = p_farm_id;
+  from public.campaign_farms
+  where id = p_campaign_farm_id;
 
   if superficie is null then
     return;
   end if;
 
-  select coalesce(pg_catalog.sum(hectares), 0)
+  select coalesce(sum(hectares), 0)
     into usadas
-  from public.fields
-  where farm_id = p_farm_id
+  from public.campaign_fields
+  where campaign_farm_id = p_campaign_farm_id
     and deleted_at is null
     and hectares is not null;
 
   if usadas > superficie then
-    raise exception 'MC_ESTABLECIMIENTO: la suma de los lotes supera la superficie total del establecimiento.'
+    raise exception 'MC_ESTABLECIMIENTO: la suma de los lotes supera la superficie total del establecimiento en esta campaña.'
       using errcode = 'check_violation';
   end if;
+end;
+$$;
+
+create or replace function mi_campana.despues_de_uso_lote()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+begin
+  if tg_op = 'DELETE' then
+    perform mi_campana.assert_farm_surface(old.campaign_farm_id);
+    return old;
+  end if;
+
+  perform mi_campana.assert_farm_surface(new.campaign_farm_id);
+  if tg_op = 'UPDATE' and old.campaign_farm_id is distinct from new.campaign_farm_id then
+    perform mi_campana.assert_farm_surface(old.campaign_farm_id);
+  end if;
+
+  if new.hectares is not null and exists (
+    select 1
+    from public.cost_allocations
+    where campaign_field_id = new.id
+      and deleted_at is null
+      and allocated_hectares > new.hectares
+  ) then
+    raise exception 'MC_HECTAREAS: las hectáreas asignadas superan la superficie del lote en esta campaña.'
+      using errcode = 'check_violation';
+  end if;
+
+  return new;
+end;
+$$;
+
+create or replace function mi_campana.despues_de_uso_establecimiento()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+begin
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  perform mi_campana.assert_farm_surface(new.id);
+  return new;
 end;
 $$;
 
@@ -454,7 +702,7 @@ begin
 
   for lote in
     select *
-    from public.fields
+    from public.campaign_fields
     where campaign_id = new.id
       and deleted_at is null
       and tenure_type = 'rented'
@@ -495,6 +743,64 @@ begin
 end;
 $$;
 
+create or replace function mi_campana.validar_cultivo()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.user_id is not null and exists (
+    select 1
+    from public.crops
+    where user_id is null
+      and deleted_at is null
+      and lower(name) = lower(new.name)
+      and id is distinct from new.id
+  ) then
+    raise exception 'MC_CULTIVO: ese nombre ya está en el catálogo compartido.'
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function mi_campana.validar_plan()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  dueno_cultivo uuid;
+  dueno_campania uuid;
+  superficie numeric;
+begin
+  if mi_campana.borrado_interno() then
+    return new;
+  end if;
+
+  select user_id into dueno_cultivo from public.crops where id = new.crop_id;
+  select user_id into dueno_campania from public.campaigns where id = new.campaign_id;
+
+  if dueno_cultivo is not null and dueno_cultivo is distinct from dueno_campania then
+    raise exception 'MC_CULTIVO: el cultivo pertenece a otro productor.'
+      using errcode = 'check_violation';
+  end if;
+
+  if new.status = 'ready' then
+    select hectares into superficie
+    from public.campaign_fields
+    where id = new.campaign_field_id
+      and deleted_at is null;
+    if superficie is null then
+      raise exception 'MC_SUPERFICIE: un plan listo necesita la superficie del lote en esta campaña.'
+        using errcode = 'check_violation';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
 create or replace function mi_campana.validar_costo()
 returns trigger
 language plpgsql
@@ -502,42 +808,44 @@ set search_path = pg_catalog, public
 as $$
 declare
   tenencia public.tenure_type;
-  plan_campo uuid;
-  campo_establecimiento uuid;
+  plan_lote uuid;
+  lote_establecimiento uuid;
   campania_tasa uuid;
 begin
   if mi_campana.borrado_interno() then
     return new;
   end if;
 
-  if new.crop_plan_id is not null and new.field_id is not null then
-    select field_id into plan_campo
+  if new.crop_plan_id is not null and new.campaign_field_id is not null then
+    select campaign_field_id into plan_lote
     from public.crop_plans
     where id = new.crop_plan_id;
-    if plan_campo is distinct from new.field_id then
-      raise exception 'MC_DESTINO: el lote no coincide con el plan de cultivo.'
+    if plan_lote is distinct from new.campaign_field_id then
+      raise exception 'MC_DESTINO: el lote de la campaña no coincide con el plan de cultivo.'
         using errcode = 'check_violation';
     end if;
   end if;
 
-  if new.field_id is not null and new.farm_id is not null then
-    select farm_id into campo_establecimiento
-    from public.fields
-    where id = new.field_id;
-    if campo_establecimiento is distinct from new.farm_id then
-      raise exception 'MC_DESTINO: el establecimiento no coincide con el lote.'
+  if new.campaign_field_id is not null and new.campaign_farm_id is not null then
+    select campaign_farm_id into lote_establecimiento
+    from public.campaign_fields
+    where id = new.campaign_field_id;
+    if lote_establecimiento is distinct from new.campaign_farm_id then
+      raise exception 'MC_DESTINO: el establecimiento de la campaña no coincide con el lote.'
         using errcode = 'check_violation';
     end if;
   end if;
 
   if new.cost_class = 'rent' then
     tenencia := null;
-    if new.field_id is not null then
-      select tenure_type into tenencia from public.fields where id = new.field_id;
+    if new.campaign_field_id is not null then
+      select tenure_type into tenencia
+      from public.campaign_fields
+      where id = new.campaign_field_id;
     elsif new.crop_plan_id is not null then
       select f.tenure_type into tenencia
       from public.crop_plans p
-      join public.fields f on f.id = p.field_id
+      join public.campaign_fields f on f.id = p.campaign_field_id
       where p.id = new.crop_plan_id;
     end if;
     if tenencia = 'own' then
@@ -570,8 +878,8 @@ declare
   c record;
   superficie_destino numeric;
   superficie_establecimiento numeric;
-  plan_campo uuid;
-  campo_establecimiento uuid;
+  plan_lote uuid;
+  lote_establecimiento uuid;
 begin
   if mi_campana.borrado_interno() then
     return new;
@@ -588,27 +896,27 @@ begin
       using errcode = 'check_violation';
   end if;
 
-  if new.crop_plan_id is null and new.field_id is null and new.farm_id is null then
-    raise exception 'MC_DESTINO: la asignación necesita un plan, un lote o un establecimiento.'
+  if new.crop_plan_id is null and new.campaign_field_id is null and new.campaign_farm_id is null then
+    raise exception 'MC_DESTINO: la asignación necesita un plan, un lote o un establecimiento de la campaña.'
       using errcode = 'check_violation';
   end if;
 
-  if new.crop_plan_id is not null and new.field_id is not null then
-    select field_id into plan_campo
+  if new.crop_plan_id is not null and new.campaign_field_id is not null then
+    select campaign_field_id into plan_lote
     from public.crop_plans
     where id = new.crop_plan_id;
-    if plan_campo is distinct from new.field_id then
-      raise exception 'MC_DESTINO: el lote no coincide con el plan de cultivo.'
+    if plan_lote is distinct from new.campaign_field_id then
+      raise exception 'MC_DESTINO: el lote de la campaña no coincide con el plan de cultivo.'
         using errcode = 'check_violation';
     end if;
   end if;
 
-  if new.field_id is not null and new.farm_id is not null then
-    select farm_id into campo_establecimiento
-    from public.fields
-    where id = new.field_id;
-    if campo_establecimiento is distinct from new.farm_id then
-      raise exception 'MC_DESTINO: el establecimiento no coincide con el lote.'
+  if new.campaign_field_id is not null and new.campaign_farm_id is not null then
+    select campaign_farm_id into lote_establecimiento
+    from public.campaign_fields
+    where id = new.campaign_field_id;
+    if lote_establecimiento is distinct from new.campaign_farm_id then
+      raise exception 'MC_DESTINO: el establecimiento de la campaña no coincide con el lote.'
         using errcode = 'check_violation';
     end if;
   end if;
@@ -619,29 +927,26 @@ begin
   end if;
 
   if new.crop_plan_id is not null then
+    select f.hectares into superficie_destino
+    from public.crop_plans p
+    join public.campaign_fields f on f.id = p.campaign_field_id
+    where p.id = new.crop_plan_id
+      and p.deleted_at is null
+      and f.deleted_at is null;
+  elsif new.campaign_field_id is not null then
     select hectares into superficie_destino
-    from public.crop_plans
-    where id = new.crop_plan_id
+    from public.campaign_fields
+    where id = new.campaign_field_id
       and deleted_at is null;
+  end if;
+
+  if new.crop_plan_id is not null or new.campaign_field_id is not null then
     if superficie_destino is null then
-      raise exception 'MC_SUPERFICIE: el plan de cultivo no tiene una superficie determinada.'
+      raise exception 'MC_SUPERFICIE: el lote de la campaña no tiene una superficie determinada.'
         using errcode = 'check_violation';
     end if;
     if new.allocated_hectares > superficie_destino then
-      raise exception 'MC_HECTAREAS: las hectáreas asignadas superan la superficie del plan.'
-        using errcode = 'check_violation';
-    end if;
-  elsif new.field_id is not null then
-    select hectares into superficie_destino
-    from public.fields
-    where id = new.field_id
-      and deleted_at is null;
-    if superficie_destino is null then
-      raise exception 'MC_SUPERFICIE: el lote no tiene una superficie determinada.'
-        using errcode = 'check_violation';
-    end if;
-    if new.allocated_hectares > superficie_destino then
-      raise exception 'MC_HECTAREAS: las hectáreas asignadas superan la superficie del lote.'
+      raise exception 'MC_HECTAREAS: las hectáreas asignadas superan la superficie del lote en esta campaña.'
         using errcode = 'check_violation';
     end if;
   end if;
@@ -651,14 +956,8 @@ begin
       using errcode = 'check_violation';
   end if;
 
-  if c.allocation_method = 'per_hectare' and new.allocated_hectares is null then
-    raise exception 'MC_SUPERFICIE: la distribución por hectáreas necesita las hectáreas de este destino.'
-      using errcode = 'check_violation';
-  end if;
-
-  if c.allocation_method = 'per_production'
-     and (new.basis_production_qq is null or new.allocated_hectares is null) then
-    raise exception 'MC_SUPERFICIE: la distribución por producción necesita los quintales y las hectáreas usados.'
+  if c.allocation_method = 'per_production' and new.basis_production_qq is null then
+    raise exception 'MC_SUPERFICIE: la distribución por producción necesita los quintales usados.'
       using errcode = 'check_violation';
   end if;
 
@@ -667,13 +966,13 @@ begin
       using errcode = 'check_violation';
   end if;
 
-  if new.farm_id is not null and new.allocated_hectares is not null then
+  if new.campaign_farm_id is not null then
     select total_hectares into superficie_establecimiento
-    from public.farms
-    where id = new.farm_id;
+    from public.campaign_farms
+    where id = new.campaign_farm_id;
     if superficie_establecimiento is not null
        and new.allocated_hectares > superficie_establecimiento then
-      raise exception 'MC_ESTABLECIMIENTO: las hectáreas asignadas superan la superficie del establecimiento.'
+      raise exception 'MC_ESTABLECIMIENTO: las hectáreas asignadas superan la superficie del establecimiento en esta campaña.'
         using errcode = 'check_violation';
     end if;
   end if;
@@ -706,9 +1005,9 @@ begin
 
   select
     count(*) filter (where deleted_at is null),
-    coalesce(pg_catalog.sum(allocated_amount) filter (where deleted_at is null), 0),
-    coalesce(pg_catalog.sum(allocated_hectares) filter (where deleted_at is null), 0),
-    coalesce(pg_catalog.sum(allocation_percent) filter (where deleted_at is null), 0)
+    coalesce(sum(allocated_amount) filter (where deleted_at is null), 0),
+    coalesce(sum(allocated_hectares) filter (where deleted_at is null), 0),
+    coalesce(sum(allocation_percent) filter (where deleted_at is null), 0)
     into cantidad, suma_importe, suma_ha, suma_pct
   from public.cost_allocations
   where cost_id = p_cost_id;
@@ -790,89 +1089,58 @@ begin
 end;
 $$;
 
-create or replace function mi_campana.assert_hectare_fit(p_field_id uuid)
-returns void
+create or replace function mi_campana.validar_confirmacion()
+returns trigger
 language plpgsql
 set search_path = pg_catalog, public
 as $$
 declare
-  superficie numeric;
-  usadas numeric;
+  dueno uuid;
+  estado public.campaign_status;
+  eliminada timestamptz;
+  sesion uuid;
 begin
-  if p_field_id is null then
-    return;
-  end if;
-
-  perform 1 from public.fields where id = p_field_id for update;
-
-  select hectares into superficie from public.fields where id = p_field_id;
-
-  select coalesce(pg_catalog.sum(hectares), 0)
-    into usadas
-  from public.crop_plans
-  where field_id = p_field_id
-    and deleted_at is null
-    and hectares is not null;
-
-  if superficie is null and usadas > 0 then
-    raise exception 'MC_HECTAREAS: el lote no tiene superficie definida y ya hay hectáreas asignadas.'
+  if tg_op = 'UPDATE' then
+    if new.campaign_id is not distinct from old.campaign_id
+       and new.user_id is not distinct from old.user_id
+       and new.action is not distinct from old.action
+       and new.created_xid is not distinct from old.created_xid
+       and new.note is not distinct from old.note
+       and new.created_at is not distinct from old.created_at
+       and old.consumed_at is null
+       and new.consumed_at is not null then
+      return new;
+    end if;
+    raise exception 'MC_INMUTABLE: la confirmación no se modifica. Otra decisión es otra fila.'
       using errcode = 'check_violation';
   end if;
 
-  if superficie is not null and usadas > superficie then
-    raise exception 'MC_HECTAREAS: las hectáreas asignadas superan la superficie del lote.'
+  select user_id, status, deleted_at
+    into dueno, estado, eliminada
+  from public.campaigns
+  where id = new.campaign_id;
+
+  if dueno is null then
+    raise exception 'MC_CONFIRMACION: la campaña no existe.'
+      using errcode = 'foreign_key_violation';
+  end if;
+
+  if new.user_id is distinct from dueno then
+    raise exception 'MC_CONFIRMACION: la confirmación tiene que ser del dueño de la campaña.'
       using errcode = 'check_violation';
   end if;
-end;
-$$;
 
-create or replace function mi_campana.assert_farm_surface_row()
-returns trigger
-language plpgsql
-set search_path = pg_catalog, public
-as $$
-begin
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
-  perform mi_campana.assert_farm_surface(new.id);
-  return new;
-end;
-$$;
-
-create or replace function mi_campana.assert_hectare_fit_field()
-returns trigger
-language plpgsql
-set search_path = pg_catalog, public
-as $$
-begin
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
-  perform mi_campana.assert_hectare_fit(new.id);
-  perform mi_campana.assert_farm_surface(new.farm_id);
-  if tg_op = 'UPDATE' and old.farm_id is distinct from new.farm_id then
-    perform mi_campana.assert_farm_surface(old.farm_id);
-  end if;
-  return new;
-end;
-$$;
-
-create or replace function mi_campana.assert_hectare_fit_plan()
-returns trigger
-language plpgsql
-set search_path = pg_catalog, public
-as $$
-begin
-  if tg_op = 'DELETE' then
-    perform mi_campana.assert_hectare_fit(old.field_id);
-    return old;
+  sesion := mi_campana.jwt_user_id();
+  if sesion is not null and sesion is distinct from new.user_id then
+    raise exception 'MC_CONFIRMACION: la sesión no es la del productor.'
+      using errcode = 'check_violation';
   end if;
 
-  perform mi_campana.assert_hectare_fit(new.field_id);
-  if tg_op = 'UPDATE' and old.field_id is distinct from new.field_id then
-    perform mi_campana.assert_hectare_fit(old.field_id);
+  if estado is distinct from 'closed' and eliminada is null then
+    raise exception 'MC_CONFIRMACION: solo una campaña cerrada o eliminada admite esta confirmación.'
+      using errcode = 'check_violation';
   end if;
+
   return new;
 end;
 $$;
@@ -909,9 +1177,7 @@ create table public.profiles (
 );
 
 comment on table public.profiles is
-  'Productor. id es el usuario de Supabase Auth. Sin deleted_at: el ciclo de la cuenta lo maneja Auth. Las campañas impiden borrar el perfil mientras existan.';
-comment on column public.profiles.id is
-  'Igual a auth.users.id. La TAREA 004 va a comparar este id con auth.uid().';
+  'Productor. id es el usuario de Supabase Auth. La TAREA 004 va a comparar este id con auth.uid().';
 
 create table public.campaigns (
   id uuid primary key default gen_random_uuid(),
@@ -930,37 +1196,20 @@ create table public.campaigns (
   constraint campaigns_dates_ck check (
     start_date is null or end_date is null or end_date >= start_date
   ),
-  constraint campaigns_fx_source_ck check (reference_fx_source = mi_campana.fuente_a3500())
+  constraint campaigns_fx_source_ck check (reference_fx_source = mi_campana.fuente_a3500()),
+  constraint campaigns_id_user_uq unique (id, user_id)
 );
 
 comment on table public.campaigns is
-  'Campaña del productor. user_id es la raíz de propiedad para la TAREA 004. El resultado económico no se guarda acá.';
+  'Campaña del productor. El padrón no cuelga de acá: la campaña guarda su propia versión de superficie, tenencia y alquiler.';
 comment on column public.campaigns.reference_fx_source is
-  'Serie de referencia aprobada: BCRA A3500. El número de cada fecha vive en exchange_rates y no se reescribe cuando la serie se mueve.';
-comment on column public.campaigns.deleted_at is
-  'Borrado lógico. Al completarlo se marcan también los hijos. Una campaña cerrada además exige mi_campana.confirm_closed_campaign = on.';
-
-create table public.farms (
-  id uuid primary key default gen_random_uuid(),
-  campaign_id uuid not null references public.campaigns (id) on delete cascade,
-  name text not null,
-  location text,
-  total_hectares numeric(14, 4),
-  deleted_at timestamptz,
-  created_at timestamptz not null default pg_catalog.now(),
-  updated_at timestamptz not null default pg_catalog.now(),
-  constraint farms_name_ck check (char_length(btrim(name)) > 0),
-  constraint farms_hectares_ck check (total_hectares is null or total_hectares > 0),
-  constraint farms_id_campaign_uq unique (id, campaign_id)
-);
-
-comment on table public.farms is
-  'Establecimiento de una campaña. total_hectares es la superficie total que pedía la pantalla y el manual no traía.';
-comment on column public.farms.total_hectares is
-  'Superficie total declarada. Si está vacía, no se usa como base para repartir costos. La suma de los lotes no puede superarla.';
+  'Serie fija: BCRA A3500. Decidido el 16/12/2026. El número de cada fecha vive en exchange_rates.';
+comment on column public.campaigns.base_currency is
+  'Solo ARS o USD. Decidido el 16/12/2026.';
 
 create table public.crops (
   id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.profiles (id) on delete restrict,
   name text not null,
   unit text not null default 'qq',
   active boolean not null default true,
@@ -972,18 +1221,105 @@ create table public.crops (
 );
 
 comment on table public.crops is
-  'Catálogo compartido, sin user_id. La TAREA 004 puede dejarlo legible para usuarios autenticados. No guarda datos de un productor.';
-comment on column public.crops.unit is
-  'Unidad del rinde. El motor expresa el rinde en quintales (qq) y la producción en toneladas como qq/10.';
+  'user_id vacío: catálogo compartido (soja, maíz, trigo). user_id con valor: cultivo del productor, invisible para los demás cuando exista RLS.';
+comment on column public.crops.user_id is
+  'Dueño del cultivo propio. La TAREA 004 filtra por este id o por user_id nulo.';
 
-create unique index crops_name_active_uq
+create unique index crops_shared_name_uq
   on public.crops (lower(name))
-  where deleted_at is null;
+  where user_id is null and deleted_at is null;
+
+create unique index crops_private_name_uq
+  on public.crops (user_id, lower(name))
+  where user_id is not null and deleted_at is null;
+
+create index crops_user_id_idx on public.crops (user_id);
+
+create table public.farms (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete restrict,
+  name text not null,
+  location text,
+  deleted_at timestamptz,
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  constraint farms_name_ck check (char_length(btrim(name)) > 0),
+  constraint farms_id_user_uq unique (id, user_id)
+);
+
+comment on table public.farms is
+  'Padrón de establecimientos del productor. No tiene campaign_id. Editarlo no reescribe las campañas ya armadas.';
+
+create index farms_user_id_idx on public.farms (user_id);
 
 create table public.fields (
   id uuid primary key default gen_random_uuid(),
   farm_id uuid not null,
+  user_id uuid not null,
+  name text not null,
+  deleted_at timestamptz,
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  constraint fields_name_ck check (char_length(btrim(name)) > 0),
+  constraint fields_farm_user_fk
+    foreign key (farm_id, user_id)
+    references public.farms (id, user_id)
+    on delete restrict,
+  constraint fields_id_user_uq unique (id, user_id),
+  constraint fields_id_farm_uq unique (id, farm_id)
+);
+
+comment on table public.fields is
+  'Padrón de lotes. La superficie, la tenencia y el alquiler de cada año están en campaign_fields.';
+
+create index fields_farm_id_idx on public.fields (farm_id);
+create index fields_user_id_idx on public.fields (user_id);
+
+create table public.campaign_farms (
+  id uuid primary key default gen_random_uuid(),
   campaign_id uuid not null,
+  user_id uuid not null,
+  farm_id uuid not null,
+  name text not null,
+  location text,
+  total_hectares numeric(14, 4),
+  deleted_at timestamptz,
+  created_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  constraint campaign_farms_name_ck check (char_length(btrim(name)) > 0),
+  constraint campaign_farms_hectares_ck check (total_hectares is null or total_hectares > 0),
+  constraint campaign_farms_campaign_user_fk
+    foreign key (campaign_id, user_id)
+    references public.campaigns (id, user_id)
+    on delete cascade,
+  constraint campaign_farms_farm_user_fk
+    foreign key (farm_id, user_id)
+    references public.farms (id, user_id)
+    on delete restrict,
+  constraint campaign_farms_id_campaign_uq unique (id, campaign_id),
+  constraint campaign_farms_id_farm_uq unique (id, farm_id)
+);
+
+comment on table public.campaign_farms is
+  'Copia del establecimiento dentro de una campaña. total_hectares es la superficie de ese año, no la del padrón.';
+comment on column public.campaign_farms.name is
+  'Nombre guardado para esta campaña. Cambiar el padrón no lo pisa.';
+
+create unique index campaign_farms_one_use_uq
+  on public.campaign_farms (campaign_id, farm_id)
+  where deleted_at is null;
+
+create index campaign_farms_campaign_id_idx on public.campaign_farms (campaign_id);
+create index campaign_farms_farm_id_idx on public.campaign_farms (farm_id);
+create index campaign_farms_user_id_idx on public.campaign_farms (user_id);
+
+create table public.campaign_fields (
+  id uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null,
+  user_id uuid not null,
+  campaign_farm_id uuid not null,
+  farm_id uuid not null,
+  field_id uuid not null,
   name text not null,
   hectares numeric(14, 4),
   tenure_type public.tenure_type not null,
@@ -1000,38 +1336,57 @@ create table public.fields (
   deleted_at timestamptz,
   created_at timestamptz not null default pg_catalog.now(),
   updated_at timestamptz not null default pg_catalog.now(),
-  constraint fields_name_ck check (char_length(btrim(name)) > 0),
-  constraint fields_hectares_ck check (hectares is null or hectares > 0),
-  constraint fields_farm_campaign_fk
-    foreign key (farm_id, campaign_id)
-    references public.farms (id, campaign_id)
+  constraint campaign_fields_name_ck check (char_length(btrim(name)) > 0),
+  constraint campaign_fields_hectares_ck check (hectares is null or hectares > 0),
+  constraint campaign_fields_campaign_user_fk
+    foreign key (campaign_id, user_id)
+    references public.campaigns (id, user_id)
     on delete cascade,
-  constraint fields_id_campaign_uq unique (id, campaign_id),
-  constraint fields_id_farm_campaign_uq unique (id, farm_id, campaign_id)
+  constraint campaign_fields_use_farm_fk
+    foreign key (campaign_farm_id, campaign_id)
+    references public.campaign_farms (id, campaign_id)
+    on delete cascade,
+  constraint campaign_fields_same_farm_fk
+    foreign key (campaign_farm_id, farm_id)
+    references public.campaign_farms (id, farm_id)
+    on delete cascade,
+  constraint campaign_fields_padron_fk
+    foreign key (field_id, farm_id)
+    references public.fields (id, farm_id)
+    on delete restrict,
+  constraint campaign_fields_owner_fk
+    foreign key (field_id, user_id)
+    references public.fields (id, user_id)
+    on delete restrict,
+  constraint campaign_fields_id_campaign_uq unique (id, campaign_id)
 );
 
-comment on table public.fields is
-  'Lote. campaign_id tiene que ser el del establecimiento: la clave foránea compuesta lo exige. El alquiler en qq/ha guarda el contrato y no calcula un importe.';
-comment on column public.fields.campaign_id is
-  'Debe coincidir con farms.campaign_id. Así un lote no se cuelga de otra campaña.';
-comment on column public.fields.rent_qq_per_ha is
-  'Cantidad pactada, en quintales por hectárea. No se multiplica sola por una cotización.';
-comment on column public.fields.rent_price_used is
-  'Precio que el usuario guardó para valorizar el contrato. Vacío si la liquidación todavía no lo fijó.';
-comment on column public.fields.rent_amount is
-  'Importe en dinero solo cuando rent_unit es per_ha o total. En per_qq_ha queda vacío a propósito.';
+comment on table public.campaign_fields is
+  'Uso de un lote del padrón en una campaña. Guarda la superficie, la tenencia y el contrato de alquiler de ese año.';
+comment on column public.campaign_fields.field_id is
+  'Lote del padrón. Sirve para comparar campañas distintas sobre el mismo lote.';
+comment on column public.campaign_fields.rent_qq_per_ha is
+  'Cantidad pactada. No se multiplica sola por una cotización.';
+comment on column public.campaign_fields.rent_amount is
+  'Importe en dinero solo si la unidad es per_ha o total. En qq/ha queda vacío.';
 
-create index fields_farm_id_idx on public.fields (farm_id);
-create index fields_campaign_id_idx on public.fields (campaign_id);
-create index fields_rent_crop_id_idx on public.fields (rent_crop_id);
+create unique index campaign_fields_one_use_uq
+  on public.campaign_fields (campaign_id, field_id)
+  where deleted_at is null;
+
+create index campaign_fields_campaign_id_idx on public.campaign_fields (campaign_id);
+create index campaign_fields_campaign_farm_id_idx on public.campaign_fields (campaign_farm_id);
+create index campaign_fields_field_id_idx on public.campaign_fields (field_id);
+create index campaign_fields_farm_id_idx on public.campaign_fields (farm_id);
+create index campaign_fields_user_id_idx on public.campaign_fields (user_id);
+create index campaign_fields_rent_crop_id_idx on public.campaign_fields (rent_crop_id);
 
 create table public.crop_plans (
   id uuid primary key default gen_random_uuid(),
   campaign_id uuid not null,
-  field_id uuid not null,
+  campaign_field_id uuid not null,
   crop_id uuid not null references public.crops (id) on delete restrict,
   status public.crop_plan_status not null default 'draft',
-  hectares numeric(14, 4),
   expected_yield numeric(14, 4),
   expected_price numeric(20, 6),
   price_currency text,
@@ -1039,11 +1394,10 @@ create table public.crop_plans (
   created_at timestamptz not null default pg_catalog.now(),
   updated_at timestamptz not null default pg_catalog.now(),
   constraint crop_plans_field_campaign_fk
-    foreign key (field_id, campaign_id)
-    references public.fields (id, campaign_id)
+    foreign key (campaign_field_id, campaign_id)
+    references public.campaign_fields (id, campaign_id)
     on delete cascade,
   constraint crop_plans_id_campaign_uq unique (id, campaign_id),
-  constraint crop_plans_hectares_ck check (hectares is null or hectares > 0),
   constraint crop_plans_yield_ck check (expected_yield is null or expected_yield > 0),
   constraint crop_plans_price_ck check (expected_price is null or expected_price > 0),
   constraint crop_plans_currency_ck check (
@@ -1052,8 +1406,7 @@ create table public.crop_plans (
   constraint crop_plans_ready_ck check (
     status = 'draft'
     or (
-      hectares is not null
-      and expected_yield is not null
+      expected_yield is not null
       and expected_price is not null
       and price_currency is not null
     )
@@ -1061,16 +1414,16 @@ create table public.crop_plans (
 );
 
 comment on table public.crop_plans is
-  'Asignación de un cultivo a un lote dentro de una campaña. El borrador puede omitir rinde, precio y hectáreas. Las hectáreas no borradas no pueden superar la superficie del lote.';
-comment on column public.crop_plans.expected_yield is
-  'Rinde esperado en quintales por hectárea. No se redondea en la base.';
-comment on column public.crop_plans.expected_price is
-  'Precio esperado por tonelada, en price_currency. No se convierte solo.';
+  'Un lote de una campaña admite un solo plan no eliminado. Otro cultivo es otro lote. La superficie es la de campaign_fields.';
+comment on column public.crop_plans.price_currency is
+  'Solo ARS o USD. Decidido el 16/12/2026.';
+
+create unique index crop_plans_un_cultivo_por_lote
+  on public.crop_plans (campaign_field_id)
+  where deleted_at is null;
 
 create index crop_plans_campaign_id_idx on public.crop_plans (campaign_id);
-create index crop_plans_field_active_idx
-  on public.crop_plans (field_id)
-  where deleted_at is null;
+create index crop_plans_campaign_field_id_idx on public.crop_plans (campaign_field_id);
 create index crop_plans_crop_id_idx on public.crop_plans (crop_id);
 
 create table public.exchange_rates (
@@ -1091,9 +1444,7 @@ create table public.exchange_rates (
 );
 
 comment on table public.exchange_rates is
-  'Cotización guardada de la campaña. rate es pesos por dólar (ARS por 1 USD), la misma relación que usa la curva. La fila no se edita: otra fecha es otra fila.';
-comment on column public.exchange_rates.rate is
-  'Pesos por un dólar. No es un promedio ni una cotización genérica aplicada sola a los costos.';
+  'Cotización guardada. rate es pesos por dólar. La fila no se edita. Solo ARS y USD, decidido el 16/12/2026.';
 
 create unique index exchange_rates_day_uq
   on public.exchange_rates (campaign_id, effective_date)
@@ -1104,8 +1455,8 @@ create table public.costs (
   id uuid primary key default gen_random_uuid(),
   campaign_id uuid not null,
   crop_plan_id uuid,
-  farm_id uuid,
-  field_id uuid,
+  campaign_farm_id uuid,
+  campaign_field_id uuid,
   category public.cost_category not null,
   description text not null,
   amount numeric(20, 6) not null,
@@ -1133,12 +1484,12 @@ create table public.costs (
     references public.crop_plans (id, campaign_id)
     on delete cascade,
   constraint costs_farm_campaign_fk
-    foreign key (farm_id, campaign_id)
-    references public.farms (id, campaign_id)
+    foreign key (campaign_farm_id, campaign_id)
+    references public.campaign_farms (id, campaign_id)
     on delete cascade,
   constraint costs_field_campaign_fk
-    foreign key (field_id, campaign_id)
-    references public.fields (id, campaign_id)
+    foreign key (campaign_field_id, campaign_id)
+    references public.campaign_fields (id, campaign_id)
     on delete cascade,
   constraint costs_id_campaign_uq unique (id, campaign_id),
   constraint costs_description_ck check (char_length(btrim(description)) > 0),
@@ -1176,26 +1527,20 @@ create table public.costs (
 );
 
 comment on table public.costs is
-  'Costo original. amount y currency no se reescriben al repartir. Presupuestado y real son filas distintas (cost_type). El margen no se guarda.';
-comment on column public.costs.crop_plan_id is
-  'Opcional. El manual lo exigía siempre. Un costo de establecimiento o de varios destinos vive acá y el reparto va a cost_allocations.';
+  'Costo original. La parte no asignada no se inserta: se calcula como otros.';
+comment on column public.costs.currency is
+  'Solo ARS o USD. Decidido el 16/12/2026.';
 comment on column public.costs.amount is
-  'Importe original, en currency. Si unit_type es per_ha, es la tarifa por hectárea. Si es total, es el importe total.';
+  'Importe original. La suma asignada no puede superarlo. No hace falta que llegue al total.';
 comment on column public.costs.hectares_imputed is
-  'Superficie que el usuario definió como base. Nunca se completa con la suma de la campaña.';
-comment on column public.costs.allocation_method is
-  'Si el costo es indirecto y el método viene vacío, el disparador pone per_hectare. Directos y alquiler quedan en direct.';
-comment on column public.costs.exchange_rate is
-  'Tipo de cambio usado en esta fila, pesos por dólar. Si está vacío, no hubo conversión. Nada lo completa solo.';
-comment on column public.costs.converted_amount is
-  'Importe ya convertido, solo si exchange_rate, la fecha y la fuente también están guardados.';
+  'Superficie definida por el usuario. Nunca se completa con toda la campaña.';
 
 create index costs_campaign_class_type_idx
   on public.costs (campaign_id, cost_class, cost_type)
   where deleted_at is null;
 create index costs_crop_plan_id_idx on public.costs (crop_plan_id);
-create index costs_farm_id_idx on public.costs (farm_id);
-create index costs_field_id_idx on public.costs (field_id);
+create index costs_campaign_farm_id_idx on public.costs (campaign_farm_id);
+create index costs_campaign_field_id_idx on public.costs (campaign_field_id);
 create index costs_exchange_rate_id_idx on public.costs (exchange_rate_id);
 
 create table public.cost_allocations (
@@ -1203,8 +1548,8 @@ create table public.cost_allocations (
   cost_id uuid not null,
   campaign_id uuid not null,
   crop_plan_id uuid,
-  farm_id uuid,
-  field_id uuid,
+  campaign_farm_id uuid,
+  campaign_field_id uuid,
   allocated_amount numeric(20, 6) not null,
   allocated_hectares numeric(14, 4),
   allocation_percent numeric(8, 4),
@@ -1221,12 +1566,12 @@ create table public.cost_allocations (
     references public.crop_plans (id, campaign_id)
     on delete cascade,
   constraint cost_allocations_farm_campaign_fk
-    foreign key (farm_id, campaign_id)
-    references public.farms (id, campaign_id)
+    foreign key (campaign_farm_id, campaign_id)
+    references public.campaign_farms (id, campaign_id)
     on delete cascade,
   constraint cost_allocations_field_campaign_fk
-    foreign key (field_id, campaign_id)
-    references public.fields (id, campaign_id)
+    foreign key (campaign_field_id, campaign_id)
+    references public.campaign_fields (id, campaign_id)
     on delete cascade,
   constraint cost_allocations_amount_ck check (allocated_amount > 0),
   constraint cost_allocations_hectares_ck check (
@@ -1241,17 +1586,13 @@ create table public.cost_allocations (
 );
 
 comment on table public.cost_allocations is
-  'Cuánto del costo original se asignó a cada destino. No reemplaza al costo. La suma no puede superar el original y no inventa la superficie de la campaña.';
-comment on column public.cost_allocations.allocated_amount is
-  'Porción del costo, en la moneda original. Para una tarifa por hectárea es el importe de este destino, no otra tarifa.';
-comment on column public.cost_allocations.basis_production_qq is
-  'Quintales usados como base cuando el criterio es por producción. Se guardan los que se usaron, no se recalculan.';
+  'Porción asignada del costo original. Lo que no está acá es otros y no se reparte solo.';
 
 create index cost_allocations_cost_id_idx on public.cost_allocations (cost_id);
 create index cost_allocations_campaign_id_idx on public.cost_allocations (campaign_id);
 create index cost_allocations_crop_plan_id_idx on public.cost_allocations (crop_plan_id);
-create index cost_allocations_farm_id_idx on public.cost_allocations (farm_id);
-create index cost_allocations_field_id_idx on public.cost_allocations (field_id);
+create index cost_allocations_campaign_farm_id_idx on public.cost_allocations (campaign_farm_id);
+create index cost_allocations_campaign_field_id_idx on public.cost_allocations (campaign_field_id);
 
 create table public.scenarios (
   id uuid primary key default gen_random_uuid(),
@@ -1277,14 +1618,91 @@ create table public.scenarios (
 );
 
 comment on table public.scenarios is
-  'Simulación de rinde y precio sobre un plan. No modifica el plan ni los costos. scenario_costs queda para una etapa posterior, como dice el documento maestro.';
-comment on column public.scenarios.campaign_id is
-  'Copia controlada por la clave foránea. Sirve para que la TAREA 004 filtre por campaña sin recorrer toda la cadena.';
+  'Simulación de rinde y precio. No modifica el plan. scenario_costs queda para después.';
 
 create index scenarios_campaign_id_idx on public.scenarios (campaign_id);
 create index scenarios_crop_plan_id_idx on public.scenarios (crop_plan_id);
 create index campaigns_user_id_idx on public.campaigns (user_id);
-create index farms_campaign_id_idx on public.farms (campaign_id);
+
+create table public.closed_campaign_confirmations (
+  id uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null,
+  user_id uuid not null references public.profiles (id) on delete restrict,
+  action public.closed_campaign_action not null,
+  created_xid xid8 not null default pg_current_xact_id(),
+  note text,
+  created_at timestamptz not null default pg_catalog.now(),
+  consumed_at timestamptz
+);
+
+comment on table public.closed_campaign_confirmations is
+  'Confirmación explícita para tocar una campaña cerrada: quién, cuándo, qué campaña y qué acción. Vale solo en la transacción que la creó. No tiene interfaz todavía.';
+comment on column public.closed_campaign_confirmations.created_xid is
+  'Transacción que la creó. Un pedido posterior no la reutiliza.';
+comment on column public.closed_campaign_confirmations.user_id is
+  'Productor que confirma. Tiene que ser el dueño de la campaña. Si hay JWT, también tiene que coincidir con la sesión.';
+
+create index closed_campaign_confirmations_campaign_idx
+  on public.closed_campaign_confirmations (campaign_id, created_xid);
+create index closed_campaign_confirmations_user_idx
+  on public.closed_campaign_confirmations (user_id);
+
+create or replace function mi_campana.costo_otros(p_cost_id uuid)
+returns table (
+  amount_original numeric,
+  amount_assigned numeric,
+  amount_otros numeric,
+  hectares_base numeric,
+  hectares_assigned numeric,
+  hectares_otros numeric,
+  percent_assigned numeric,
+  percent_otros numeric
+)
+language sql
+stable
+set search_path = pg_catalog, public
+as $$
+  with costo as (
+    select *
+    from public.costs
+    where id = p_cost_id
+      and deleted_at is null
+  ),
+  asignado as (
+    select
+      coalesce(sum(allocated_amount), 0) as amount_assigned,
+      coalesce(sum(allocated_hectares), 0) as hectares_assigned,
+      coalesce(sum(allocation_percent), 0) as percent_assigned
+    from public.cost_allocations
+    where cost_id = p_cost_id
+      and deleted_at is null
+  )
+  select
+    costo.amount,
+    asignado.amount_assigned,
+    case
+      when costo.unit_type = 'total' then costo.amount - asignado.amount_assigned
+      when costo.hectares_imputed is not null
+        then costo.amount * costo.hectares_imputed - asignado.amount_assigned
+      else null
+    end,
+    costo.hectares_imputed,
+    asignado.hectares_assigned,
+    case
+      when costo.hectares_imputed is null then null
+      else costo.hectares_imputed - asignado.hectares_assigned
+    end,
+    asignado.percent_assigned,
+    case
+      when costo.allocation_method = 'manual_percent' then 100 - asignado.percent_assigned
+      else null
+    end
+  from costo
+  cross join asignado;
+$$;
+
+comment on function mi_campana.costo_otros(uuid) is
+  'Resto sin asignar, para mostrarlo como otros. No inserta una fila ni completa el 100 %.';
 
 create trigger profiles_touch
   before update on public.profiles
@@ -1303,32 +1721,43 @@ create trigger campaigns_soft_delete
   after update on public.campaigns
   for each row execute function mi_campana.soft_delete_children();
 
+create trigger crops_touch
+  before update on public.crops
+  for each row execute function mi_campana.touch_updated_at();
+create trigger crops_nombre
+  before insert or update on public.crops
+  for each row execute function mi_campana.validar_cultivo();
+
 create trigger farms_touch
   before update on public.farms
   for each row execute function mi_campana.touch_updated_at();
-create trigger farms_closed
-  before insert or update or delete on public.farms
-  for each row execute function mi_campana.reject_if_closed();
-create trigger farms_surface
-  after update on public.farms
-  for each row execute function mi_campana.assert_farm_surface_row();
 
 create trigger fields_touch
   before update on public.fields
   for each row execute function mi_campana.touch_updated_at();
-create trigger fields_closed
-  before insert or update or delete on public.fields
-  for each row execute function mi_campana.reject_if_closed();
-create trigger fields_validar
-  before insert or update on public.fields
-  for each row execute function mi_campana.validar_lote();
-create trigger fields_hectares
-  after insert or update on public.fields
-  for each row execute function mi_campana.assert_hectare_fit_field();
 
-create trigger crops_touch
-  before update on public.crops
+create trigger campaign_farms_touch
+  before update on public.campaign_farms
   for each row execute function mi_campana.touch_updated_at();
+create trigger campaign_farms_closed
+  before insert or update or delete on public.campaign_farms
+  for each row execute function mi_campana.reject_if_closed();
+create trigger campaign_farms_surface
+  after update on public.campaign_farms
+  for each row execute function mi_campana.despues_de_uso_establecimiento();
+
+create trigger campaign_fields_touch
+  before update on public.campaign_fields
+  for each row execute function mi_campana.touch_updated_at();
+create trigger campaign_fields_closed
+  before insert or update or delete on public.campaign_fields
+  for each row execute function mi_campana.reject_if_closed();
+create trigger campaign_fields_validar
+  before insert or update on public.campaign_fields
+  for each row execute function mi_campana.validar_lote();
+create trigger campaign_fields_surface
+  after insert or update or delete on public.campaign_fields
+  for each row execute function mi_campana.despues_de_uso_lote();
 
 create trigger crop_plans_touch
   before update on public.crop_plans
@@ -1336,9 +1765,9 @@ create trigger crop_plans_touch
 create trigger crop_plans_closed
   before insert or update or delete on public.crop_plans
   for each row execute function mi_campana.reject_if_closed();
-create trigger crop_plans_hectares
-  after insert or update or delete on public.crop_plans
-  for each row execute function mi_campana.assert_hectare_fit_plan();
+create trigger crop_plans_validar
+  before insert or update on public.crop_plans
+  for each row execute function mi_campana.validar_plan();
 
 create trigger exchange_rates_closed
   before insert or update or delete on public.exchange_rates
@@ -1383,14 +1812,16 @@ create trigger scenarios_closed
   before insert or update or delete on public.scenarios
   for each row execute function mi_campana.reject_if_closed();
 
--- Cultivos iniciales. Ids fijos para que cualquier entorno tenga los mismos tres.
+create trigger confirmations_validar
+  before insert or update on public.closed_campaign_confirmations
+  for each row execute function mi_campana.validar_confirmacion();
+
 insert into public.crops (id, name, unit, active)
 values
   ('11111111-1111-4111-8111-111111111111', 'Soja', 'qq', true),
   ('22222222-2222-4222-8222-222222222222', 'Maíz', 'qq', true),
   ('33333333-3333-4333-8333-333333333333', 'Trigo', 'qq', true);
 
--- Preparación para la TAREA 004, sin políticas.
 do $preparar$
 begin
   if exists (select 1 from pg_roles where rolname = 'anon')
@@ -1398,18 +1829,23 @@ begin
     revoke all on table
       public.profiles,
       public.campaigns,
+      public.crops,
       public.farms,
       public.fields,
-      public.crops,
+      public.campaign_farms,
+      public.campaign_fields,
       public.crop_plans,
       public.costs,
       public.cost_allocations,
       public.exchange_rates,
-      public.scenarios
+      public.scenarios,
+      public.closed_campaign_confirmations
     from anon, authenticated;
   end if;
 end
 $preparar$;
 
-comment on function mi_campana.cambio_confirmado() is
-  'Verdadero solo si la transacción puso mi_campana.confirm_closed_campaign = on. Es la confirmación para tocar una campaña cerrada. No reemplaza a RLS.';
+comment on function mi_campana.exigir_confirmacion(uuid, public.closed_campaign_action, boolean) is
+  'Deja pasar el cambio solo si en esta transacción existe la confirmación del dueño para esa acción. El ajuste mi_campana.confirm_closed_campaign ya no se usa.';
+
+drop function mi_campana.cambio_confirmado();

@@ -2,12 +2,12 @@
 
 **Proyecto:** Resumen Agrario, repositorio `Diegof10/digest-diario`.
 **Fecha:** 16/12/2026.
-**Base:** `main` en `9def061` (merge del PR #10).
+**Base:** `main` en `9def061`.
 **Rama:** `feature/mi-campana-esquema`.
 
-Esta tarea deja el esquema PostgreSQL en migraciones versionadas. No crea el proyecto de Supabase, no ejecuta SQL en una base remota y no activa Row Level Security. Las páginas, los componentes, las APIs y los crons no cambian.
+Esta tarea deja el esquema PostgreSQL en una migración versionada. No crea el proyecto de Supabase, no ejecuta SQL en una base remota y no activa Row Level Security. Las páginas, los componentes, las APIs y los crons no cambian.
 
-Los márgenes no se guardan. Margen bruto y resultado operativo los va a calcular el motor económico con estos datos:
+Los márgenes no se guardan. El motor económico los va a calcular así:
 
 - Margen bruto = ingresos − costos directos.
 - Resultado operativo = ingresos − costos directos − alquiler − costos indirectos.
@@ -16,222 +16,200 @@ Los márgenes no se guardan. Margen bruto y resultado operativo los va a calcula
 
 | Archivo | Rol |
 |---|---|
-| `supabase/migrations/20261216201123_mi_campana_esquema_inicial.sql` | Esquema inicial. |
+| `supabase/migrations/20261216201123_mi_campana_esquema_inicial.sql` | Esquema inicial, ya con las decisiones del 16/12/2026. |
 | `supabase/tests/esquema_restricciones.sql` | Pruebas de las restricciones. No es una migración. |
 | `scripts/validar-esquema-mi-campana.sh` | Crea una base local, aplica la migración, corre las pruebas y borra la base. |
 
-El nombre del archivo sigue el formato `YYYYMMDDHHMMSS_descripcion.sql` de las migraciones de Supabase. En esta máquina no está la CLI `supabase`, así que el archivo se escribió a mano con esa convención. No hay `supabase/config.toml` ni proyecto remoto.
+La migración inicial nunca se aplicó en una base remota. Por eso las decisiones se escribieron en el mismo archivo, y no en una segunda migración que primero creara el modelo viejo y después lo deshiciera. El archivo sigue el formato `YYYYMMDDHHMMSS_descripcion.sql`. En esta máquina no está la CLI `supabase`.
 
 ## 2. Diagrama
 
 ```mermaid
 erDiagram
-  auth_users ||--|| profiles : "id"
+  profiles ||--o{ farms : "padrón"
+  profiles ||--o{ fields : "padrón"
+  profiles ||--o{ crops : "cultivo propio"
   profiles ||--o{ campaigns : "user_id"
-  campaigns ||--o{ farms : "campaign_id"
-  campaigns ||--o{ exchange_rates : "campaign_id"
-  farms ||--o{ fields : "farm_id + campaign_id"
-  crops ||--o{ fields : "rent_crop_id"
-  fields ||--o{ crop_plans : "field_id + campaign_id"
+  farms ||--o{ fields : "farm_id"
+  campaigns ||--o{ campaign_farms : "versión del año"
+  farms ||--o{ campaign_farms : "farm_id"
+  campaign_farms ||--o{ campaign_fields : "uso del lote"
+  fields ||--o{ campaign_fields : "field_id"
+  campaign_fields ||--o| crop_plans : "un cultivo"
   crops ||--o{ crop_plans : "crop_id"
-  crop_plans ||--o{ costs : "crop_plan_id"
-  crop_plans ||--o{ scenarios : "crop_plan_id + campaign_id"
   campaigns ||--o{ costs : "campaign_id"
-  costs ||--o{ cost_allocations : "cost_id + campaign_id"
-  exchange_rates ||--o{ costs : "exchange_rate_id"
+  crop_plans ||--o{ costs : "crop_plan_id"
+  costs ||--o{ cost_allocations : "porción"
+  campaigns ||--o{ exchange_rates : "campaign_id"
+  campaigns ||--o{ closed_campaign_confirmations : "auditoría"
 ```
 
-`cost_allocations` también puede apuntar a un plan, un lote o un establecimiento de la misma campaña. `auth.users` ya existe en Supabase. Esta migración no lo crea.
+`auth.users` ya existe en Supabase. `profiles.id` lo referencia. Esta migración no crea `auth.users`.
 
-## 3. Tablas
+## 3. Padrón y versión de cada campaña
 
-Los identificadores son `uuid`. En Supabase, `profiles.id` tiene que coincidir con `auth.users.id`. El resto usa `gen_random_uuid()` (UUID al azar, disponible desde PostgreSQL 13). No se agregó la extensión de UUIDv7.
+El padrón es del productor. No tiene `campaign_id`.
 
-Importes, rindes, hectáreas y tipos de cambio son `numeric`, no `float`. La base no redondea para mostrar.
-
-El borrado lógico es `deleted_at`. Está en campañas, establecimientos, lotes, planes, costos, asignaciones, tipos de cambio, escenarios y cultivos. El perfil no lo tiene: la cuenta la maneja Auth. Borrar un perfil que todavía tiene campañas está prohibido (`ON DELETE RESTRICT`).
-
-### profiles
-
-Datos del productor. `id` referencia `auth.users(id)`. `full_name` y `country` pueden quedar vacíos. `preferred_currency` es `ARS` o `USD`, por defecto `USD`.
-
-### campaigns
-
-`user_id`, `name`, `start_date`, `end_date`, `base_currency`, `status`, `created_at`, `updated_at`.
-
-Estados: `draft`, `active`, `closed`.
-
-`reference_fx_source` queda fijo en `BCRA A3500 · tipo de cambio de referencia`. Es la decisión de Diego del 16/12/2026 y el mismo texto que `FUENTE_A3500` en `src/lib/bcra.ts`. El número de cada fecha no vive en la campaña: vive en `exchange_rates`, para que un cambio de la serie no reescriba lo ya guardado.
-
-`user_id` es la raíz de propiedad. La TAREA 004 puede filtrar cada tabla privada por la campaña de ese usuario.
-
-### farms
-
-`campaign_id`, `name`, `location`, `created_at`, `updated_at`.
-
-`total_hectares` es la superficie total del establecimiento. El manual no la traía y la pantalla 3 del documento maestro sí. Si está vacía, no se usa como base para repartir costos. Si tiene valor, la suma de los lotes no puede superarla.
-
-### fields
-
-`farm_id`, `name`, `hectares`, `tenure_type` (`own` o `rented`), `rent_amount`, `rent_currency`, `rent_unit` (`per_ha`, `per_qq_ha`, `total`).
-
-`campaign_id` se guarda también en el lote. La clave foránea `(farm_id, campaign_id)` exige que ese par exista en el establecimiento. Un lote no puede quedar en otra campaña.
-
-Alquiler en qq/ha, además de lo que pedía el manual:
-
-| Campo | Qué guarda |
+| Tabla | Qué guarda |
 |---|---|
-| `rent_crop_id` | Grano de referencia. |
-| `rent_qq_per_ha` | Cantidad pactada, en qq/ha. |
+| `farms` | Establecimiento: `user_id`, nombre y ubicación. |
+| `fields` | Lote del establecimiento: `user_id` y nombre. |
+
+Cada campaña toma esos lotes y guarda su propia versión de lo que cambia por año:
+
+| Tabla | Qué guarda |
+|---|---|
+| `campaign_farms` | El establecimiento en esa campaña: nombre, ubicación y `total_hectares` de ese año. |
+| `campaign_fields` | El lote en esa campaña: nombre, `hectares`, tenencia (`own` o `rented`) y el contrato de alquiler. `field_id` apunta al lote del padrón. |
+
+Así se pueden comparar campañas distintas sobre los mismos lotes. Editar el padrón no reescribe una campaña ya armada: el nombre, la superficie, la tenencia y el alquiler de la campaña son columnas de `campaign_farms` y `campaign_fields`. Una campaña cerrada tampoco cambia, porque el disparador de campañas cerradas no está en el padrón.
+
+Las claves impiden usar el establecimiento o el lote de otro productor. Borrar de verdad un lote del padrón que ya fue usado por una campaña está prohibido. El borrado lógico del padrón no borra la copia de la campaña.
+
+`campaign_fields` guarda el contrato de alquiler:
+
+| Campo | Qué es |
+|---|---|
+| `rent_unit` | `per_ha`, `per_qq_ha` o `total`. |
+| `rent_amount` y `rent_currency` | Dinero, solo si la unidad es `per_ha` o `total`. |
+| `rent_crop_id` | Grano de referencia, si es en qq/ha. |
+| `rent_qq_per_ha` | Cantidad pactada. |
 | `rent_price_reference` | `quote_on_date`, `fixed_at_settlement` o `estimated`. |
-| `rent_price_date` | Fecha de la cotización, cuando la referencia es una fecha. |
-| `rent_price_currency` | Moneda del precio utilizado. |
-| `rent_price_used` | Precio que se usó. No lo calcula la base. |
-| `rent_price_source` | Nota de la fuente que cargó el usuario. |
+| `rent_price_date` | Fecha de la cotización, cuando corresponde. |
+| `rent_price_currency` y `rent_price_used` | Precio que se usó. La base no lo calcula. |
+| `rent_price_source` | Nota de la fuente cargada a mano. |
 
-En `per_qq_ha`, `rent_amount` queda vacío. No hay una columna generada que multiplique quintales por una cotización. Un campo `own` no puede tener ningún dato de alquiler.
+Un lote `own` no puede tener datos de alquiler. En qq/ha, `rent_amount` queda vacío: no hay conversión automática. En borrador el contrato puede estar incompleto. Al activar o cerrar la campaña, el lote alquilado tiene que tener la unidad y, si es en quintales, grano, cantidad y referencia.
 
-En una campaña `draft` el contrato puede estar incompleto. Al pasar a `active` o `closed`, un lote alquilado tiene que tener la unidad y, si es en quintales, grano, cantidad y referencia. La cotización de una fecha y el precio estimado exigen precio y moneda. El valor fijado en la liquidación puede seguir sin precio hasta que exista.
+## 4. Resto de las tablas
+
+### profiles y campaigns
+
+`profiles.id` es `auth.users.id`. `preferred_currency` y `campaigns.base_currency` solo aceptan `ARS` o `USD`.
+
+Estados de la campaña: `draft`, `active`, `closed`.
+
+`reference_fx_source` queda fijo en `BCRA A3500 · tipo de cambio de referencia`. El número de cada fecha está en `exchange_rates` (`rate` = pesos por un dólar) y esa fila no se edita.
 
 ### crops
 
-Catálogo compartido, sin `user_id`. Unidad `qq` (el rinde del motor está en quintales por hectárea). Semilla:
+El catálogo compartido tiene `user_id` vacío: Soja, Maíz y Trigo, con ids fijos y unidad `qq`.
 
-| Id | Nombre |
-|---|---|
-| `11111111-1111-4111-8111-111111111111` | Soja |
-| `22222222-2222-4222-8222-222222222222` | Maíz |
-| `33333333-3333-4333-8333-333333333333` | Trigo |
+Un cultivo propio tiene `user_id`. No se repite el nombre dentro del mismo productor, ni se puede llamar igual que soja, maíz o trigo. Otro productor no puede usarlo en un plan. La TAREA 004 va a filtrar las filas con `user_id` para que no se vean entre productores. Las filas compartidas quedan legibles para todos.
 
 ### crop_plans
 
-Asignación de un cultivo a un lote en una campaña. La clave `(field_id, campaign_id)` apunta al lote de esa misma campaña.
+Un lote de una campaña admite como máximo un plan no eliminado. El índice único es `crop_plans_un_cultivo_por_lote`. Si hacen falta dos cultivos, se crea otro lote. La superficie del cultivo es `campaign_fields.hectares`. El borrador puede omitir rinde y precio. `ready` los exige, junto con la moneda y la superficie del lote.
 
-`status`: `draft` o `ready`. El borrador puede omitir hectáreas, rinde y precio. `ready` exige los tres y la moneda del precio. Eso cubre el pedido de guardar información incompleta, que el manual no tenía en esta tabla.
+### costs y cost_allocations
 
-Las hectáreas de los planes no eliminados no pueden sumar más que la superficie del lote. Dos cultivos pueden compartir el lote si esa suma entra. El disparador bloquea el lote con `FOR UPDATE` para que dos cargas simultáneas no se pisen.
+El costo original guarda importe, moneda, unidad (`per_ha` o `total`), `budgeted` o `actual`, y la clase `direct`, `rent` o `indirect`. La categoría `alquiler` solo puede ser `rent`.
 
-### costs
+Si el indirecto no trae método, queda `per_hectare`. Los otros métodos son `direct`, `per_production` y `manual_percent`. Sin `hectares_imputed`, un costo que no es de asignación directa no se reparte. No se usa la superficie de toda la campaña.
 
-El costo original. `amount` y `currency` no se reescriben al repartir.
+`cost_allocations` guarda cuánto se asignó a cada destino. La suma no puede superar el costo original. No hace falta que llegue al 100 %.
 
-| Campo del manual | En esta tabla |
-|---|---|
-| `crop_plan_id` | Opcional. Sigue existiendo. |
-| `category` | Enum: semillas, fertilizantes, agroquímicos, labores, siembra, pulverización, cosecha, flete, comercialización, alquiler, seguros, administración, otros. Sin acentos, porque es un identificador. |
-| `description`, `amount`, `currency` | Igual. Moneda `ARS` o `USD`. |
-| `unit_type` | `per_ha` o `total`. |
-| `cost_type` | `budgeted` o `actual`. Son filas distintas, no dos columnas de la misma fila. |
-| `exchange_rate`, `converted_amount`, `cost_date`, `notes` | Igual, más la fecha y la fuente del tipo de cambio. |
+Lo que no se asignó es **otros**. No se inserta una fila. Se calcula con `mi_campana.costo_otros(cost_id)`:
 
-Columnas que el manual no traía y esta tarea agrega:
+- Costo `total`: otros = `amount` − suma de `allocated_amount`.
+- Costo `per_ha` con superficie imputada: otros = `amount` × `hectares_imputed` − suma de `allocated_amount`.
+- Si el método es porcentaje manual, también hay un resto de porcentaje: 100 − suma de `allocation_percent`.
 
-- `campaign_id`, `farm_id` y `field_id`, para imputar a una campaña, un establecimiento o un lote, no solo a un plan.
-- `cost_class`: `direct`, `rent` o `indirect`. La categoría `alquiler` solo puede ser `rent`, y al revés.
-- `allocation_method`: `direct`, `per_hectare`, `per_production` o `manual_percent`. Si el costo es indirecto y el método viene vacío, queda `per_hectare`. Directos y alquiler quedan en `direct`.
-- `hectares_imputed`: superficie que el usuario definió como base. Nadie la completa con el total de la campaña.
-- `exchange_rate_id`, `rate_effective_date`, `rate_source`, `converted_currency`.
+La pantalla, cuando exista, muestra esa cifra como «Otros». La base no la reparte sola.
 
-Si hay importe convertido, también tienen que estar el tipo de cambio, la fecha, la fuente A3500 y una moneda distinta de la original. Si no hay tipo de cambio, el importe convertido queda vacío. La base no busca una cotización ni convierte sola.
-
-Un costo de clase `rent` no puede apuntar a un lote propio.
-
-### cost_allocations
-
-No está en el manual. Hace falta para guardar el costo original y, aparte, cuánto se asignó a cada destino.
-
-Cada fila tiene `allocated_amount` (porción, en la moneda original), `allocated_hectares` y, según el método, `allocation_percent` o `basis_production_qq`. Esos quintales son los que se usaron en el reparto. No se recalculan si después cambia el rinde del plan.
-
-Reglas:
-
-- Toda asignación guarda las hectáreas de su destino.
-- Una asignación directa tiene un solo destino, y ese destino ya tiene superficie.
-- Cualquier otro método exige `hectares_imputed` en el costo. Sin esa base, el reparto se rechaza. No se usa la superficie de toda la campaña.
-- En un costo `total`, la suma asignada no puede pasar `amount`.
-- En un costo `per_ha`, la suma no puede pasar la tarifa por la superficie explícita.
-- En porcentaje manual, la suma de porcentajes no puede pasar 100.
-- Las hectáreas asignadas no pueden pasar la superficie del plan, del lote o, si el establecimiento la tiene, la de ese establecimiento.
-
-Un costo puede existir sin asignaciones. Todavía no está imputado. No se reparte solo.
-
-### exchange_rates
-
-`campaign_id`, `rate`, `effective_date`, `source`, `created_at`.
-
-`rate` es pesos por un dólar (ARS por 1 USD), la misma relación que la curva. `currency` queda en `USD` y `quote_currency` en `ARS`. `source` solo admite el texto de A3500.
-
-La fila no se edita. Otra fecha es otra fila. Así un costo que la referencia no cambia de número. Se puede marcar `deleted_at`; no se puede cambiar `rate`.
+La conversión a la otra moneda solo se guarda si también están el tipo de cambio, la fecha y la fuente A3500. Nada la completa solo.
 
 ### scenarios
 
-`crop_plan_id`, `name`, `expected_yield`, `expected_price`, `price_currency`, más `campaign_id` para filtrar después por dueño. Rinde y precio pueden quedar vacíos. No toca el plan ni los costos. `scenario_costs` no se crea: el documento maestro lo deja para después.
+Simulación de rinde y precio sobre un plan. No toca el plan ni los costos. `scenario_costs` no existe todavía.
 
-## 4. Campañas cerradas y borrado lógico
+## 5. Campañas cerradas
 
-Una campaña `closed` no acepta cambios ni borrados en ella ni en sus hijos, salvo que la misma transacción haga:
+Modificar o borrar una campaña cerrada, o sus datos, exige una fila en `closed_campaign_confirmations`:
 
-```sql
-select set_config('mi_campana.confirm_closed_campaign', 'on', true);
-```
+| Campo | Qué es |
+|---|---|
+| `campaign_id` | Qué campaña. |
+| `user_id` | Quién confirma. Tiene que ser el dueño. |
+| `action` | `modify`, `soft_delete` o `hard_delete`. |
+| `created_at` | Cuándo. |
+| `created_xid` | La transacción que la creó. |
+| `consumed_at` | Cuándo se usó por primera vez. |
+| `note` | Texto opcional. |
 
-Cerrar una campaña (`active` → `closed`) no pide esa confirmación. Reabrirla o borrarla, sí.
+El cambio solo pasa si esa fila existe en la misma transacción y la acción coincide. Una confirmación ya commiteada no autoriza un pedido posterior. El ajuste `mi_campana.confirm_closed_campaign` se eliminó.
 
-Poner `deleted_at` en la campaña marca también establecimientos, lotes, planes, costos, asignaciones, tipos de cambio y escenarios. Las filas siguen en la base.
+Si la sesión trae `request.jwt.claim.sub`, tiene que ser el mismo `user_id`. Sin JWT, la fila igual tiene que nombrar al dueño. La TAREA 004 tiene que impedir que otro usuario inserte esa fila: hoy no hay RLS ni pantalla. La aplicación futura tiene que grabar la confirmación y el cambio en un solo pedido.
 
-Esa confirmación no reemplaza a RLS. Un superusuario puede saltearla. La TAREA 004 tiene que limitar quién escribe.
+Cerrar la campaña no pide confirmación. Reabrirla, editarla o borrarla, sí. El borrado lógico marca también los usos, planes, costos, asignaciones, tipos de cambio y escenarios. Las filas siguen en la base. El padrón no se borra con la campaña.
 
-## 5. Preparación para RLS, sin activarla
+## 6. Preparación para RLS, sin activarla
 
-RLS queda apagado en las diez tablas. No hay políticas.
+RLS queda apagado. No hay políticas.
 
-Cada tabla privada tiene `campaign_id` o, en el caso de la campaña, `user_id`. Las claves compuestas impiden mezclar un lote, un plan o un costo con la campaña de otro. `crops` es catálogo común.
+Camino de cada tabla para la TAREA 004:
 
-Si al aplicar la migración ya existen los roles `anon` y `authenticated`, se les revoca el acceso a estas tablas. `service_role` no se toca. No se hace `GRANT` nuevo. Hasta la TAREA 004 no conviene exponer estas tablas por la Data API.
+| Tabla | Cómo saber el dueño |
+|---|---|
+| `profiles` | `id = auth.uid()` |
+| `farms`, `fields` | `user_id` |
+| `crops` | `user_id` nulo, o igual a `auth.uid()` |
+| `campaigns` | `user_id` |
+| `campaign_farms`, `campaign_fields` | `user_id` |
+| `crop_plans`, `costs`, `cost_allocations`, `exchange_rates`, `scenarios` | `campaign_id` de una campaña del usuario |
+| `closed_campaign_confirmations` | `user_id` |
 
-Las funciones están en el esquema `mi_campana`, fuera de `public`, para que PostgREST no las publique con la configuración habitual.
+Si al aplicar la migración ya existen `anon` y `authenticated`, se les revoca el acceso a estas tablas. `service_role` no se toca.
 
-## 6. Dónde el esquema se aparta del manual
+## 7. Dónde el esquema se aparta del manual
 
-1. **`costs.crop_plan_id` puede ser nulo.** El manual lo ponía siempre. Un costo de establecimiento, o uno que se reparte entre varios destinos, no nace pegado a un solo plan. El plan sigue siendo un destino válido.
-2. **Tabla `cost_allocations`.** El manual no la nombra. Sin ella no se puede conservar el costo original y lo asignado a cada destino.
-3. **`cost_class` y `allocation_method`.** El manual separa presupuestado y real, no directos, alquiler e indirectos. Esa separación sale de la decisión de Diego y de las fórmulas del documento maestro.
-4. **Contrato de alquiler en el lote.** El manual tenía importe, moneda y unidad. Los quintales, el grano, la referencia, la fecha y el precio utilizado salen de la decisión del 16/12/2026.
-5. **`farms.total_hectares` y `crop_plans.status`.** Estaban en la auditoría como diferencias con las pantallas. El estado `draft` de la campaña ya estaba en el manual.
-6. **`campaigns.reference_fx_source`.** El manual no fijaba la serie. Diego eligió A3500. El número queda en `exchange_rates`, no en un campo que se pise.
-7. **`quote_currency` en `exchange_rates`.** El manual tenía un solo campo `currency`. Se explicitó el par USD/ARS para que `rate` signifique pesos por dólar.
-8. **RLS apagado.** El manual de la TAREA 004 lo pide. Esta tarea solo deja el camino de propiedad.
-9. **Borrar un perfil con campañas está bloqueado.** Así no se pierde la historia si se borra el usuario de Auth. Es más estricto que un `ON DELETE CASCADE`.
-10. **Monedas `ARS` y `USD`.** El documento maestro trabaja con esas dos. Otra moneda necesita otra migración.
-11. **Los márgenes no son columnas.** Evita guardar un resultado que después no coincida con las fórmulas.
+1. El manual colgaba establecimientos y lotes de la campaña. Diego pidió un padrón con `user_id` y la versión anual en la campaña.
+2. `costs.crop_plan_id` puede ser nulo. El reparto vive en `cost_allocations`.
+3. `cost_class` separa directos, alquiler e indirectos.
+4. El contrato en qq/ha no calcula un importe.
+5. `reference_fx_source` fija A3500. `exchange_rates.rate` es pesos por dólar.
+6. Un lote de una campaña tiene un solo cultivo activo.
+7. Hay cultivos propios, además del catálogo compartido.
+8. Las monedas quedan limitadas a ARS y USD.
+9. El resto sin asignar se calcula como otros y no se inserta.
+10. La campaña cerrada se toca solo con una confirmación explícita.
+11. RLS sigue apagado. Los márgenes no son columnas.
 
-## 7. Validación
+## 8. Decisiones de Diego (16/12/2026)
+
+Estas eran las preguntas abiertas. Quedaron decididas el 16/12/2026.
+
+1. **Padrón independiente.** Aprobado. `farms` y `fields` son del productor. Cada campaña guarda superficie, tenencia y contrato en `campaign_farms` y `campaign_fields`, referenciando el lote del padrón. Una campaña cerrada no cambia si después se edita el padrón.
+2. **Un cultivo por lote.** Un lote de una campaña admite un solo plan no eliminado. Para otro cultivo se crea otro lote.
+3. **Cultivos propios.** El productor puede cargar los suyos, por ejemplo sorgo. Soja, maíz y trigo siguen compartidos. El propio tiene `user_id` y no se repite el nombre para ese dueño.
+4. **Monedas.** Alcanza con ARS y USD. Los `check` de perfiles, campañas, planes, costos, alquileres y escenarios ya lo imponen.
+5. **Reparto.** La suma asignada no tiene que llegar al 100 %. Lo que falta es otros, calculado con `mi_campana.costo_otros`, sin repartirlo automáticamente. La suma no puede superar el original.
+6. **Campaña cerrada.** Hace falta una confirmación explícita: quién, cuándo, qué campaña y qué acción. Vive en `closed_campaign_confirmations` y solo vale en la transacción que la crea. No hay interfaz. La TAREA 004 tiene que proteger quién puede insertarla.
+
+## 9. Validación
 
 No se creó un proyecto de Supabase y no se ejecutó SQL contra una base remota.
 
-Base local descartable, PostgreSQL 16.16 (Ubuntu), el 16/12/2026. El SQL no usa sintaxis exclusiva de la versión 16: `gen_random_uuid()` está desde la 13 y `EXECUTE FUNCTION` desde la 14. Antes de la migración, el script crea un `auth.users` mínimo. Ese sustituto no forma parte de la migración, porque en Supabase `auth.users` ya existe.
+PostgreSQL 16.16 local, base descartable, el 16/12/2026:
 
 ```bash
 ./scripts/validar-esquema-mi-campana.sh
 ```
 
-Terminó con código 0. La última fila de las pruebas fue `esquema_ok` y el script imprimió `validacion_ok`. La base de prueba se borró al final.
+Terminó con código 0. La prueba imprimió `esquema_ok` y el script `validacion_ok`. La base se borró al final.
 
-Las pruebas cubren, entre otras cosas: lote de otra campaña, campo propio con alquiler, qq/ha sin conversión automática, superficie del establecimiento, planes que superan el lote, borrador sin precio, plan listo sin precio, costo indirecto por hectáreas por defecto, reparto sin superficie imputada, suma que supera el original, presupuestado y real, conversión sin tipo de cambio, tipo de cambio inmutable, porcentaje mayor que 100, campaña que no se activa con un alquiler incompleto, campaña cerrada sin confirmación, borrado lógico que no destruye filas, los tres cultivos, índices de las claves foráneas y RLS apagado.
+Cubrió, entre otras cosas: padrón de otro productor, copia que no sigue un renombre del padrón, un segundo cultivo en el mismo lote, cultivo propio duplicado y de otro productor, qq/ha sin conversión, superficie del establecimiento, otros de 5.000 sobre 15.000, campaña cerrada sin confirmación, confirmación de otro usuario, confirmación que no se reutiliza después, borrado lógico y RLS apagado.
 
-Sobre el código de la aplicación, después de estos archivos, con Node.js 22.24.0:
+Sobre la aplicación, con Node.js 22.24.0:
 
 | Comando | Código | Resultado |
 |---|---|---|
-| `npm run build` | 0 | Next.js 16.3.4. Las rutas siguen siendo `/`, `/curva` y las APIs actuales. No aparece `/mi-campana`. |
+| `npm run build` | 0 | Next.js 16.3.4. Sin ruta `/mi-campana`. |
 | `npm run lint` | 0 | 0 errores y 2 advertencias que ya estaban: `_score` en `scripts/fetch-noticias-x.mjs` y `MESES` en `src/lib/matba.ts`. |
 | `npm test` | 0 | 17 suites, 44 pruebas, 44 pasaron, 0 fallaron. |
 
-Esas advertencias no se corrigieron. No son de esta tarea.
+Esas advertencias no se corrigieron.
 
-## 8. Preguntas abiertas
+## 10. Qué queda para la aplicación
 
-1. ¿Dos cultivos pueden compartir un lote si la suma de hectáreas entra, o un lote admite una sola asignación? El esquema permite la suma. El documento maestro prohíbe superponer y, a la vez, pide no pasar la superficie disponible.
-2. ¿El productor va a cargar cultivos propios, además de soja, maíz y trigo? Hoy el catálogo es común y no tiene dueño.
-3. ¿Alcanza con `ARS` y `USD`?
-4. ¿El resto sin asignar de un costo total puede quedar sin destino, o la suma tiene que cerrar en el 100 % antes de dar el plan por listo? Hoy la suma no puede pasar el original y sí puede quedar por debajo.
-5. ¿Conviene, en la TAREA 004, reemplazar `mi_campana.confirm_closed_campaign` por una acción explícita de la aplicación con otro registro? Hoy la confirmación es un ajuste de la transacción.
+No hay pantalla de confirmación. El pedido que modifique una campaña cerrada tiene que insertar `closed_campaign_confirmations` y hacer el cambio en la misma transacción. La TAREA 004 tiene que limitar esa inserción al dueño. Hasta entonces el esquema rechaza el cambio si la fila no existe, pero no impide que un rol con acceso directo a la base la cree.
