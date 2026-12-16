@@ -44,7 +44,8 @@ grant execute on function auth.uid() to anon, authenticated;
 grant anon, authenticated to postgres;
 SQL
 
-"${psql[@]}" -d "${base}" -f "${raiz}/supabase/migrations/20261216201123_mi_campana_esquema_inicial.sql"
-"${psql[@]}" -d "${base}" -f "${raiz}/supabase/migrations/20261216214303_mi_campana_rls.sql"
+for migracion in "${raiz}"/supabase/migrations/*.sql; do
+  "${psql[@]}" -d "${base}" -f "${migracion}"
+done
 "${psql[@]}" -d "${base}" -f "${raiz}/supabase/tests/rls_dos_usuarios.sql"
 echo "validacion_rls_ok"

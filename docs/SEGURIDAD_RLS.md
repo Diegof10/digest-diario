@@ -36,7 +36,7 @@ Cuando una fila apunta a una campaña, un establecimiento o un lote, la polític
 | `costs` | campaña suya; si hay plan, establecimiento o lote, son de esa campaña y suyos | igual | igual | campaña suya |
 | `cost_allocations` | el costo y la campaña son suyos | igual, y el destino también | igual | campaña suya |
 | `scenarios` | campaña y plan suyos | igual | igual | campaña suya |
-| `closed_campaign_confirmations` | suyas y de su campaña | solo el dueño, sobre su campaña | solo las suyas | solo las suyas |
+| `closed_campaign_confirmations` | suyas y de su campaña | solo el dueño, sobre su campaña | no | no |
 
 Soja, maíz y trigo se leen. No se pueden crear, renombrar ni borrar como si fueran propios. Un cultivo con `user_id` de otro productor no se ve.
 
@@ -48,7 +48,7 @@ Hoy no hay ruta de Mi Campaña. Cuando se agregue:
 2. Las consultas van con el rol `authenticated` y el JWT de esa sesión.
 3. La service role no se usa para leer ni escribir datos de un productor.
 4. Si PostgreSQL rechaza la fila, la API muestra un error y no completa datos a mano.
-5. Para tocar una campaña cerrada, el mismo pedido inserta `closed_campaign_confirmations` y hace el cambio. RLS solo deja insertar esa confirmación al dueño. La regla de la transacción sigue siendo la de la TAREA 003.
+5. Para tocar una campaña cerrada, el mismo pedido inserta `closed_campaign_confirmations` y hace el cambio. El dueño no puede modificar ni borrar esa fila. `consumed_at` lo escribe la base.
 
 No hace falta un módulo nuevo en `src/` hasta instalar el cliente. Un helper vacío parecería una verificación y no lo sería.
 
@@ -95,7 +95,21 @@ Sobre la aplicación, Node.js 22.24.0:
 | `npm run lint` | 0 | 0 errores y 2 advertencias que ya estaban: `_score` y `MESES`. |
 | `npm test` | 0 | 44 pruebas, 0 fallas. |
 
-## 5. Propuestas que no apliqué
+## 5. Confirmaciones: historial (16/12/2026)
+
+Diego decidió que `closed_campaign_confirmations` es auditoría. El dueño la lee y la inserta. No la modifica ni la borra.
+
+La migración `20261216215000_mi_campana_confirmaciones_auditoria.sql` está encima de la de RLS, que ya estaba publicada en el pull request y no se reescribió. No se aplicó en una base remota.
+
+- Se quitaron las políticas `confirmations_update` y `confirmations_delete`.
+- A `authenticated` se le revocaron `update` y `delete` sobre esa tabla. En la prueba, el dueño recibe `42501`.
+- `consumed_at` lo escribe `mi_campana.marcar_confirmacion_usada`. Es `SECURITY DEFINER`, con `search_path` fijo en `pg_catalog, public`. Solo corre si la fila es de la transacción actual y `auth.uid()` es el dueño. `EXECUTE` está revocado a `PUBLIC` y concedido a `authenticated`, porque el disparador de la campaña la llama con la sesión del productor. Esa función no le da al rol permiso de `update` sobre la tabla: escribe como dueña de la función y solo esa columna, y solo si todavía está vacía.
+- Un disparador `BEFORE UPDATE` ya rechazaba cualquier cambio que no fuera pasar `consumed_at` de vacío a lleno (`MC_INMUTABLE`). Un `BEFORE DELETE` nuevo rechaza siempre el borrado, también para el dueño de la tabla. En la prueba eso es `23514`.
+- No hay clave foránea de las confirmaciones hacia `campaigns`. Borrar una campaña no las arrastra. Las filas quedan, con el `campaign_id` que tenían. Borrar el perfil tampoco las borra: `user_id` es `ON DELETE RESTRICT`.
+
+La prueba nueva cierra la campaña de A, inserta la confirmación, baja la superficie a 99 ha en la misma transacción y comprueba que `consumed_at` quedó lleno. Después A no puede cambiar la nota ni borrar la fila, y el dueño de la tabla tampoco.
+
+## 6. Propuestas que no apliqué
 
 1. **Forzar RLS al dueño de la tabla.** `FORCE ROW LEVEL SECURITY` no cambia el comportamiento de un superusuario ni de la service role, que en Supabase saltean RLS igual. No lo activé.
 2. **Crear el perfil con un disparador al registrarse.** Un trigger `SECURITY DEFINER` sobre `auth.users` evitaría que el cliente inserte `profiles`. Es alta de Auth, no esta tarea. Hoy el dueño puede insertar su propio perfil y nadie puede insertar el de otro.

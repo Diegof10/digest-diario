@@ -266,4 +266,85 @@ begin
 end $$;
 commit;
 
+-- La confirmación es historial. El dueño la usa y no puede editarla ni borrarla.
+update public.campaigns
+   set status = 'closed'
+ where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', true);
+insert into public.closed_campaign_confirmations (campaign_id, user_id, action, note)
+values (
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+  'modify',
+  'Ajuste de superficie'
+);
+update public.campaign_fields
+   set hectares = 99
+ where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6';
+do $$
+begin
+  if (
+    select consumed_at is not null
+    from public.closed_campaign_confirmations
+    where campaign_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
+  ) is not true then
+    raise exception 'La confirmación no quedó marcada como usada';
+  end if;
+  if (select hectares from public.campaign_fields where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6') <> 99 then
+    raise exception 'La campaña cerrada no aceptó el cambio confirmado';
+  end if;
+end $$;
+select pg_temp.rechaza(
+  $sql$
+    update public.closed_campaign_confirmations
+       set note = 'cambio del dueño'
+     where campaign_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
+  $sql$,
+  'A modifica su confirmación'
+);
+select pg_temp.rechaza(
+  $sql$
+    delete from public.closed_campaign_confirmations
+     where campaign_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
+  $sql$,
+  'A borra su confirmación'
+);
+commit;
+
+-- Aunque el rol tenga privilegio de dueño de la tabla, la fila no se edita ni se borra.
+select pg_temp.rechaza(
+  $sql$
+    update public.closed_campaign_confirmations
+       set note = 'cambio interno'
+     where campaign_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
+  $sql$,
+  'dueño de la tabla modifica la confirmación'
+);
+select pg_temp.rechaza(
+  $sql$
+    delete from public.closed_campaign_confirmations
+     where campaign_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'
+  $sql$,
+  'dueño de la tabla borra la confirmación'
+);
+
+do $$
+begin
+  if exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.closed_campaign_confirmations'::regclass
+      and contype = 'f'
+      and confrelid = 'public.campaigns'::regclass
+  ) then
+    raise exception 'La confirmación no debería borrarse en cascada con la campaña';
+  end if;
+  if (select count(*) from public.closed_campaign_confirmations) <> 1 then
+    raise exception 'Se perdió la confirmación de auditoría';
+  end if;
+end $$;
+
 select 'rls_ok' as resultado;
