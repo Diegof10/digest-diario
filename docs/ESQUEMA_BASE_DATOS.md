@@ -143,11 +143,11 @@ Si la sesión trae `request.jwt.claim.sub`, tiene que ser el mismo `user_id`. Si
 
 Cerrar la campaña no pide confirmación. Reabrirla, editarla o borrarla, sí. El borrado lógico marca también los usos, planes, costos, asignaciones, tipos de cambio y escenarios. Las filas siguen en la base. El padrón no se borra con la campaña.
 
-## 6. Preparación para RLS, sin activarla
+## 6. Camino de dueño para RLS
 
-RLS queda apagado. No hay políticas.
+La TAREA 004 activa las políticas en `supabase/migrations/20261216214303_mi_campana_rls.sql`. El detalle está en `docs/SEGURIDAD_RLS.md`.
 
-Camino de cada tabla para la TAREA 004:
+Camino de cada tabla:
 
 | Tabla | Cómo saber el dueño |
 |---|---|
@@ -159,7 +159,7 @@ Camino de cada tabla para la TAREA 004:
 | `crop_plans`, `costs`, `cost_allocations`, `exchange_rates`, `scenarios` | `campaign_id` de una campaña del usuario |
 | `closed_campaign_confirmations` | `user_id` |
 
-Si al aplicar la migración ya existen `anon` y `authenticated`, se les revoca el acceso a estas tablas. `service_role` no se toca.
+Si al aplicar la migración inicial ya existen `anon` y `authenticated`, se les revoca el acceso. La TAREA 004 se lo devuelve solo a `authenticated`, con RLS. `service_role` no se toca.
 
 ## 7. Dónde el esquema se aparta del manual
 
@@ -173,7 +173,7 @@ Si al aplicar la migración ya existen `anon` y `authenticated`, se les revoca e
 8. Las monedas quedan limitadas a ARS y USD.
 9. El resto sin asignar se calcula como otros y no se inserta.
 10. La campaña cerrada se toca solo con una confirmación explícita.
-11. RLS sigue apagado. Los márgenes no son columnas.
+11. Los márgenes no son columnas. RLS está en la migración de la TAREA 004.
 
 ## 8. Decisiones de Diego (16/12/2026)
 
