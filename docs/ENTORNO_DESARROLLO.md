@@ -155,4 +155,12 @@ Con este archivo ya guardado se volvió a ejecutar `npm run build`, `npm run lin
 
 Esa corrida es la de cierre de la TAREA 002. No cambió código de la aplicación entre la sección 3 y esta.
 
-El Preview de `feature/mi-campana` no existe mientras la rama no esté en GitHub. Producción sigue en el deployment de `main` de la sección 5. Esta tarea no despliega a producción. Si al abrir el pull request Vercel crea un Preview, el estado se agrega acá en un commit posterior de la misma rama.
+El Preview apareció al publicar la rama. Es un deployment de **Preview**, no de producción, del commit `0fbe89be37af5fd879bd5aca33fda8a041de7c6d`.
+
+| Dato | Valor |
+|---|---|
+| Estado en GitHub | `success`. Contexto `Vercel`. Descripción: «Deployment has completed». 16/12/2026, 16:45 (Córdoba). |
+| Proyecto | `resumen-agrario`, equipo `ferraridhf-2693`. |
+| URL | https://resumen-agrario-git-feature-mi-campana-ferraridhf-2693.vercel.app |
+| Lectura desde esta máquina | `/`, `/curva` y `/mi-campana` respondieron HTTP 302 hacia el inicio de sesión de Vercel. El deployment está protegido. No se desactivó esa protección. |
+| Producción | Sigue el deployment de `7314ebd` de la sección 5. Esta tarea no lo reemplazó. |
