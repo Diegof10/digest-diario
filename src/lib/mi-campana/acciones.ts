@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { mensajeDeIngreso, validarIngreso, validarSolicitud } from "./acceso";
 import { asegurarPerfil } from "./perfil";
 import { validarCampana, validarEstablecimiento, validarLote } from "./validar";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -14,17 +15,41 @@ async function sesion() {
   return { supabase, userId: user.id };
 }
 
-export async function enviarEnlace(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
-  const email = String(form.get("email") ?? "").trim();
-  if (!email.includes("@")) return { mensaje: "Ingresá un correo válido." };
-  const supabase = await crearClienteServidor();
-  const origen = String(form.get("origen") ?? "");
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${origen}/auth/callback` },
+export async function ingresar(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const validado = validarIngreso({
+    email: String(form.get("email") ?? ""),
+    clave: String(form.get("clave") ?? ""),
   });
-  if (error) return { mensaje: "No pudimos enviar el enlace. Revisá el correo o la configuración de Auth." };
-  return { mensaje: "Te enviamos un enlace. Abrilo en este navegador para entrar." };
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: validado.valor.email,
+    password: validado.valor.clave,
+  });
+  if (error) return { mensaje: mensajeDeIngreso(error) };
+  await asegurarPerfil(supabase);
+  redirect("/mi-campana");
+}
+
+export async function solicitarAcceso(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const validado = validarSolicitud({
+    email: String(form.get("email") ?? ""),
+    nombre: String(form.get("nombre") ?? ""),
+    telefono: String(form.get("telefono") ?? ""),
+    mensaje: String(form.get("mensaje") ?? ""),
+    sitio: String(form.get("sitio") ?? ""),
+  });
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  if (validado.ignorar) return { mensaje: "Recibimos tu pedido, te vamos a contactar" };
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.from("solicitudes_acceso").insert({
+    email: validado.valor.email,
+    nombre: validado.valor.nombre,
+    telefono: validado.valor.telefono,
+    mensaje: validado.valor.mensaje,
+  });
+  if (error) return { mensaje: "No pudimos guardar el pedido. Probá de nuevo." };
+  return { mensaje: "Recibimos tu pedido, te vamos a contactar" };
 }
 
 export async function cerrarSesion() {
