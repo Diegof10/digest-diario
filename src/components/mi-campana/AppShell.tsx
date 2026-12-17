@@ -50,7 +50,8 @@ export default function AppShell({
             onChange={(evento) => {
               const id = evento.target.value;
               if (!id) return;
-              const destino = pathname.includes("/establecimientos") ? `/mi-campana/${id}/establecimientos` : `/mi-campana/${id}`;
+              const seccion = pathname.match(/\/(establecimientos|cultivos|costos|resultados)\/?$/)?.[1];
+              const destino = seccion ? `/mi-campana/${id}/${seccion}` : `/mi-campana/${id}`;
               router.push(destino);
               cerrarMenu();
             }}
@@ -86,9 +87,27 @@ export default function AppShell({
               Campos y lotes
             </span>
           )}
-          <span className="mc-soon">Cultivos</span>
-          <span className="mc-soon">Costos</span>
-          <span className="mc-soon">Resultados</span>
+          {activa ? (
+            <Link href={`/mi-campana/${activa}/cultivos`} aria-current={pathname.endsWith("/cultivos") ? "page" : undefined}>
+              Cultivos
+            </Link>
+          ) : (
+            <span className="mc-soon">Cultivos</span>
+          )}
+          {activa ? (
+            <Link href={`/mi-campana/${activa}/costos`} aria-current={pathname.endsWith("/costos") ? "page" : undefined}>
+              Costos
+            </Link>
+          ) : (
+            <span className="mc-soon">Costos</span>
+          )}
+          {activa ? (
+            <Link href={`/mi-campana/${activa}/resultados`} aria-current={pathname.endsWith("/resultados") ? "page" : undefined}>
+              Resultados
+            </Link>
+          ) : (
+            <span className="mc-soon">Resultados</span>
+          )}
           <span className="mc-soon">Simulador</span>
         </nav>
         <div className="mc-user">

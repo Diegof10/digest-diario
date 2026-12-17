@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/auditoria.test.ts src/lib/clima-vivo.test.ts src/lib/curva.test.ts src/lib/digest.test.ts src/lib/economics/economics.test.ts src/lib/mi-campana/validar.test.ts src/lib/mi-campana/acceso.test.ts src/lib/mi-campana/presentacion.test.ts",
+    "test": "tsx --test src/lib/auditoria.test.ts src/lib/clima-vivo.test.ts src/lib/curva.test.ts src/lib/digest.test.ts src/lib/economics/economics.test.ts src/lib/mi-campana/validar.test.ts src/lib/mi-campana/acceso.test.ts src/lib/mi-campana/presentacion.test.ts src/lib/mi-campana/operacion.test.ts",
     "noticias:status": "node scripts/refresh-noticias.mjs",
     "noticias:empty": "node scripts/refresh-noticias.mjs --empty",
     "noticias:refresh": "node scripts/refresh-noticias.mjs --from",

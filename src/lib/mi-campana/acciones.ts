@@ -2,8 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { mensajeDeIngreso, validarIngreso, validarSolicitud } from "./acceso";
+import { validarCosto, validarCultivo, type DestinoCosto } from "./operacion";
 import { asegurarPerfil } from "./perfil";
-import { validarCampana, validarEstablecimiento, validarLote } from "./validar";
+import { alquilerVacio, validarCampana, validarEstablecimiento, validarLote } from "./validar";
+import { FUENTE_A3500 } from "@/lib/economics/types";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export type EstadoFormulario = { mensaje: string } | null;
@@ -144,13 +146,205 @@ export async function crearLote(_prev: EstadoFormulario, form: FormData): Promis
     name: validado.valor.nombre,
     hectares: validado.valor.hectareas,
     tenure_type: validado.valor.tenencia,
+    ...alquilerVacio(),
     ...validado.valor.alquiler,
   });
   if (error) return { mensaje: mensajeDeBase(error, "No se pudo guardar el lote en la campaña.") };
   redirect(`/mi-campana/${campanaId}/establecimientos`);
 }
 
-function mensajeDeBase(error: { message: string } | null, fallback: string) {
+export async function editarLote(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  const loteId = String(form.get("loteId") ?? "");
+  const fieldId = String(form.get("fieldId") ?? "");
+  const validado = leerLote(form);
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  const { supabase, userId } = await sesion();
+  const { error: errorPadron } = await supabase.from("fields").update({ name: validado.valor.nombre }).eq("id", fieldId).eq("user_id", userId);
+  if (errorPadron) return { mensaje: mensajeDeBase(errorPadron, "No se pudo actualizar el lote del padrón.") };
+  const { error } = await supabase
+    .from("campaign_fields")
+    .update({
+      name: validado.valor.nombre,
+      hectares: validado.valor.hectareas,
+      tenure_type: validado.valor.tenencia,
+      ...alquilerVacio(),
+      ...validado.valor.alquiler,
+    })
+    .eq("id", loteId)
+    .eq("campaign_id", campanaId)
+    .eq("user_id", userId);
+  if (error) return { mensaje: mensajeDeBase(error, "No se pudo actualizar el lote.") };
+  redirect(`/mi-campana/${campanaId}/establecimientos`);
+}
+
+function leerLote(form: FormData) {
+  return validarLote({
+    nombre: String(form.get("nombre") ?? ""),
+    hectareas: String(form.get("hectareas") ?? ""),
+    tenencia: String(form.get("tenencia") ?? ""),
+    unidad: String(form.get("unidad") ?? ""),
+    importe: String(form.get("importe") ?? ""),
+    moneda: String(form.get("moneda") ?? ""),
+    grano: String(form.get("grano") ?? ""),
+    cantidadQq: String(form.get("cantidadQq") ?? ""),
+    referencia: String(form.get("referencia") ?? ""),
+    fecha: String(form.get("fecha") ?? ""),
+    precio: String(form.get("precio") ?? ""),
+    monedaPrecio: String(form.get("monedaPrecio") ?? ""),
+  });
+}
+
+export async function guardarCultivo(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  const planId = String(form.get("planId") ?? "");
+  const validado = validarCultivo({
+    loteId: String(form.get("loteId") ?? ""),
+    cultivoId: String(form.get("cultivoId") ?? ""),
+    rinde: String(form.get("rinde") ?? ""),
+    precio: String(form.get("precio") ?? ""),
+    moneda: String(form.get("moneda") ?? ""),
+  });
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  const { supabase } = await sesion();
+  const fila = {
+    campaign_id: campanaId,
+    campaign_field_id: validado.valor.loteId,
+    crop_id: validado.valor.cultivoId,
+    expected_yield: validado.valor.rinde,
+    expected_price: validado.valor.precio,
+    price_currency: validado.valor.moneda,
+    status: "ready" as const,
+  };
+  const { error } = planId
+    ? await supabase.from("crop_plans").update(fila).eq("id", planId).eq("campaign_id", campanaId).is("deleted_at", null)
+    : await supabase.from("crop_plans").insert(fila);
+  if (error) {
+    if (error.code === "23505") return { mensaje: "Ese lote ya tiene un cultivo. Editalo en lugar de cargar otro." };
+    return { mensaje: "No se pudo guardar el cultivo." };
+  }
+  redirect(`/mi-campana/${campanaId}/cultivos`);
+}
+
+export async function guardarCosto(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  const destinos = destinosDelFormulario(form);
+  const validado = validarCosto({
+    clase: String(form.get("clase") ?? ""),
+    descripcion: String(form.get("descripcion") ?? ""),
+    importe: String(form.get("importe") ?? ""),
+    moneda: String(form.get("moneda") ?? ""),
+    unidad: String(form.get("unidad") ?? "total"),
+    metodo: String(form.get("metodo") ?? "per_hectare"),
+    hectareasImputadas: String(form.get("hectareasImputadas") ?? ""),
+    destinos,
+    fechaTasa: String(form.get("fechaTasa") ?? ""),
+    tasa: String(form.get("tasa") ?? ""),
+  });
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  const { supabase } = await sesion();
+  let tasaId: string | null = null;
+  const tasa = validado.valor.tasa;
+  if (tasa) {
+    const { data: existente } = await supabase
+      .from("exchange_rates")
+      .select("id, rate")
+      .eq("campaign_id", campanaId)
+      .eq("effective_date", tasa.fecha)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (existente && Number(existente.rate) !== tasa.tasa) {
+      return { mensaje: "Esa fecha ya tiene otra cotización A3500 en la campaña." };
+    }
+    tasaId = existente?.id ?? null;
+    if (!tasaId) {
+      const { data: creada, error } = await supabase
+        .from("exchange_rates")
+        .insert({
+          campaign_id: campanaId,
+          currency: "USD",
+          quote_currency: "ARS",
+          rate: tasa.tasa,
+          effective_date: tasa.fecha,
+          source: FUENTE_A3500,
+        })
+        .select("id")
+        .single();
+      if (error || !creada) return { mensaje: "No se pudo guardar la cotización A3500." };
+      tasaId = creada.id;
+    }
+  }
+  const primero = destinos[0];
+  const directo = validado.valor.clase === "direct";
+  const conversion = tasa
+    ? {
+        exchange_rate: tasa.tasa,
+        exchange_rate_id: tasaId,
+        rate_effective_date: tasa.fecha,
+        rate_source: FUENTE_A3500,
+        converted_amount: validado.valor.importe / tasa.tasa,
+        converted_currency: "USD",
+      }
+    : {};
+  const { data: costo, error } = await supabase
+    .from("costs")
+    .insert({
+      campaign_id: campanaId,
+      campaign_field_id: directo ? primero.id : null,
+      campaign_farm_id: directo ? primero.farmId : null,
+      category: String(form.get("categoria") ?? (directo ? "semillas" : "administracion")),
+      description: validado.valor.descripcion,
+      amount: validado.valor.importe,
+      currency: validado.valor.moneda,
+      unit_type: directo ? validado.valor.unidad : "total",
+      cost_type: "budgeted",
+      cost_class: validado.valor.clase,
+      allocation_method: validado.valor.metodo,
+      hectares_imputed: validado.valor.hectareasImputadas,
+      ...conversion,
+    })
+    .select("id")
+    .single();
+  if (error || !costo) return { mensaje: mensajeDeBase(error, "No se pudo guardar el costo.") };
+  const filas = validado.valor.asignacion.asignado
+    .map((fila) => {
+      const destino = destinos.find((item) => item.id === fila.destinoId);
+      if (!destino || fila.importe <= 0) return null;
+      return {
+        cost_id: costo.id,
+        campaign_id: campanaId,
+        campaign_field_id: destino.id,
+        campaign_farm_id: destino.farmId,
+        allocated_amount: fila.importe,
+        allocated_hectares: destino.hectareas,
+        allocation_percent: destino.porcentaje ?? null,
+        basis_production_qq: destino.produccionQq ?? null,
+      };
+    })
+    .filter((fila) => fila != null);
+  const { error: errorAsignacion } = await supabase.from("cost_allocations").insert(filas);
+  if (errorAsignacion) {
+    await supabase.from("costs").delete().eq("id", costo.id).eq("campaign_id", campanaId);
+    return { mensaje: mensajeDeBase(errorAsignacion, "No se pudo repartir el costo.") };
+  }
+  redirect(`/mi-campana/${campanaId}/costos`);
+}
+
+function destinosDelFormulario(form: FormData): (DestinoCosto & { farmId: string })[] {
+  return form
+    .getAll("destino")
+    .map((valor) => String(valor))
+    .filter(Boolean)
+    .map((id) => ({
+      id,
+      farmId: String(form.get(`farm-${id}`) ?? ""),
+      hectareas: Number(String(form.get(`ha-${id}`) ?? "0")),
+      produccionQq: Number(String(form.get(`qq-${id}`) ?? "")) || undefined,
+      porcentaje: Number(String(form.get(`pct-${id}`) ?? "")) || undefined,
+    }));
+}
+
+function mensajeDeBase(error: { message: string; code?: string } | null, fallback: string) {
   const texto = error?.message ?? "";
   if (texto.includes("MC_ESTABLECIMIENTO")) {
     return "La suma de los lotes supera la superficie total del establecimiento.";

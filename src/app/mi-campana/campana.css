@@ -598,6 +598,20 @@ html[data-mc-theme="light"] .mc-root {
   box-shadow: 0 0 0 1px var(--mc-border);
 }
 
+.mc-bar {
+  display: flex;
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--mc-border);
+}
+
+.mc-bar i {
+  display: block;
+  height: 100%;
+}
+
 .mc-honeypot {
   position: absolute;
   left: -9999px;
