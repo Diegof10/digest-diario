@@ -19,11 +19,11 @@ export default function SiteHeader({
 }: {
   fechaCorta: string;
   fechaLabel: string;
-  vista: "resumen" | "curva";
+  vista: "resumen" | "curva" | "campana";
   tema: Tema;
   km?: number | null;
 }) {
-  const tab = (id: "resumen" | "curva", label: string, href: string) => {
+  const tab = (id: "resumen" | "curva" | "campana", label: string, href: string) => {
     const activo = vista === id;
     return (
       <Link
@@ -70,8 +70,15 @@ export default function SiteHeader({
         </div>
       </header>
       <nav aria-label="Secciones" className="mb-3 flex flex-wrap gap-1">
-        {tab("resumen", "Resumen", hrefDe("/", tema, km))}
-        {tab("curva", "Curva de precios y pase", hrefDe("/curva", tema, km))}
+        {tab("resumen", "Resumen Agropecuario", hrefDe("/", tema, km))}
+        {tab("curva", "Curva de Precios", hrefDe("/curva", tema, km))}
+        {tab("campana", "Mi Campaña", hrefDe("/mi-campana", tema, km))}
+        <span className="nav-soon rounded-sm px-2.5 py-1 text-[11px] font-semibold tracking-wide">
+          Comercialización · próximamente
+        </span>
+        <span className="nav-soon rounded-sm px-2.5 py-1 text-[11px] font-semibold tracking-wide">
+          Finanzas · próximamente
+        </span>
       </nav>
     </>
   );

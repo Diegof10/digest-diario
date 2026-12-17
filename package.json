@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/auditoria.test.ts src/lib/clima-vivo.test.ts src/lib/curva.test.ts src/lib/digest.test.ts src/lib/economics/economics.test.ts",
+    "test": "tsx --test src/lib/auditoria.test.ts src/lib/clima-vivo.test.ts src/lib/curva.test.ts src/lib/digest.test.ts src/lib/economics/economics.test.ts src/lib/mi-campana/validar.test.ts",
     "noticias:status": "node scripts/refresh-noticias.mjs",
     "noticias:empty": "node scripts/refresh-noticias.mjs --empty",
     "noticias:refresh": "node scripts/refresh-noticias.mjs --from",
@@ -15,6 +15,8 @@
     "fiscal:bo-test": "npx -y tsx scripts/test-fiscal-bo.mts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "@vercel/blob": "^2.8.0",
     "next": "16.3.4",
     "react": "19.2.8",
