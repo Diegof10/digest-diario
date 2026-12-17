@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import KpiStrip from "@/components/mi-campana/KpiStrip";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function CampanaPage({ params }: { params: Promise<{ id: string }> }) {
@@ -16,17 +17,24 @@ export default async function CampanaPage({ params }: { params: Promise<{ id: st
     .maybeSingle();
   if (!data) notFound();
   return (
-    <section className="rounded-xl bg-white p-6 shadow-sm">
-      <h1 className="text-2xl font-semibold text-[#1f4a32]">{data.name}</h1>
-      <p className="mt-2 text-sm text-[#5c6b62]">
-        {data.start_date} → {data.end_date} · {data.base_currency}
-      </p>
-      <Link
-        href={`/mi-campana/${data.id}/establecimientos`}
-        className="mt-6 inline-block rounded-md bg-[#1f4a32] px-4 py-2 text-sm font-semibold text-white"
-      >
-        Establecimientos y lotes
-      </Link>
-    </section>
+    <>
+      <KpiStrip
+        items={[
+          { etiqueta: "Campaña", valor: data.name },
+          { etiqueta: "Inicio", valor: data.start_date ?? "s/d" },
+          { etiqueta: "Fin", valor: data.end_date ?? "s/d" },
+          { etiqueta: "Moneda", valor: data.base_currency },
+        ]}
+      />
+      <section className="mc-panel">
+        <div className="mc-panel-head">
+          <h2>{data.name}</h2>
+          <Link href={`/mi-campana/${data.id}/establecimientos`} className="mc-btn mc-btn-primary">
+            Campos y lotes
+          </Link>
+        </div>
+        <p className="mc-empty">Desde acá seguís con los campos y los lotes de esta campaña.</p>
+      </section>
+    </>
   );
 }

@@ -1,0 +1,150 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useMemo, useState } from "react";
+import { formatoHa, panelPedido, resumirCampos } from "@/lib/mi-campana/presentacion";
+import AccionesFila from "./AccionesFila";
+import Drawer from "./Drawer";
+import FarmForm from "./FarmForm";
+import FieldForm from "./FieldForm";
+import KpiStrip from "./KpiStrip";
+
+type Campo = { id: string; farmId: string; nombre: string; totalHectares: number | null };
+type Lote = { id: string; nombre: string; hectares: number | null; tenure: string; campoId: string };
+type Cultivo = { id: string; nombre: string };
+
+export default function VistaCampos({
+  campanaId,
+  campos,
+  lotes,
+  cultivos,
+}: {
+  campanaId: string;
+  campos: Campo[];
+  lotes: Lote[];
+  cultivos: Cultivo[];
+}) {
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [cerrado, setCerrado] = useState(false);
+  const [activo, setActivo] = useState(campos[0]?.id ?? "");
+  const panel = cerrado ? null : panelPedido(params.get("panel"), ["campo", "lote"]);
+  const resumen = resumirCampos(
+    campos.map((campo) => ({ totalHectares: campo.totalHectares })),
+    lotes.map((lote) => ({ hectares: lote.hectares, tenure: lote.tenure })),
+  );
+  const delActivo = useMemo(() => lotes.filter((lote) => lote.campoId === activo), [lotes, activo]);
+  const campoActivo = campos.find((campo) => campo.id === activo);
+  function cerrar() {
+    setCerrado(true);
+    router.replace(pathname);
+  }
+  function abrir(siguiente: "campo" | "lote") {
+    setCerrado(false);
+    router.replace(`${pathname}?panel=${siguiente}`);
+  }
+  return (
+    <>
+      <KpiStrip
+        items={[
+          { etiqueta: "Hectáreas en lotes", valor: formatoHa(resumen.hectareasLotes) },
+          { etiqueta: "Campos", valor: String(resumen.campos) },
+          { etiqueta: "Lotes", valor: String(resumen.lotes) },
+          {
+            etiqueta: "Propio / alquilado",
+            valor: `${resumen.propios} / ${resumen.alquilados}`,
+          },
+        ]}
+      />
+      {resumen.disponible == null ? (
+        <p className="mc-note">Para ver la superficie disponible, indicá el total de cada campo.</p>
+      ) : (
+        <p className="mc-note mc-num">Superficie disponible: {formatoHa(resumen.disponible)} ha.</p>
+      )}
+      <div className="mc-split">
+        <section className="mc-panel">
+          <div className="mc-panel-head">
+            <h2>Campos</h2>
+          </div>
+          {campos.length === 0 ? (
+            <p className="mc-empty">Todavía no hay campos.</p>
+          ) : (
+            <table className="mc-table">
+              <thead>
+                <tr>
+                  <th>Campo</th>
+                  <th className="num">Tope ha</th>
+                </tr>
+              </thead>
+              <tbody>
+                {campos.map((campo) => (
+                  <tr key={campo.id} aria-selected={campo.id === activo}>
+                    <td>
+                      <button type="button" className="linkish" onClick={() => setActivo(campo.id)}>
+                        {campo.nombre}
+                      </button>
+                    </td>
+                    <td className="num">{campo.totalHectares == null ? "s/d" : formatoHa(campo.totalHectares)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section className="mc-panel">
+          <div className="mc-panel-head">
+            <h2>{campoActivo ? `Lotes de ${campoActivo.nombre}` : "Lotes"}</h2>
+            <button type="button" className="mc-btn" disabled={campos.length === 0} onClick={() => abrir("lote")}>
+              + Nuevo lote
+            </button>
+          </div>
+          {delActivo.length === 0 ? (
+            <p className="mc-empty">Este campo no tiene lotes.</p>
+          ) : (
+            <table className="mc-table">
+              <thead>
+                <tr>
+                  <th>Lote</th>
+                  <th className="num">Hectáreas</th>
+                  <th>Tenencia</th>
+                  <th className="num">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {delActivo.map((lote) => (
+                  <tr key={lote.id}>
+                    <td>{lote.nombre}</td>
+                    <td className="num">{lote.hectares == null ? "s/d" : formatoHa(lote.hectares)}</td>
+                    <td>
+                      <span className={`mc-tenencia ${lote.tenure === "own" ? "own" : "rented"}`}>
+                        {lote.tenure === "own" ? "Propio" : "Alquilado"}
+                      </span>
+                    </td>
+                    <td>
+                      <AccionesFila />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
+      <Drawer abierto={panel === "campo"} titulo="Nuevo campo" onCerrar={cerrar}>
+        <FarmForm campanaId={campanaId} />
+      </Drawer>
+      <Drawer abierto={panel === "lote"} titulo="Nuevo lote" onCerrar={cerrar}>
+        {campos.length === 0 ? (
+          <p className="mc-note">Primero cargá un campo.</p>
+        ) : (
+          <FieldForm
+            campanaId={campanaId}
+            establecimientos={campos.map((campo) => ({ id: campo.id, farmId: campo.farmId, nombre: campo.nombre }))}
+            cultivos={cultivos}
+          />
+        )}
+      </Drawer>
+    </>
+  );
+}
