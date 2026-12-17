@@ -1,11 +1,31 @@
 {
- "asOf": "2026-12-16T09:47:35.014Z",
- "asOfArg": "16/12/2026, 06:47",
+ "asOf": "2026-12-17T09:50:00.000Z",
+ "asOfArg": "17/12/2026, 06:50",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 16/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 17/12/2026 ARG",
  "items": [
+  {
+   "title": "Diputados convirtió en ley el nuevo régimen de biocombustibles por 15 años: amplía los cortes obligatorios de biodiésel y bioetanol (145 votos a favor, 69 en contra y 23 abstenciones), reclamo de Córdoba y Santa Fe",
+   "source": "La Nación",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/politica/por-amplia-mayoria-diputados-sanciono-la-nueva-ley-de-biocombustibles-nid17122026/",
+   "publishedAt": "2026-12-17T07:01:00.000Z",
+   "publishedAtArg": "17/12 04:01",
+   "text": "Diputados convirtió en ley el nuevo régimen de biocombustibles por 15 años: amplía los cortes obligatorios de biodiésel y bioetanol (145 votos a favor, 69 en contra y 23 abstenciones), reclamo de Córdoba y Santa Fe",
+   "rank": 1
+  },
+  {
+   "title": "Alerta naranja del SMN por tormentas fuertes o severas en Córdoba para este jueves 17/12, con 60 a 90 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Santa Fe, La Pampa y San Luis",
+   "source": "La Nación (SMN)",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-lluvias-y-nevadas-para-este-jueves-17-de-diciembre-las-nid17122026/",
+   "publishedAt": "2026-12-17T06:15:00.000Z",
+   "publishedAtArg": "17/12 03:15",
+   "text": "Alerta naranja del SMN por tormentas fuertes o severas en Córdoba para este jueves 17/12, con 60 a 90 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Santa Fe, La Pampa y San Luis",
+   "rank": 2
+  },
   {
    "title": "Cofco colocará unas 300.000 toneladas de trigo argentino de la nueva cosecha 2026/27 en China: segundo año consecutivo de ventas a ese destino, tras las ~400.000 t de 2025/26 (primeras en 30 años)",
    "source": "La Nación Campo",
@@ -13,8 +33,18 @@
    "url": "https://www.lanacion.com.ar/economia/campo/un-gigante-da-el-primer-paso-la-argentina-exportara-trigo-a-china-por-segundo-ano-consecutivo-y-nid16122026/",
    "publishedAt": "2026-12-16T09:00:00.000Z",
    "publishedAtArg": "16/12 06:00",
-   "rank": 1,
+   "rank": 3,
    "text": "Cofco colocará unas 300.000 toneladas de trigo argentino de la nueva cosecha 2026/27 en China: segundo año consecutivo de ventas a ese destino, tras las ~400.000 t de 2025/26 (primeras en 30 años)"
+  },
+  {
+   "title": "Índice FADA: la participación del Estado en la renta agrícola subió de 58,2% a 60% en el último trimestre por la caída de precios de los granos y subas de costos de ~5%; en trigo llega a 77,2%",
+   "source": "TN (FADA)",
+   "handle": "TN",
+   "url": "https://tn.com.ar/campo/2026/12/16/por-la-caida-del-precio-de-los-granos-y-la-suba-de-costos-crecio-la-participacion-del-estado-en-la-renta-agricola/",
+   "publishedAt": "2026-12-16T17:42:00.000Z",
+   "publishedAtArg": "16/12 14:42",
+   "text": "Índice FADA: la participación del Estado en la renta agrícola subió de 58,2% a 60% en el último trimestre por la caída de precios de los granos y subas de costos de ~5%; en trigo llega a 77,2%",
+   "rank": 4
   },
   {
    "title": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil",
@@ -23,50 +53,19 @@
    "url": "https://bichosdecampo.com/conab-vuelve-a-incrementar-la-estimacion-de-importacion-de-trigo-por-parte-de-brasil-y-anticipa-un-vaciamiento-de-existencias-internas/",
    "publishedAt": "2026-12-15T20:48:00.000Z",
    "publishedAtArg": "15/12 17:48",
-   "rank": 2,
-   "text": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil"
-  },
-  {
-   "title": "La producción brasileña de granos llegaría a 365,3 millones de toneladas en 2026/27, según la Conab: soja 181,6 Mt (área 49,3 M ha, +1,4%; rinde −0,8% a 3.684 kg/ha por El Niño) y maíz total 147,6 Mt",
-   "source": "Conab (gov.br) · traducido del portugués",
-   "handle": "Conab",
-   "url": "https://www.gov.br/conab/pt-br/assuntos/noticias/producao-brasileira-de-graos-deve-registrar-365-3-milhoes-de-toneladas-no-ciclo-2026-27-segundo-a-conab",
-   "publishedAt": "2026-12-15T12:00:00.000Z",
-   "publishedAtArg": "15/12 09:00",
-   "rank": 3,
-   "text": "La producción brasileña de granos llegaría a 365,3 millones de toneladas en 2026/27, según la Conab: soja 181,6 Mt (área 49,3 M ha, +1,4%; rinde −0,8% a 3.684 kg/ha por El Niño) y maíz total 147,6 Mt",
-   "titleOriginal": "Produção brasileira de grãos deve registrar 365,3 milhões de toneladas no ciclo 2026/27, segundo a Conab"
-  },
-  {
-   "title": "Diputados trata hoy miércoles 16/12 el nuevo marco regulatorio de biodiésel y bioetanol, que ya tiene media sanción del Senado; entidades de Córdoba piden aprobarlo sin dilaciones y las pymes de biodiésel mantienen reclamos",
-   "source": "Infocampo",
-   "handle": "Infocampo",
-   "url": "https://www.infocampo.com.ar/dia-clave-para-los-biocombustibles-diputados-debate-la-nueva-ley-con-renovada-presion-desde-el-agro/",
-   "publishedAt": "2026-12-16T03:22:00.000Z",
-   "publishedAtArg": "16/12 00:22",
-   "rank": 4,
-   "text": "Diputados trata hoy miércoles 16/12 el nuevo marco regulatorio de biodiésel y bioetanol, que ya tiene media sanción del Senado; entidades de Córdoba piden aprobarlo sin dilaciones y las pymes de biodiésel mantienen reclamos"
-  },
-  {
-   "title": "Alerta amarilla del SMN por tormentas este miércoles 16 de diciembre en La Pampa, el sur de Buenos Aires, Mendoza y Santa Cruz: 10 a 20 mm (localmente más), granizo ocasional y ráfagas de 40 a 70 km/h",
-   "source": "La Nación (SMN)",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-amarilla-por-tormentas-para-este-miercoles-16-de-diciembre-las-provincias-afectadas-nid16122026/",
-   "publishedAt": "2026-12-16T05:29:00.000Z",
-   "publishedAtArg": "16/12 02:29",
    "rank": 5,
-   "text": "Alerta amarilla del SMN por tormentas este miércoles 16 de diciembre en La Pampa, el sur de Buenos Aires, Mendoza y Santa Cruz: 10 a 20 mm (localmente más), granizo ocasional y ráfagas de 40 a 70 km/h"
+   "text": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil"
   }
  ],
  "descartadas": [
-  "Acuerdo comercial EE. UU.–Vietnam del 14/12 (Clarín Rural 15/12 15:08): sin ventaja arancelaria nueva para maíz y harina de soja; queda sexto",
-  "Temporal con granizo y silos derribados en Sauce, Corrientes (La Nación 15/12 16:34): evento del sábado 12/12, más de 48 h",
-  "Ley de biocombustibles: notas previas de Clarín Rural y Agroverdad 15/12 unificadas en la de Infocampo 16/12",
-  "Márgenes de soja 14% por debajo (Ieral vía Clarín/La Nación 15/12): análisis sin hecho nuevo",
-  "ARCA RG 5934 vencimientos IVA 23/12 (Ámbito 15/12): medida del BO 11/12, ya descartada por más de 48 h",
-  "Paro de prácticos (ANDigital), Milei retenciones 15% a 2028 (El Diario del Lunes), Sinograin (Awani) y cosecha de trigo (MillingandMillers): notas viejas con fecha actual en buscadores"
+  "Conab safra 365,3 Mt (gov.br 15/12 09:00): cerca del límite de 48 h y repetida por Infocampo; queda la de importación de trigo",
+  "VISEC y Mesa de la Soja Responsable integran trazabilidad (Bichos de Campo 16/12): impacto menor en caja; queda sexta",
+  "Pauny allanada por tractores no entregados (Bichos de Campo 16/12) y emergencia por granizo frutihortícola en Cruz del Eje e Ischilín: fuera del foco granos",
+  "La Pampa prorrogó emergencia por sequía hasta junio 2027 (Infopico 16/12): fuera de la zona Córdoba/Santa Fe",
+  "Senado trata hoy el Presupuesto 2027 (NAP 14/12): no modifica retenciones; más de 48 h",
+  "Paro de prácticos (ANDigital, 3/8), régimen DJVE Res. 2101/2026 (Elonce, 3/12) y Sinograin (Awani): notas viejas con fecha actual en buscadores"
  ],
- "updatedAt": "2026-12-16T09:47:35.014Z",
- "updatedBy": "rutina matutina 16/12",
+ "updatedAt": "2026-12-17T09:50:00.000Z",
+ "updatedBy": "rutina matutina 17/12",
  "aviso": null
 }
