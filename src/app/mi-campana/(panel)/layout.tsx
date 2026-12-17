@@ -7,5 +7,5 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const supabase = await crearClienteServidor();
   const user = await asegurarPerfil(supabase);
   if (!user) redirect("/mi-campana/ingresar");
-  return <Marco>{children}</Marco>;
+  return <Marco plan={user.plan}>{children}</Marco>;
 }

@@ -48,4 +48,5 @@ for migracion in "${raiz}"/supabase/migrations/*.sql; do
   "${psql[@]}" -d "${base}" -f "${migracion}"
 done
 "${psql[@]}" -d "${base}" -f "${raiz}/supabase/tests/rls_dos_usuarios.sql"
+"${psql[@]}" -d "${base}" -f "${raiz}/supabase/tests/acceso_solicitud.sql"
 echo "validacion_rls_ok"
