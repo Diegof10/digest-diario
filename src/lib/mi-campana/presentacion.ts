@@ -17,6 +17,9 @@ export function panelPedido(valor: string | null | undefined, permitidos: readon
 
 export function tituloSeccion(pathname: string, campana?: string | null): string {
   if (pathname.endsWith("/establecimientos")) return "Campos y lotes";
+  if (pathname.endsWith("/cultivos")) return "Cultivos";
+  if (pathname.endsWith("/costos")) return "Costos";
+  if (pathname.endsWith("/resultados")) return "Resultados";
   if (pathname.endsWith("/campanas") || pathname.endsWith("/nueva")) return "Campañas";
   if (/^\/mi-campana\/[^/]+$/.test(pathname)) return campana?.trim() || "Campaña";
   return "Resumen";
@@ -25,6 +28,11 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
 export function accionPrimaria(pathname: string): { href: string; etiqueta: string } | null {
   const campos = pathname.match(/^\/mi-campana\/([^/]+)\/establecimientos\/?$/);
   if (campos) return { href: `/mi-campana/${campos[1]}/establecimientos?panel=campo`, etiqueta: "+ Nuevo campo" };
+  const cultivos = pathname.match(/^\/mi-campana\/([^/]+)\/cultivos\/?$/);
+  if (cultivos) return { href: `/mi-campana/${cultivos[1]}/cultivos?panel=cultivo`, etiqueta: "+ Asignar cultivo" };
+  const costos = pathname.match(/^\/mi-campana\/([^/]+)\/costos\/?$/);
+  if (costos) return { href: `/mi-campana/${costos[1]}/costos?panel=costo`, etiqueta: "+ Nuevo costo" };
+  if (/\/resultados\/?$/.test(pathname)) return null;
   const detalle = pathname.match(/^\/mi-campana\/([^/]+)\/?$/);
   if (detalle && !["campanas", "nueva", "ingresar"].includes(detalle[1])) {
     return { href: `/mi-campana/${detalle[1]}/establecimientos`, etiqueta: "Campos y lotes" };

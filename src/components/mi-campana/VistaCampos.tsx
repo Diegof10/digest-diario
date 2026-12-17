@@ -10,7 +10,24 @@ import FieldForm from "./FieldForm";
 import KpiStrip from "./KpiStrip";
 
 type Campo = { id: string; farmId: string; nombre: string; totalHectares: number | null };
-type Lote = { id: string; nombre: string; hectares: number | null; tenure: string; campoId: string };
+type Lote = {
+  id: string;
+  fieldId: string;
+  nombre: string;
+  hectares: number | null;
+  tenure: "own" | "rented";
+  campoId: string;
+  farmId: string;
+  unidad: string;
+  importe: string;
+  moneda: string;
+  grano: string;
+  cantidadQq: string;
+  referencia: string;
+  fecha: string;
+  precio: string;
+  monedaPrecio: string;
+};
 type Cultivo = { id: string; nombre: string };
 
 export default function VistaCampos({
@@ -29,7 +46,8 @@ export default function VistaCampos({
   const router = useRouter();
   const [cerrado, setCerrado] = useState(false);
   const [activo, setActivo] = useState(campos[0]?.id ?? "");
-  const panel = cerrado ? null : panelPedido(params.get("panel"), ["campo", "lote"]);
+  const panel = cerrado ? null : panelPedido(params.get("panel"), ["campo", "lote", "editar"]);
+  const editando = lotes.find((lote) => lote.id === params.get("lote"));
   const resumen = resumirCampos(
     campos.map((campo) => ({ totalHectares: campo.totalHectares })),
     lotes.map((lote) => ({ hectares: lote.hectares, tenure: lote.tenure })),
@@ -40,9 +58,9 @@ export default function VistaCampos({
     setCerrado(true);
     router.replace(pathname);
   }
-  function abrir(siguiente: "campo" | "lote") {
+  function abrir(siguiente: "campo" | "lote" | "editar", loteId?: string) {
     setCerrado(false);
-    router.replace(`${pathname}?panel=${siguiente}`);
+    router.replace(loteId ? `${pathname}?panel=${siguiente}&lote=${loteId}` : `${pathname}?panel=${siguiente}`);
   }
   return (
     <>
@@ -122,7 +140,7 @@ export default function VistaCampos({
                       </span>
                     </td>
                     <td>
-                      <AccionesFila />
+                      <AccionesFila onEditar={() => abrir("editar", lote.id)} />
                     </td>
                   </tr>
                 ))}
@@ -134,7 +152,7 @@ export default function VistaCampos({
       <Drawer abierto={panel === "campo"} titulo="Nuevo campo" onCerrar={cerrar}>
         <FarmForm campanaId={campanaId} />
       </Drawer>
-      <Drawer abierto={panel === "lote"} titulo="Nuevo lote" onCerrar={cerrar}>
+      <Drawer abierto={panel === "lote" || panel === "editar"} titulo={panel === "editar" ? "Editar lote" : "Nuevo lote"} onCerrar={cerrar}>
         {campos.length === 0 ? (
           <p className="mc-note">Primero cargá un campo.</p>
         ) : (
@@ -142,6 +160,28 @@ export default function VistaCampos({
             campanaId={campanaId}
             establecimientos={campos.map((campo) => ({ id: campo.id, farmId: campo.farmId, nombre: campo.nombre }))}
             cultivos={cultivos}
+            inicial={
+              editando
+                ? {
+                    loteId: editando.id,
+                    fieldId: editando.fieldId,
+                    nombre: editando.nombre,
+                    hectareas: editando.hectares == null ? "" : String(editando.hectares),
+                    tenencia: editando.tenure,
+                    campaignFarmId: editando.campoId,
+                    farmId: editando.farmId,
+                    unidad: editando.unidad,
+                    importe: editando.importe,
+                    moneda: editando.moneda,
+                    grano: editando.grano,
+                    cantidadQq: editando.cantidadQq,
+                    referencia: editando.referencia,
+                    fecha: editando.fecha,
+                    precio: editando.precio,
+                    monedaPrecio: editando.monedaPrecio,
+                  }
+                : undefined
+            }
           />
         )}
       </Drawer>

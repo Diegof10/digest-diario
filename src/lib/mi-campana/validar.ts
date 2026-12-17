@@ -61,6 +61,34 @@ export function validarEstablecimiento(input: {
   return { ok: true, valor: { nombre, ubicacion: ubicacion || null, superficie } };
 }
 
+export const COLUMNAS_ALQUILER = [
+  "rent_amount",
+  "rent_currency",
+  "rent_unit",
+  "rent_crop_id",
+  "rent_qq_per_ha",
+  "rent_price_reference",
+  "rent_price_date",
+  "rent_price_currency",
+  "rent_price_used",
+  "rent_price_source",
+] as const;
+
+export function alquilerVacio(): Record<(typeof COLUMNAS_ALQUILER)[number], null> {
+  return {
+    rent_amount: null,
+    rent_currency: null,
+    rent_unit: null,
+    rent_crop_id: null,
+    rent_qq_per_ha: null,
+    rent_price_reference: null,
+    rent_price_date: null,
+    rent_price_currency: null,
+    rent_price_used: null,
+    rent_price_source: null,
+  };
+}
+
 export type LoteValido = {
   nombre: string;
   hectareas: number;
@@ -92,7 +120,7 @@ export function validarLote(input: {
     return fallo("La tenencia tiene que ser propio o alquilado.");
   }
   if (input.tenencia === "own") {
-    return { ok: true, valor: { nombre, hectareas, tenencia: "own", alquiler: {} } };
+    return { ok: true, valor: { nombre, hectareas, tenencia: "own", alquiler: alquilerVacio() } };
   }
   if (input.unidad !== "per_ha" && input.unidad !== "total" && input.unidad !== "per_qq_ha") {
     return fallo("Elegí la unidad del alquiler.");
@@ -115,7 +143,7 @@ export function validarLote(input: {
     return fallo("El alquiler en qq/ha necesita grano, cantidad y referencia de precio.");
   }
   const cantidad = numero(input.cantidadQq);
-  if (cantidad == null || cantidad <= 0) return fallo("La cantidad pactada tiene que ser mayor que cero.");
+  if (cantidad == null || cantidad <= 0) return fallo("El alquiler pactado tiene que ser mayor que cero.");
   const referencia = input.referencia as ReferenciaPrecio;
   if (!["quote_on_date", "fixed_at_settlement", "estimated"].includes(referencia)) {
     return fallo("La referencia de precio no es válida.");

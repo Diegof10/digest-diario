@@ -24,7 +24,7 @@ export default async function EstablecimientosPage({ params }: { params: Promise
     .is("deleted_at", null);
   const { data: lotes } = await supabase
     .from("campaign_fields")
-    .select("id, name, hectares, tenure_type, campaign_farm_id")
+    .select("id, field_id, farm_id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_crop_id, rent_qq_per_ha, rent_price_reference, rent_price_date, rent_price_currency, rent_price_used")
     .eq("campaign_id", id)
     .eq("user_id", auth.user.id)
     .is("deleted_at", null);
@@ -41,10 +41,21 @@ export default async function EstablecimientosPage({ params }: { params: Promise
         }))}
         lotes={(lotes ?? []).map((lote) => ({
           id: lote.id,
+          fieldId: lote.field_id,
           nombre: lote.name,
           hectares: lote.hectares == null ? null : Number(lote.hectares),
-          tenure: lote.tenure_type,
+          tenure: lote.tenure_type === "rented" ? "rented" : "own",
           campoId: lote.campaign_farm_id,
+          farmId: lote.farm_id,
+          unidad: lote.rent_unit ?? "",
+          importe: lote.rent_amount == null ? "" : String(lote.rent_amount),
+          moneda: lote.rent_currency ?? "",
+          grano: lote.rent_crop_id ?? "",
+          cantidadQq: lote.rent_qq_per_ha == null ? "" : String(lote.rent_qq_per_ha),
+          referencia: lote.rent_price_reference ?? "",
+          fecha: lote.rent_price_date ?? "",
+          precio: lote.rent_price_used == null ? "" : String(lote.rent_price_used),
+          monedaPrecio: lote.rent_price_currency ?? "",
         }))}
         cultivos={(cultivos ?? []).map((cultivo) => ({ id: cultivo.id, nombre: cultivo.name }))}
       />

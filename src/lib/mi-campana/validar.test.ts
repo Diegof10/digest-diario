@@ -42,6 +42,28 @@ describe("establecimiento y lote", () => {
       assert.equal(completo.valor.alquiler.rent_price_used, 320);
     }
   });
+
+  it("un lote propio no guarda alquiler aunque el formulario lo mande", () => {
+    const propio = validarLote(
+      base({
+        tenencia: "own",
+        unidad: "per_qq_ha",
+        grano: "11111111-1111-4111-8111-111111111111",
+        cantidadQq: "16",
+        referencia: "quote_on_date",
+        fecha: "2026-12-15",
+        precio: "320",
+        monedaPrecio: "USD",
+      }),
+    );
+    assert.equal(propio.ok, true);
+    if (propio.ok) {
+      assert.equal(propio.valor.tenencia, "own");
+      assert.equal(propio.valor.alquiler.rent_unit, null);
+      assert.equal(propio.valor.alquiler.rent_qq_per_ha, null);
+      assert.equal(propio.valor.alquiler.rent_price_used, null);
+    }
+  });
 });
 
 function base(parcial: Partial<Parameters<typeof validarLote>[0]>) {
