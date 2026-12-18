@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FUENTE_A3500 } from "@/lib/economics/types";
-import { armarResultados, hectareasCultivos, validarCosto, validarCultivo } from "./operacion";
+import { plantilla, TRAMOS_FLETE_CORTO } from "./estructura";
+import { armarResultados, hectareasCultivos, textoTarjetaUsd, totalesTarjetasCostos, validarCosto, validarCultivo } from "./operacion";
 
 describe("cultivos", () => {
   it("exige lote, cultivo, rinde y precio", () => {
@@ -113,5 +114,88 @@ describe("resultados", () => {
     assert.equal(incompleto.filas.length, 0);
     assert.match(incompleto.avisos[0], /qq\/ha/);
     assert.equal(FUENTE_A3500.includes("A3500"), true);
+  });
+});
+
+describe("tarjetas de costos", () => {
+  const tasa = { tasa: 1000, fecha: "2026-12-15", unidad: "ARS/USD" as const, fuente: FUENTE_A3500 };
+
+  it("suma directos manuales, la estructura del cultivo y el alquiler en dinero, en dólares", () => {
+    const totales = totalesTarjetasCostos({
+      tasaA3500: tasa,
+      estructuras: [
+        {
+          cultivo: "soja",
+          lineas: plantilla("soja").filter((linea) => linea.nombre === "Semilla"),
+          km: 15,
+          largo: 0,
+          tc: 1000,
+          tramos: TRAMOS_FLETE_CORTO,
+        },
+      ],
+      costos: [
+        { clase: "direct", importe: 100, moneda: "USD", unidad: "total", tasa: null, fechaTasa: null, hectareas: null },
+        { clase: "direct", importe: 2000, moneda: "ARS", unidad: "per_ha", tasa: null, fechaTasa: null, hectareas: 10 },
+        { clase: "indirect", importe: 500, moneda: "USD", unidad: "total", tasa: null, fechaTasa: null, hectareas: null },
+      ],
+      lotes: [
+        {
+          hectareas: 10,
+          tenencia: "rented",
+          cultivo: "Soja",
+          rindeQqHa: 40,
+          precio: 340,
+          monedaPrecio: "USD",
+          alquiler: {
+            unidad: "per_ha",
+            importe: 50,
+            moneda: "USD",
+            qqHa: null,
+            precio: null,
+            monedaPrecio: null,
+            fecha: null,
+            grano: null,
+            tasa: null,
+          },
+        },
+      ],
+    });
+    assert.equal(totales.hectareas, 10);
+    assert.equal(totales.indirectosUsd, 500);
+    assert.equal(totales.alquilerUsd, 500);
+    assert.equal(totales.directosUsd, 100 + 20 + 1.5 * 40 * 10);
+    assert.deepEqual(textoTarjetaUsd(0, 10), { valor: "USD 0", detalle: "0 USD/ha" });
+    assert.equal(textoTarjetaUsd(0, 0).detalle, "s/d");
+  });
+
+  it("no convierte un alquiler en qq sin el precio de esa fecha", () => {
+    const totales = totalesTarjetasCostos({
+      tasaA3500: tasa,
+      estructuras: [],
+      costos: [],
+      lotes: [
+        {
+          hectareas: 20,
+          tenencia: "rented",
+          cultivo: null,
+          rindeQqHa: null,
+          precio: null,
+          monedaPrecio: null,
+          alquiler: {
+            unidad: "per_qq_ha",
+            importe: null,
+            moneda: null,
+            qqHa: 16,
+            precio: null,
+            monedaPrecio: null,
+            fecha: null,
+            grano: "Soja",
+            tasa: null,
+          },
+        },
+      ],
+    });
+    assert.equal(totales.alquilerUsd, 0);
+    assert.equal(totales.directosUsd, 0);
   });
 });

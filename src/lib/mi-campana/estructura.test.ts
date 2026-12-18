@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  TRAMOS_FLETE_CORTO,
+  calcularEstructura,
+  costoCantidadHa,
+  costoSeguroHa,
+  desgloseFlete,
+  plantilla,
+  tarifaFleteCorto,
+} from "./estructura";
+
+describe("flete corto", () => {
+  it("toma el tramo cuyo inicio es el mayor que no supera los kilómetros", () => {
+    assert.equal(TRAMOS_FLETE_CORTO.length, 20);
+    assert.equal(tarifaFleteCorto(10), 8100);
+    assert.equal(tarifaFleteCorto(15), 8769.59);
+    assert.equal(tarifaFleteCorto(16), 9824.8);
+    assert.equal(tarifaFleteCorto(100), 22711.67);
+    assert.equal(tarifaFleteCorto(170), 34000);
+    assert.equal(tarifaFleteCorto(200), 34000);
+    assert.equal(tarifaFleteCorto(-1), null);
+  });
+});
+
+describe("fórmulas de la estructura", () => {
+  it("calcula seguro, cosecha, gastos y flete del maíz de referencia", () => {
+    const flete = desgloseFlete({ km: 15, largoArsTn: 29925, tc: 1618, rindeQq: 110 });
+    assert.ok(flete);
+    const esperado = ((8769.59 + 29925) / 1618) * (110 / 10);
+    assert.ok(Math.abs((flete?.usdHa ?? 0) - esperado) < 1e-6);
+    assert.ok(Math.abs(flete.usdTnCorto - 8769.59 / 1618) < 1e-9);
+    assert.ok(Math.abs(flete.usdTnLargo - 29925 / 1618) < 1e-9);
+    assert.ok(Math.abs(costoSeguroHa(110, 20, 2.8) - 110 * 20 * 0.028) < 1e-9);
+    assert.equal(costoCantidadHa(3.2, 21), 67.2);
+
+    const calculo = calcularEstructura({
+      lineas: plantilla("maiz"),
+      rindeQq: 110,
+      precioQq: 20,
+      fleteUsdHa: flete.usdHa,
+    });
+    assert.equal(calculo.ingresoHa, 2200);
+    assert.ok(Math.abs(calculo.filas.find((fila) => fila.clave.endsWith("-14"))!.usdHa - 110 * 20 * 0.028) < 1e-9);
+    assert.ok(Math.abs(calculo.filas.find((fila) => fila.clave.endsWith("-13"))!.usdHa - 176) < 1e-9);
+    assert.ok(Math.abs(calculo.filas.find((fila) => fila.clave.endsWith("-16"))!.usdHa - 77) < 1e-9);
+    assert.ok(Math.abs(calculo.margenHa - (calculo.ingresoHa - calculo.totalHa)) < 1e-6);
+    assert.ok(calculo.indiferenciaQq != null && calculo.indiferenciaQq > 0);
+  });
+
+  it("el trigo cobra la cosecha en dólares por hectárea y el seguro al 3,4 %", () => {
+    const calculo = calcularEstructura({
+      lineas: plantilla("trigo"),
+      rindeQq: 40,
+      precioQq: 22.5,
+      fleteUsdHa: 0,
+    });
+    const cosecha = calculo.filas.find((fila) => fila.clave.endsWith("-14"));
+    const seguro = calculo.filas.find((fila) => fila.clave.endsWith("-15"));
+    assert.ok(cosecha && Math.abs(cosecha.usdHa - 67.2) < 1e-9);
+    assert.ok(seguro && Math.abs(seguro.usdHa - 40 * 22.5 * 0.034) < 1e-9);
+    assert.equal(plantilla("soja").find((linea) => linea.nombre === "Seguro")?.porcentaje, 3.9);
+  });
+
+  it("el rinde de indiferencia deja el margen en cero", () => {
+    const lineas = plantilla("trigo").filter((linea) => linea.modo !== "freight");
+    const base = calcularEstructura({ lineas, rindeQq: 40, precioQq: 22.5, fleteUsdHa: 0 });
+    assert.ok(base.indiferenciaQq);
+    const equilibrio = calcularEstructura({ lineas, rindeQq: base.indiferenciaQq, precioQq: 22.5, fleteUsdHa: 0 });
+    assert.ok(Math.abs(equilibrio.margenHa) < 1e-6);
+  });
+});

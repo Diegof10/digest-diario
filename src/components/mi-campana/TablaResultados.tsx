@@ -27,6 +27,7 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
                 <th className="num">ha</th>
                 <th className="num">Ingreso</th>
                 <th className="num">Directos</th>
+                <th className="num">Comercialización</th>
                 <th className="num">Alquiler</th>
                 <th className="num">Indirectos</th>
                 <th className="num">Margen bruto</th>
@@ -47,6 +48,7 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
                   <td className="num">{presentar(fila.hectareas, 2)}</td>
                   <td className="num">{presentar(fila.ingreso, 2)}</td>
                   <td className="num">{presentar(fila.directos, 2)}</td>
+                  <td className="num">{presentar(fila.comercializacion, 2)}</td>
                   <td className="num">{presentar(fila.alquiler, 2)}</td>
                   <td className="num">{presentar(fila.indirectos, 2)}</td>
                   <td className="num">{presentar(fila.margenBruto, 2)}</td>

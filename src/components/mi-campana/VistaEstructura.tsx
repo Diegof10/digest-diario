@@ -1,0 +1,252 @@
+"use client";
+
+import { useState } from "react";
+import { borrarLinea, cargarEjemplo, guardarFlete, guardarLinea } from "@/lib/mi-campana/acciones-estructura";
+import {
+  ETIQUETA_CLASIFICACION,
+  ETIQUETA_GRUPO,
+  REFERENCIA,
+  TRAMOS_FLETE_CORTO,
+  calcularEstructura,
+  desgloseFlete,
+  type Clasificacion,
+  type CultivoClave,
+  type GrupoCosto,
+  type LineaEstructura,
+  type TramoFlete,
+} from "@/lib/mi-campana/estructura";
+import { formatoHa } from "@/lib/mi-campana/presentacion";
+import Drawer from "./Drawer";
+import Formulario from "./Formulario";
+
+export type LineaGuardada = LineaEstructura & { id: string; cultivo: CultivoClave };
+
+const CLASIFICACIONES: Clasificacion[] = ["semilla", "agroquimicos", "coadyuvantes", "fertilizantes", "labores", "seguro", "flete", "gastos"];
+const GRUPOS: GrupoCosto[] = ["direct", "commercial"];
+
+export default function VistaEstructura({
+  campanaId,
+  cultivoInicial,
+  lineas,
+  tramos,
+  km,
+  largo,
+  tc,
+}: {
+  campanaId: string;
+  cultivoInicial: CultivoClave;
+  lineas: LineaGuardada[];
+  tramos: TramoFlete[];
+  km: number;
+  largo: number;
+  tc: number;
+}) {
+  const [cultivo, setCultivo] = useState<CultivoClave>(cultivoInicial);
+  const [editando, setEditando] = useState<LineaGuardada | null>(null);
+  const [nueva, setNueva] = useState(false);
+  const visibles = lineas.filter((linea) => linea.cultivo === cultivo);
+  const referencia = REFERENCIA[cultivo];
+  const flete = desgloseFlete({ km, tramos, largoArsTn: largo, tc, rindeQq: referencia.rindeQq });
+  const calculo = calcularEstructura({
+    lineas: visibles,
+    rindeQq: referencia.rindeQq,
+    precioQq: referencia.precioQq,
+    fleteUsdHa: flete?.usdHa ?? 0,
+  });
+  const usd = new Map(calculo.filas.map((fila) => [fila.clave, fila.usdHa]));
+  return (
+    <section className="mc-panel" style={{ padding: 14, display: "grid", gap: 12 }}>
+      <div className="mc-panel-head" style={{ padding: 0, border: 0 }}>
+        <h2>Estructura por cultivo</h2>
+        <div style={{ display: "flex", gap: 8 }}>
+          {(["maiz", "soja", "trigo"] as const).map((clave) => (
+            <button key={clave} type="button" className={`mc-btn${cultivo === clave ? " mc-btn-primary" : ""}`} onClick={() => setCultivo(clave)}>
+              {REFERENCIA[clave].nombre}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mc-note">
+        Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. En Resultados se usa el rinde y el precio de cada lote.
+      </p>
+      <div className="mc-kpis">
+        <article className="mc-kpi"><span>Directos USD/ha</span><strong>{formatoHa(calculo.directosHa)}</strong></article>
+        <article className="mc-kpi"><span>Comercialización</span><strong>{formatoHa(calculo.comercialHa)}</strong></article>
+        <article className="mc-kpi"><span>Margen bruto USD/ha</span><strong>{formatoHa(calculo.margenHa)}</strong></article>
+        <article className="mc-kpi"><span>Indiferencia qq/ha</span><strong>{calculo.indiferenciaQq == null ? "s/d" : formatoHa(calculo.indiferenciaQq)}</strong></article>
+      </div>
+      {visibles.length === 0 ? (
+        <Formulario accion={cargarEjemplo} boton={`Cargar ejemplo de ${referencia.nombre}`}>
+          <input type="hidden" name="campanaId" value={campanaId} />
+          <input type="hidden" name="cultivo" value={cultivo} />
+          <p className="mc-note">Todavía no hay ítems para este cultivo.</p>
+        </Formulario>
+      ) : (
+        <>
+          {GRUPOS.map((grupo) => {
+            const delGrupo = visibles.filter((linea) => linea.grupo === grupo);
+            const subtotal = delGrupo.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
+            return (
+              <details key={grupo} className="mc-acc" open>
+                <summary>
+                  <span>{ETIQUETA_GRUPO[grupo]} · {delGrupo.length} ítems</span>
+                  <span className="mc-num">{formatoHa(subtotal)} USD/ha · {calculo.totalHa ? formatoHa((subtotal / calculo.totalHa) * 100) : "s/d"}%</span>
+                </summary>
+                <div className="mc-sub">
+                  {CLASIFICACIONES.map((clasificacion) => {
+                    const items = delGrupo.filter((linea) => linea.clasificacion === clasificacion);
+                    if (items.length === 0) return null;
+                    const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
+                    return (
+                      <details key={clasificacion} className="mc-acc" open>
+                        <summary>
+                          <span>{ETIQUETA_CLASIFICACION[clasificacion]} · {items.length}</span>
+                          <span className="mc-num">{formatoHa(parcial)} USD/ha · {calculo.totalHa ? formatoHa((parcial / calculo.totalHa) * 100) : "s/d"}%</span>
+                        </summary>
+                        <table className="mc-table">
+                          <thead>
+                            <tr>
+                              <th>Ítem</th>
+                              <th>Unidad</th>
+                              <th className="num">Dosis/ha</th>
+                              <th className="num">USD unit.</th>
+                              <th className="num">USD/ha</th>
+                              <th />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {items.map((linea) => (
+                              <tr key={linea.id}>
+                                <td>{linea.nombre}</td>
+                                <td>{linea.unidad}</td>
+                                <td className="num">{linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : formatoNum(linea.dosis)}</td>
+                                <td className="num">{linea.costoUnitario == null ? "s/d" : formatoNum(linea.costoUnitario)}</td>
+                                <td className="num">{formatoHa(usd.get(linea.clave) ?? 0)}</td>
+                                <td><button type="button" className="mc-btn" onClick={() => setEditando(linea)}>Editar</button></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </details>
+                    );
+                  })}
+                </div>
+              </details>
+            );
+          })}
+          <button type="button" className="mc-btn" onClick={() => setNueva(true)}>Agregar ítem</button>
+        </>
+      )}
+      <Flete campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={km} largo={largo} tc={tc} flete={flete} />
+      <Drawer abierto={nueva || editando != null} titulo={editando ? "Editar ítem" : "Nuevo ítem"} onCerrar={() => { setNueva(false); setEditando(null); }}>
+        <Formulario accion={guardarLinea} boton="Guardar ítem">
+          <input type="hidden" name="campanaId" value={campanaId} />
+          <input type="hidden" name="cultivo" value={cultivo} />
+          <input type="hidden" name="lineaId" value={editando?.id ?? ""} />
+          <Campo nombre="nombre" etiqueta="Nombre" valor={editando?.nombre} />
+          <Select nombre="grupo" etiqueta="Tipo de costo" valor={editando?.grupo ?? "direct"} opciones={[["direct", "Costos directos"], ["commercial", "Gastos de comercialización"]]} />
+          <Select nombre="clasificacion" etiqueta="Clasificación" valor={editando?.clasificacion ?? "semilla"} opciones={CLASIFICACIONES.map((clave) => [clave, ETIQUETA_CLASIFICACION[clave]])} />
+          <Select nombre="modo" etiqueta="Cálculo" valor={editando?.modo ?? "quantity"} opciones={[["quantity", "Dosis por costo unitario"], ["income_percent", "Porcentaje del ingreso"], ["insured_percent", "Porcentaje del valor asegurado"], ["freight", "Flete corto + largo"]]} />
+          <Campo nombre="unidad" etiqueta="Unidad" valor={editando?.unidad ?? "Lts"} />
+          <Campo nombre="dosis" etiqueta="Dosis por ha" valor={editando?.dosis == null ? "" : String(editando.dosis)} />
+          <Campo nombre="costoUnitario" etiqueta="Costo unitario USD" valor={editando?.costoUnitario == null ? "" : String(editando.costoUnitario)} />
+          <Campo nombre="porcentaje" etiqueta="Porcentaje" valor={editando?.porcentaje == null ? "" : String(editando.porcentaje)} />
+        </Formulario>
+        {editando ? (
+          <form action={borrarLinea} style={{ marginTop: 12 }}>
+            <input type="hidden" name="campanaId" value={campanaId} />
+            <input type="hidden" name="cultivo" value={cultivo} />
+            <input type="hidden" name="lineaId" value={editando.id} />
+            <button type="submit" className="mc-btn">Eliminar ítem</button>
+          </form>
+        ) : null}
+      </Drawer>
+    </section>
+  );
+}
+
+function Flete({
+  campanaId,
+  cultivo,
+  tramos,
+  km,
+  largo,
+  tc,
+  flete,
+}: {
+  campanaId: string;
+  cultivo: CultivoClave;
+  tramos: TramoFlete[];
+  km: number;
+  largo: number;
+  tc: number;
+  flete: ReturnType<typeof desgloseFlete>;
+}) {
+  const lista = tramos.length > 0 ? tramos : TRAMOS_FLETE_CORTO;
+  return (
+    <details className="mc-acc" open>
+      <summary>
+        <span>Flete corto y flete largo</span>
+        <span className="mc-num">{flete ? `${formatoHa(flete.usdHa)} USD/ha` : "s/d"}</span>
+      </summary>
+      <div className="mc-sub">
+        <p className="mc-note">
+          {flete
+            ? `Corto ${formatoNum(flete.usdTnCorto)} USD/tn y ${formatoHa(flete.usdHaCorto)} USD/ha. Largo ${formatoNum(flete.usdTnLargo)} USD/tn y ${formatoHa(flete.usdHaLargo)} USD/ha. Tipo de cambio ${formatoNum(tc)}.`
+            : "Falta una tarifa o el tipo de cambio."}
+        </p>
+        <Formulario accion={guardarFlete} boton="Guardar flete">
+          <input type="hidden" name="campanaId" value={campanaId} />
+          <input type="hidden" name="cultivo" value={cultivo} />
+          <Campo nombre="km" etiqueta="Kilómetros cortos" valor={String(km)} />
+          <Campo nombre="largo" etiqueta="Flete largo (ARS/tn)" valor={String(largo)} />
+          <Campo nombre="tc" etiqueta="Tipo de cambio (pesos por dólar)" valor={String(tc)} />
+          <table className="mc-table">
+            <thead>
+              <tr>
+                <th>Tramo</th>
+                <th className="num">ARS/tn</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((tramo) => (
+                <tr key={tramo.desde}>
+                  <td>{tramo.desde === tramo.hasta ? `${tramo.desde} km` : `${tramo.desde} a ${tramo.hasta} km`}</td>
+                  <td className="num">
+                    <input name={`tarifa-${tramo.desde}`} defaultValue={String(tramo.tarifa)} inputMode="decimal" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Formulario>
+      </div>
+    </details>
+  );
+}
+
+function formatoNum(valor: number) {
+  return new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 }).format(valor);
+}
+
+function Campo({ nombre, etiqueta, valor }: { nombre: string; etiqueta: string; valor?: string }) {
+  return (
+    <label>
+      {etiqueta}
+      <input name={nombre} defaultValue={valor} />
+    </label>
+  );
+}
+
+function Select({ nombre, etiqueta, valor, opciones }: { nombre: string; etiqueta: string; valor: string; opciones: string[][] }) {
+  return (
+    <label>
+      {etiqueta}
+      <select name={nombre} defaultValue={valor}>
+        {opciones.map(([id, texto]) => (
+          <option key={id} value={id}>{texto}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
