@@ -35,27 +35,27 @@ const CLIMA_HECHO: Omit<ClimaEntry, "etiqueta">[] = [
     country: "US",
     countryLabel: "Estados Unidos",
     bullet:
-      "Mapa USDM 08/12 (publicado 10/12): semana más cálida de lo normal (8 a 16 °F arriba en Planicies, Midwest y Sur) y lluvias sobre lo normal; mejoras amplias de una clase en Missouri, Illinois, Indiana y Kentucky (más del doble de la lluvia normal), con D3 reducido en Missouri y eliminado del centro-este de Illinois; también mejora en Oklahoma, Arkansas, Luisiana, Mississippi, Tennessee, Alabama, oeste de Georgia, este de Wyoming, Nebraska, este de Colorado y sur de Kansas; empeora en zonas del oeste de Washington, sur de Dakota del Sur y Texas (el sur de Texas recibió menos del 25% de lo normal). 28,5% del país en sequía moderada o peor (31,6% la semana previa). CPC SDO (emitido 19/11, válido hasta 28/02/2027): El Niño fuerte como motor; persistencia en Grandes Lagos, alto Mississippi/Illinois y norte de las Planicies; mejora en el sur y la costa Este.",
+      "Mapa USDM 15/12 (publicado 17/12): semana más cálida de lo normal (6 a 12 °F arriba en Planicies del norte, alto Midwest y Noreste, tras el otoño más cálido en 132 años) y nuevas lluvias en el Sur y Este; mejoras amplias en el bajo valle del Mississippi (Arkansas, Luisiana, Mississippi y Tennessee recibieron 2 a 4 veces la lluvia normal en dos semanas), Carolinas, Virginia, Alabama, Georgia y sectores del Midwest; empeora en zonas del este de Texas (sur de Texas por debajo del 25% de la lluvia normal en el último mes), centro de Montana, este de las Dakotas y sur de Florida. 27,3% del país total en sequía moderada o peor (28,5% la semana previa; 32,7% en EE.UU. contiguo vs 34,1%). CPC SDO (emitido 17/12, válido hasta 31/03/2027): El Niño fuerte sostiene mejora y remoción en el Sudeste (>50% de prob. de lluvias sobre lo normal en EFM), costa Este, bajo Mississippi, sur de las Planicies y Sudoeste; persistencia en alto Mississippi y norte/centro de las Planicies; empeoramiento en norte de Idaho y oeste de Montana.",
     fuente: "US Drought Monitor · NOAA CPC Seasonal Drought Outlook",
-    fecha: "08–10/12/2026",
+    fecha: "15–17/12/2026",
     url: "https://droughtmonitor.unl.edu/Summary.aspx",
     secondaryUrl:
       "https://www.cpc.ncep.noaa.gov/products/expert_assessment/sdo_summary.php",
-    secondaryNote: "CPC Seasonal Drought Outlook emitido 19/11 (válido hasta 28/02/2027; próximo 17/12)",
+    secondaryNote: "CPC Seasonal Drought Outlook emitido 17/12 (válido hasta 31/03/2027; próximo 21/01/2027)",
   },
 ];
 
 const CURADO_ISO: Record<ClimaEntry["country"], string> = {
   AR: "2026-11-27",
   BR: "2026-12-11",
-  /** Publicación del mapa (el mapa en sí es del 08/12; la antigüedad mira esa fecha). */
-  US: "2026-12-10",
+  /** Publicación del mapa (el mapa en sí es del 15/12; la antigüedad mira esa fecha). */
+  US: "2026-12-17",
 };
 /** Fecha del dato de base que se muestra (no la de la corrida del cron). USDM = fecha del mapa. */
 const BASE_ISO: Record<ClimaEntry["country"], string> = {
   AR: "2026-11-27",
   BR: "2026-12-11",
-  US: "2026-12-08",
+  US: "2026-12-15",
 };
 /** Mes (portugués) del boletín INMET curado arriba */
 const INMET_CURADO = "dezembro/2026";
@@ -135,9 +135,9 @@ export async function getClima(opts: { blob?: ClimaBlobFile | null; now?: Date }
   const corrida = blob?.ultimaCorrida ?? null;
   const note = actualizadoAt
     ? vigente
-      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 11/12 · USDM 08–10/12 curados.`
-      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 11/12 · USDM 08–10/12.`
-    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 11/12 · USDM 08–10/12 · CPC 19/11";
+      ? `Pronóstico 7 días y USDM automáticos (act. ${hhmm(actualizadoAt)} ART) · boletines SMN 27/11 · INMET 11/12 · USDM 15–17/12 curados.`
+      : `último valor guardado — sin actualización automática desde ${hhmm(actualizadoAt)} ART; boletines curados SMN 27/11 · INMET 11/12 · USDM 15–17/12.`
+    : "último valor guardado — la actualización automática todavía no corrió; boletines curados SMN 27/11 · INMET 11/12 · USDM 15–17/12 · CPC 17/12";
 
   return {
     ok: true,

@@ -1,11 +1,51 @@
 {
- "asOf": "2026-12-17T09:50:00.000Z",
- "asOfArg": "17/12/2026, 06:50",
+ "asOf": "2026-12-18T09:50:00.000Z",
+ "asOfArg": "18/12/2026, 06:50",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 17/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 18/12/2026 ARG",
  "items": [
+  {
+   "title": "Alerta naranja del SMN para este viernes 18/12 por tormentas fuertes, granizo y ráfagas de más de 90 km/h (60 a 100 mm) en Santa Fe, Entre Ríos, Corrientes, Misiones y Santiago del Estero; alerta amarilla por lluvias intensas (20 a 45 mm) en Córdoba, Formosa, Tucumán y La Rioja",
+   "source": "La Nación (SMN)",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-y-lluvias-para-este-viernes-18-de-diciembre-nid18122026/",
+   "publishedAt": "2026-12-18T07:48:00.000Z",
+   "publishedAtArg": "18/12 04:48",
+   "text": "Alerta naranja del SMN para este viernes 18/12 por tormentas fuertes, granizo y ráfagas de más de 90 km/h (60 a 100 mm) en Santa Fe, Entre Ríos, Corrientes, Misiones y Santiago del Estero; alerta amarilla por lluvias intensas (20 a 45 mm) en Córdoba, Formosa, Tucumán y La Rioja",
+   "rank": 1
+  },
+  {
+   "title": "Aceiteros (FTCIODyARA) acordó con CIARA, CIAVEC y CARBIO un bono anual extraordinario de $2.443.340 (no remunerativo, a pagar en enero y febrero 2027), despejando riesgo de conflicto gremial en plantas aceiteras y puertos",
+   "source": "Ámbito",
+   "handle": "Ámbito",
+   "url": "https://www.ambito.com/politica/aceiteros-acordo-un-bono-anual-extraordinario-24-millones-n6357200",
+   "publishedAt": "2026-12-17T23:38:00.000Z",
+   "publishedAtArg": "17/12 20:38",
+   "text": "Aceiteros (FTCIODyARA) acordó con CIARA, CIAVEC y CARBIO un bono anual extraordinario de $2.443.340 (no remunerativo, a pagar en enero y febrero 2027), despejando riesgo de conflicto gremial en plantas aceiteras y puertos",
+   "rank": 2
+  },
+  {
+   "title": "BCR (GEA): la Región Núcleo recibió 80,5 mm promedio en la 1ª quincena de diciembre (casi el doble de la media de 43 mm); el 90% del maíz de 1ª llega a floración entre excelente y muy bueno, con nuevas lluvias previstas hasta el martes 22/12",
+   "source": "BCR (GEA)",
+   "handle": "BCR",
+   "url": "https://www.bcr.com.ar/es/mercados/gea/seguimiento-de-cultivos/informe-semanal-zona-nucleo/casi-el-doble-de-la-media-en-15",
+   "publishedAt": "2026-12-17T15:00:00.000Z",
+   "publishedAtArg": "17/12 12:00",
+   "text": "BCR (GEA): la Región Núcleo recibió 80,5 mm promedio en la 1ª quincena de diciembre (casi el doble de la media de 43 mm); el 90% del maíz de 1ª llega a floración entre excelente y muy bueno, con nuevas lluvias previstas hasta el martes 22/12",
+   "rank": 3
+  },
+  {
+   "title": "BCBA (PAS 17/12): mantiene en 25 Mt la estimación de trigo 2026/27 con demoras de cosecha por lluvias; soja sembrada al 67,8% (soja de 2ª al 34,5%, con falta de piso en Córdoba y Núcleo Norte) y maíz comercial al 68,5% (75,7% bueno a excelente)",
+   "source": "Mundo Agropecuario (BCBA)",
+   "handle": "Mundo Agropecuario",
+   "url": "https://mundoagropecuario.com/lluvias-soja-cosecha-trigo-argentina/",
+   "publishedAt": "2026-12-18T06:00:00.000Z",
+   "publishedAtArg": "18/12 03:00",
+   "text": "BCBA (PAS 17/12): mantiene en 25 Mt la estimación de trigo 2026/27 con demoras de cosecha por lluvias; soja sembrada al 67,8% (soja de 2ª al 34,5%, con falta de piso en Córdoba y Núcleo Norte) y maíz comercial al 68,5% (75,7% bueno a excelente)",
+   "rank": 4
+  },
   {
    "title": "Diputados convirtió en ley el nuevo régimen de biocombustibles por 15 años: amplía los cortes obligatorios de biodiésel y bioetanol (145 votos a favor, 69 en contra y 23 abstenciones), reclamo de Córdoba y Santa Fe",
    "source": "La Nación",
@@ -14,58 +54,7 @@
    "publishedAt": "2026-12-17T07:01:00.000Z",
    "publishedAtArg": "17/12 04:01",
    "text": "Diputados convirtió en ley el nuevo régimen de biocombustibles por 15 años: amplía los cortes obligatorios de biodiésel y bioetanol (145 votos a favor, 69 en contra y 23 abstenciones), reclamo de Córdoba y Santa Fe",
-   "rank": 1
-  },
-  {
-   "title": "Alerta naranja del SMN por tormentas fuertes o severas en Córdoba para este jueves 17/12, con 60 a 90 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Santa Fe, La Pampa y San Luis",
-   "source": "La Nación (SMN)",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/sociedad/hay-alerta-naranja-y-amarilla-por-tormentas-lluvias-y-nevadas-para-este-jueves-17-de-diciembre-las-nid17122026/",
-   "publishedAt": "2026-12-17T06:15:00.000Z",
-   "publishedAtArg": "17/12 03:15",
-   "text": "Alerta naranja del SMN por tormentas fuertes o severas en Córdoba para este jueves 17/12, con 60 a 90 mm, granizo y ráfagas de más de 90 km/h; alerta amarilla en Buenos Aires, Santa Fe, La Pampa y San Luis",
-   "rank": 2
-  },
-  {
-   "title": "Cofco colocará unas 300.000 toneladas de trigo argentino de la nueva cosecha 2026/27 en China: segundo año consecutivo de ventas a ese destino, tras las ~400.000 t de 2025/26 (primeras en 30 años)",
-   "source": "La Nación Campo",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/economia/campo/un-gigante-da-el-primer-paso-la-argentina-exportara-trigo-a-china-por-segundo-ano-consecutivo-y-nid16122026/",
-   "publishedAt": "2026-12-16T09:00:00.000Z",
-   "publishedAtArg": "16/12 06:00",
-   "rank": 3,
-   "text": "Cofco colocará unas 300.000 toneladas de trigo argentino de la nueva cosecha 2026/27 en China: segundo año consecutivo de ventas a ese destino, tras las ~400.000 t de 2025/26 (primeras en 30 años)"
-  },
-  {
-   "title": "Índice FADA: la participación del Estado en la renta agrícola subió de 58,2% a 60% en el último trimestre por la caída de precios de los granos y subas de costos de ~5%; en trigo llega a 77,2%",
-   "source": "TN (FADA)",
-   "handle": "TN",
-   "url": "https://tn.com.ar/campo/2026/12/16/por-la-caida-del-precio-de-los-granos-y-la-suba-de-costos-crecio-la-participacion-del-estado-en-la-renta-agricola/",
-   "publishedAt": "2026-12-16T17:42:00.000Z",
-   "publishedAtArg": "16/12 14:42",
-   "text": "Índice FADA: la participación del Estado en la renta agrícola subió de 58,2% a 60% en el último trimestre por la caída de precios de los granos y subas de costos de ~5%; en trigo llega a 77,2%",
-   "rank": 4
-  },
-  {
-   "title": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil",
-   "source": "Bichos de Campo (Valor Soja, Conab)",
-   "handle": "Bichos de Campo",
-   "url": "https://bichosdecampo.com/conab-vuelve-a-incrementar-la-estimacion-de-importacion-de-trigo-por-parte-de-brasil-y-anticipa-un-vaciamiento-de-existencias-internas/",
-   "publishedAt": "2026-12-15T20:48:00.000Z",
-   "publishedAtArg": "15/12 17:48",
-   "rank": 5,
-   "text": "Conab eleva a 9,24 Mt la importación de trigo de Brasil en 2026/27 (vs. 8,24 Mt hace un mes) por la mala calidad de la cosecha propia (4,98 Mt), con stock final de apenas 374.000 t; señala que la cosecha argentina ya presiona el precio del trigo de calidad en Brasil"
+   "rank": 5
   }
- ],
- "descartadas": [
-  "Conab safra 365,3 Mt (gov.br 15/12 09:00): cerca del límite de 48 h y repetida por Infocampo; queda la de importación de trigo",
-  "VISEC y Mesa de la Soja Responsable integran trazabilidad (Bichos de Campo 16/12): impacto menor en caja; queda sexta",
-  "Pauny allanada por tractores no entregados (Bichos de Campo 16/12) y emergencia por granizo frutihortícola en Cruz del Eje e Ischilín: fuera del foco granos",
-  "La Pampa prorrogó emergencia por sequía hasta junio 2027 (Infopico 16/12): fuera de la zona Córdoba/Santa Fe",
-  "Senado trata hoy el Presupuesto 2027 (NAP 14/12): no modifica retenciones; más de 48 h",
-  "Paro de prácticos (ANDigital, 3/8), régimen DJVE Res. 2101/2026 (Elonce, 3/12) y Sinograin (Awani): notas viejas con fecha actual en buscadores"
- ],
- "updatedAt": "2026-12-17T09:50:00.000Z",
- "updatedBy": "rutina matutina 17/12",
- "aviso": null
+ ]
 }
