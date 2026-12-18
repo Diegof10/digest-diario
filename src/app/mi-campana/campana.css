@@ -246,6 +246,16 @@ html[data-mc-theme="light"] .mc-root {
   white-space: nowrap;
 }
 
+.mc-kpi em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mc-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .mc-panel {
   background: var(--mc-surface);
   border: 1px solid var(--mc-border);

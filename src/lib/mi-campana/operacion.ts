@@ -1,5 +1,13 @@
 import { asignarCosto } from "@/lib/economics/costs";
 import { convertARSToUSD, valorizarAlquilerQq } from "@/lib/economics/conversions";
+import {
+  calcularEstructura,
+  claveCultivo,
+  desgloseFlete,
+  type CultivoClave,
+  type LineaEstructura,
+  type TramoFlete,
+} from "@/lib/mi-campana/estructura";
 import { equilibrioDelPlan, resultadoDePlan } from "@/lib/economics/scenarios";
 import {
   type MetodoAsignacion,
@@ -339,4 +347,89 @@ function alquilerPorHa(lote: LoteResultado): { usdHa: number | null; aviso?: str
   if (usd == null) return { usdHa: null, aviso: "el alquiler en pesos no tiene cotización A3500." };
   if (alquiler.unidad === "total") return { usdHa: usd / (lote.hectareas || 1) };
   return { usdHa: usd };
+}
+
+export type TarjetasCostos = {
+  directosUsd: number;
+  alquilerUsd: number;
+  indirectosUsd: number;
+  hectareas: number;
+};
+
+export function totalesTarjetasCostos(input: {
+  lotes: {
+    hectareas: number | null;
+    tenencia: "own" | "rented";
+    cultivo: string | null;
+    rindeQqHa: number | null;
+    precio: number | null;
+    monedaPrecio: Moneda | null;
+    alquiler: LoteResultado["alquiler"];
+  }[];
+  costos: {
+    clase: "direct" | "indirect";
+    importe: number;
+    moneda: Moneda;
+    unidad: "per_ha" | "total";
+    tasa: number | null;
+    fechaTasa: string | null;
+    hectareas: number | null;
+  }[];
+  estructuras: {
+    cultivo: CultivoClave;
+    lineas: LineaEstructura[];
+    km: number;
+    largo: number;
+    tc: number;
+    tramos: TramoFlete[];
+  }[];
+  tasaA3500: TasaCambio | null;
+}): TarjetasCostos {
+  let directosUsd = 0;
+  let alquilerUsd = 0;
+  let indirectosUsd = 0;
+  let hectareas = 0;
+  for (const costo of input.costos) {
+    const tasa = costo.tasa && costo.fechaTasa ? { tasa: costo.tasa, fecha: costo.fechaTasa, unidad: "ARS/USD" as const, fuente: FUENTE_A3500 } : input.tasaA3500;
+    const base = aUsd(costo.importe, costo.moneda, costo.moneda === "ARS" ? tasa : null);
+    if (base == null) continue;
+    const total = costo.unidad === "per_ha" ? base * Math.max(0, costo.hectareas ?? 0) : base;
+    if (costo.clase === "direct") directosUsd += total;
+    else indirectosUsd += total;
+  }
+  for (const lote of input.lotes) {
+    const ha = lote.hectareas != null && lote.hectareas > 0 ? lote.hectareas : 0;
+    hectareas += ha;
+    if (ha > 0 && lote.tenencia === "rented" && lote.alquiler) {
+      const porHa = alquilerPorHa({ ...lote, id: "", nombre: "", campo: "", directos: [], indirectos: [], hectareas: ha, tasaPrecio: null });
+      if (porHa.usdHa != null) alquilerUsd += porHa.usdHa * ha;
+    }
+    const clave = lote.cultivo ? claveCultivo(lote.cultivo) : null;
+    const estructura = clave ? input.estructuras.find((item) => item.cultivo === clave) : undefined;
+    if (!estructura || ha <= 0) continue;
+    const precioUsdT = precioToneladaUsd(lote.precio, lote.monedaPrecio, input.tasaA3500);
+    const rinde = lote.rindeQqHa ?? 0;
+    const flete = rinde > 0 ? desgloseFlete({ km: estructura.km, tramos: estructura.tramos, largoArsTn: estructura.largo, tc: estructura.tc, rindeQq: rinde }) : null;
+    const calculo = calcularEstructura({
+      lineas: estructura.lineas,
+      rindeQq: rinde,
+      precioQq: precioUsdT == null ? 0 : precioUsdT / 10,
+      fleteUsdHa: flete?.usdHa ?? 0,
+    });
+    directosUsd += (calculo.directosHa + calculo.comercialHa) * ha;
+  }
+  return { directosUsd, alquilerUsd, indirectosUsd, hectareas };
+}
+
+function precioToneladaUsd(precio: number | null, moneda: Moneda | null, tasa: TasaCambio | null): number | null {
+  if (precio == null || !moneda) return null;
+  return aUsd(precio, moneda, tasa);
+}
+
+export function textoTarjetaUsd(total: number, hectareas: number): { valor: string; detalle: string } {
+  const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+  return {
+    valor: `USD ${numero.format(total)}`,
+    detalle: hectareas > 0 ? `${numero.format(total / hectareas)} USD/ha` : "s/d",
+  };
 }

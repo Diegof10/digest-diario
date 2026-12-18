@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import VistaCostos from "@/components/mi-campana/VistaCostos";
 import VistaEstructura, { type LineaGuardada } from "@/components/mi-campana/VistaEstructura";
-import { FLETE_LARGO_DEFAULT, KM_CORTOS_DEFAULT, TC_REFERENCIA, type CultivoClave, type TramoFlete } from "@/lib/mi-campana/estructura";
+import { FLETE_LARGO_DEFAULT, KM_CORTOS_DEFAULT, TC_REFERENCIA, type CultivoClave, type LineaEstructura, type TramoFlete } from "@/lib/mi-campana/estructura";
+import { textoTarjetaUsd, totalesTarjetasCostos } from "@/lib/mi-campana/operacion";
+import { FUENTE_A3500, type Moneda, type TasaCambio } from "@/lib/economics/types";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function CostosPage({
@@ -23,14 +25,19 @@ export default async function CostosPage({
   const { data: campos } = await supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null);
   const { data: lotes } = await supabase
     .from("campaign_fields")
-    .select("id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_qq_per_ha")
+    .select("id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_qq_per_ha, rent_price_used, rent_price_currency, rent_price_date, rent_crop_id")
     .eq("campaign_id", id)
     .eq("user_id", auth.user.id)
     .is("deleted_at", null);
-  const { data: planes } = await supabase.from("crop_plans").select("campaign_field_id, expected_yield").eq("campaign_id", id).is("deleted_at", null);
+  const { data: planes } = await supabase
+    .from("crop_plans")
+    .select("campaign_field_id, crop_id, expected_yield, expected_price, price_currency")
+    .eq("campaign_id", id)
+    .is("deleted_at", null);
+  const { data: cultivos } = await supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null);
   const { data: costos } = await supabase
     .from("costs")
-    .select("id, description, amount, currency, unit_type, cost_class, allocation_method")
+    .select("id, description, amount, currency, unit_type, cost_class, allocation_method, exchange_rate, rate_effective_date, campaign_field_id")
     .eq("campaign_id", id)
     .is("deleted_at", null);
   const nombres = new Map((campos ?? []).map((campo) => [campo.id, campo.name]));
@@ -56,13 +63,23 @@ export default async function CostosPage({
     .order("km_from");
   const { data: tasas } = await supabase
     .from("exchange_rates")
-    .select("rate")
+    .select("rate, effective_date")
     .eq("campaign_id", id)
     .is("deleted_at", null)
-    .order("effective_date", { ascending: false })
-    .limit(1);
+    .order("effective_date", { ascending: false });
+  const { data: asignaciones } = await supabase
+    .from("cost_allocations")
+    .select("cost_id, allocated_hectares, campaign_field_id")
+    .eq("campaign_id", id)
+    .is("deleted_at", null);
   const ajuste = (ajustes ?? []).find((item) => item.crop_key === cultivoInicial);
-  const tc = ajuste?.fx_override != null ? Number(ajuste.fx_override) : tasas?.[0]?.rate != null ? Number(tasas[0].rate) : TC_REFERENCIA;
+  const tasaUltima: TasaCambio | null = tasas?.[0]
+    ? { tasa: Number(tasas[0].rate), fecha: tasas[0].effective_date, unidad: "ARS/USD", fuente: FUENTE_A3500 }
+    : null;
+  const tc = ajuste?.fx_override != null ? Number(ajuste.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA;
+  const porFecha = new Map((tasas ?? []).map((tasa) => [tasa.effective_date, Number(tasa.rate)]));
+  const nombresCultivo = new Map((cultivos ?? []).map((cultivo) => [cultivo.id, cultivo.name]));
+  const hectareasCampo = new Map((lotes ?? []).map((lote) => [lote.id, lote.hectares == null ? null : Number(lote.hectares)]));
   const tramos: TramoFlete[] = (tramosDb ?? []).map((tramo) => ({
     desde: Number(tramo.km_from),
     hasta: tramo.km_to == null ? Number(tramo.km_from) : Number(tramo.km_to),
@@ -82,6 +99,73 @@ export default async function CostosPage({
     porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
     orden: linea.sort_order,
   }));
+  const estructuras = (["maiz", "soja", "trigo"] as const)
+    .map((clave) => {
+      const delCultivo = lineasVista.filter((linea) => linea.cultivo === clave);
+      if (delCultivo.length === 0) return null;
+      const propio = (ajustes ?? []).find((item) => item.crop_key === clave);
+      const tipoCambio = propio?.fx_override != null ? Number(propio.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA;
+      return {
+        cultivo: clave,
+        lineas: delCultivo as LineaEstructura[],
+        km: propio?.short_km == null ? KM_CORTOS_DEFAULT : Number(propio.short_km),
+        largo: propio?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(propio.long_ars_tn),
+        tc: tipoCambio,
+        tramos,
+      };
+    })
+    .filter((item) => item != null);
+  const totales = totalesTarjetasCostos({
+    tasaA3500: tasaUltima,
+    estructuras,
+    costos: (costos ?? [])
+      .filter((costo) => costo.cost_class === "direct" || costo.cost_class === "indirect")
+      .map((costo) => ({
+        clase: costo.cost_class as "direct" | "indirect",
+        importe: Number(costo.amount),
+        moneda: (costo.currency === "ARS" ? "ARS" : "USD") as Moneda,
+        unidad: (costo.unit_type === "per_ha" ? "per_ha" : "total") as "per_ha" | "total",
+        tasa: costo.exchange_rate == null ? null : Number(costo.exchange_rate),
+        fechaTasa: costo.rate_effective_date,
+        hectareas: hectareasDeCosto(costo.id, costo.campaign_field_id, asignaciones ?? [], hectareasCampo),
+      })),
+    lotes: (lotes ?? []).map((lote) => {
+      const plan = (planes ?? []).find((item) => item.campaign_field_id === lote.id);
+      const fecha = lote.rent_price_date;
+      const tasaFecha = fecha && porFecha.has(fecha) ? porFecha.get(fecha)! : null;
+      const dinero = lote.rent_unit === "per_ha" || lote.rent_unit === "total";
+      return {
+        hectareas: lote.hectares == null ? null : Number(lote.hectares),
+        tenencia: lote.tenure_type === "rented" ? ("rented" as const) : ("own" as const),
+        cultivo: plan ? nombresCultivo.get(plan.crop_id) ?? null : null,
+        rindeQqHa: plan?.expected_yield == null ? null : Number(plan.expected_yield),
+        precio: plan?.expected_price == null ? null : Number(plan.expected_price),
+        monedaPrecio: plan?.price_currency === "ARS" || plan?.price_currency === "USD" ? plan.price_currency : null,
+        alquiler:
+          lote.tenure_type === "rented"
+            ? {
+                unidad: lote.rent_unit,
+                importe: lote.rent_amount == null ? null : Number(lote.rent_amount),
+                moneda: lote.rent_currency === "ARS" || lote.rent_currency === "USD" ? lote.rent_currency : null,
+                qqHa: lote.rent_qq_per_ha == null ? null : Number(lote.rent_qq_per_ha),
+                precio: lote.rent_price_used == null ? null : Number(lote.rent_price_used),
+                monedaPrecio: lote.rent_price_currency === "ARS" || lote.rent_price_currency === "USD" ? lote.rent_price_currency : null,
+                fecha,
+                grano: lote.rent_crop_id,
+                tasa:
+                  lote.rent_unit === "per_qq_ha" && tasaFecha && fecha
+                    ? { tasa: tasaFecha, fecha, unidad: "ARS/USD" as const, fuente: FUENTE_A3500 }
+                    : dinero && tasaUltima
+                      ? tasaUltima
+                      : null,
+              }
+            : null,
+      };
+    }),
+  });
+  const tarjetaDirectos = textoTarjetaUsd(totales.directosUsd, totales.hectareas);
+  const tarjetaAlquiler = textoTarjetaUsd(totales.alquilerUsd, totales.hectareas);
+  const tarjetaIndirectos = textoTarjetaUsd(totales.indirectosUsd, totales.hectareas);
   return (
     <>
       <VistaEstructura
@@ -127,10 +211,32 @@ export default async function CostosPage({
             nombre: lote.name,
             detalle: describirAlquiler(lote.rent_unit, lote.rent_amount, lote.rent_currency, lote.rent_qq_per_ha),
           }))}
+        tarjetas={{
+          directos: tarjetaDirectos.valor,
+          directosHa: tarjetaDirectos.detalle,
+          alquileres: tarjetaAlquiler.valor,
+          alquileresHa: tarjetaAlquiler.detalle,
+          indirectos: tarjetaIndirectos.valor,
+          indirectosHa: tarjetaIndirectos.detalle,
+        }}
       />
     </Suspense>
     </>
   );
+}
+
+function hectareasDeCosto(
+  costoId: string,
+  campoId: string | null,
+  asignaciones: { cost_id: string; allocated_hectares: number | null; campaign_field_id: string | null }[],
+  hectareasCampo: Map<string, number | null>,
+) {
+  const delCosto = asignaciones.filter((fila) => fila.cost_id === costoId);
+  const suma = delCosto.reduce((total, fila) => total + (fila.allocated_hectares == null ? 0 : Number(fila.allocated_hectares)), 0);
+  if (suma > 0) return suma;
+  if (campoId && hectareasCampo.get(campoId)) return hectareasCampo.get(campoId) ?? null;
+  const campo = delCosto.find((fila) => fila.campaign_field_id)?.campaign_field_id;
+  return campo ? hectareasCampo.get(campo) ?? null : null;
 }
 
 function describirAlquiler(unidad: string | null, importe: number | null, moneda: string | null, qq: number | null) {

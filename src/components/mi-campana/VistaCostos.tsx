@@ -16,11 +16,20 @@ export default function VistaCostos({
   costos,
   lotes,
   contratos,
+  tarjetas,
 }: {
   campanaId: string;
   costos: Costo[];
   lotes: Lote[];
   contratos: { nombre: string; detalle: string }[];
+  tarjetas: {
+    directos: string;
+    directosHa: string;
+    alquileres: string;
+    alquileresHa: string;
+    indirectos: string;
+    indirectosHa: string;
+  };
 }) {
   const params = useSearchParams();
   const pathname = usePathname();
@@ -37,9 +46,9 @@ export default function VistaCostos({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Directos", valor: String(directos.length) },
-          { etiqueta: "Alquileres", valor: String(contratos.length) },
-          { etiqueta: "Indirectos", valor: String(indirectos.length) },
+          { etiqueta: "Directos", valor: tarjetas.directos, detalle: tarjetas.directosHa },
+          { etiqueta: "Alquileres", valor: tarjetas.alquileres, detalle: tarjetas.alquileresHa },
+          { etiqueta: "Indirectos", valor: tarjetas.indirectos, detalle: tarjetas.indirectosHa },
           { etiqueta: "Producción", valor: `${formatoHa(produccion)} qq` },
         ]}
       />
