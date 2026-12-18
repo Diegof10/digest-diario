@@ -3,6 +3,17 @@ import KpiStrip from "@/components/mi-campana/KpiStrip";
 import TablaResultados from "@/components/mi-campana/TablaResultados";
 import { presentar } from "@/lib/economics/conversions";
 import { armarResultados, type LoteResultado } from "@/lib/mi-campana/operacion";
+import {
+  FLETE_LARGO_DEFAULT,
+  KM_CORTOS_DEFAULT,
+  TC_REFERENCIA,
+  calcularEstructura,
+  claveCultivo,
+  desgloseFlete,
+  type CultivoClave,
+  type LineaEstructura,
+  type TramoFlete,
+} from "@/lib/mi-campana/estructura";
 import { FUENTE_A3500, type Moneda, type TasaCambio } from "@/lib/economics/types";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -98,7 +109,49 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
           : null,
     };
   });
-  const calculo = armarResultados(entrada);
+  const { data: lineasCosto } = await supabase
+    .from("campaign_cost_lines")
+    .select("crop_key, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
+    .eq("campaign_id", id)
+    .eq("user_id", auth.user.id)
+    .is("deleted_at", null);
+  const { data: ajustesFlete } = await supabase
+    .from("campaign_freight_settings")
+    .select("crop_key, short_km, long_ars_tn, fx_override")
+    .eq("campaign_id", id)
+    .eq("user_id", auth.user.id)
+    .is("deleted_at", null);
+  const { data: tramosFlete } = await supabase
+    .from("campaign_freight_brackets")
+    .select("km_from, km_to, rate_ars_tn")
+    .eq("campaign_id", id)
+    .eq("user_id", auth.user.id)
+    .is("deleted_at", null);
+  const tramos: TramoFlete[] = (tramosFlete ?? []).map((tramo) => ({
+    desde: Number(tramo.km_from),
+    hasta: tramo.km_to == null ? Number(tramo.km_from) : Number(tramo.km_to),
+    tarifa: Number(tramo.rate_ars_tn),
+  }));
+  const porCultivo = new Map<CultivoClave, LineaEstructura[]>();
+  for (const linea of lineasCosto ?? []) {
+    const clave = linea.crop_key as CultivoClave;
+    const lista = porCultivo.get(clave) ?? [];
+    lista.push({
+      clave: `${linea.crop_key}-${linea.sort_order}-${linea.name}`,
+      grupo: linea.group_kind === "commercial" ? "commercial" : "direct",
+      clasificacion: linea.classification,
+      nombre: linea.name,
+      modo: linea.mode,
+      unidad: linea.input_unit,
+      dosis: linea.dose_per_ha == null ? null : Number(linea.dose_per_ha),
+      costoUnitario: linea.unit_cost_usd == null ? null : Number(linea.unit_cost_usd),
+      porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
+      orden: linea.sort_order,
+    });
+    porCultivo.set(clave, lista);
+  }
+  const conEstructura = entrada.map((lote) => aplicarEstructura(lote, porCultivo, ajustesFlete ?? [], tramos, tasaGeneral?.tasa ?? TC_REFERENCIA));
+  const calculo = armarResultados(conEstructura);
   const avisos = [...calculo.avisos];
   if ((planes ?? []).some((plan) => plan.price_currency === "ARS")) {
     avisos.unshift(
@@ -148,6 +201,43 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
       ) : null}
     </>
   );
+}
+
+function aplicarEstructura(
+  lote: LoteResultado,
+  porCultivo: Map<CultivoClave, LineaEstructura[]>,
+  ajustes: { crop_key: string; short_km: number; long_ars_tn: number; fx_override: number | null }[],
+  tramos: TramoFlete[],
+  tcCampana: number,
+): LoteResultado {
+  const clave = lote.cultivo ? claveCultivo(lote.cultivo) : null;
+  const lineas = clave ? porCultivo.get(clave) : undefined;
+  if (!clave || !lineas?.length || lote.rindeQqHa == null || lote.precio == null || !lote.monedaPrecio) return lote;
+  const precioUsd = lote.monedaPrecio === "USD" ? lote.precio : lote.tasaPrecio ? lote.precio / lote.tasaPrecio.tasa : null;
+  if (precioUsd == null) return lote;
+  const ajuste = ajustes.find((item) => item.crop_key === clave);
+  const tc = ajuste?.fx_override != null ? Number(ajuste.fx_override) : tcCampana;
+  const flete = desgloseFlete({
+    km: ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
+    tramos,
+    largoArsTn: ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
+    tc,
+    rindeQq: lote.rindeQqHa,
+  });
+  const calculo = calcularEstructura({
+    lineas,
+    rindeQq: lote.rindeQqHa,
+    precioQq: precioUsd / 10,
+    fleteUsdHa: flete?.usdHa ?? 0,
+  });
+  return {
+    ...lote,
+    comercializacionPorHa: calculo.comercialHa,
+    directos: [
+      ...lote.directos,
+      { importe: calculo.directosHa, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null },
+    ],
+  };
 }
 
 function moneda(valor: string | null): Moneda | null {

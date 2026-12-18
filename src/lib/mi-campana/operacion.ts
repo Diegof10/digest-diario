@@ -180,6 +180,7 @@ export type LoteResultado = {
   tasaPrecio: TasaCambio | null;
   directos: { importe: number; moneda: Moneda; unidad: "per_ha" | "total"; tasa: number | null; fecha: string | null }[];
   indirectos: { importe: number; moneda: Moneda; tasa: number | null; fecha: string | null }[];
+  comercializacionPorHa?: number;
   alquiler: {
     unidad: "per_ha" | "per_qq_ha" | "total" | null;
     importe: number | null;
@@ -201,6 +202,7 @@ export type FilaResultado = {
   hectareas: number;
   ingreso: number;
   directos: number;
+  comercializacion: number;
   alquiler: number;
   indirectos: number;
   margenBruto: number;
@@ -242,11 +244,12 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
     if (alquilerHa.aviso) avisos.push(`${lote.nombre}: ${alquilerHa.aviso}`);
     if (alquilerHa.usdHa == null) continue;
     try {
+      const comercializacion = (lote.comercializacionPorHa ?? 0) * lote.hectareas;
       const plan = {
         hectareas: lote.hectareas,
         rindeQqHa: lote.rindeQqHa,
         precioUsdT: precioUsd,
-        directosPorHa: directos.usd / lote.hectareas,
+        directosPorHa: (directos.usd + comercializacion) / lote.hectareas,
         alquilerPorHa: alquilerHa.usdHa,
         indirectosPorHa: indirectos.usd / lote.hectareas,
       };
@@ -260,7 +263,8 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
         cultivo: lote.cultivo,
         hectareas: lote.hectareas,
         ingreso: resultado.ingresoTotal,
-        directos: resultado.directos,
+        directos: directos.usd,
+        comercializacion,
         alquiler: resultado.alquiler,
         indirectos: resultado.indirectos,
         margenBruto: resultado.margenBruto,

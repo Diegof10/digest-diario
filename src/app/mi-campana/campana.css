@@ -598,6 +598,36 @@ html[data-mc-theme="light"] .mc-root {
   box-shadow: 0 0 0 1px var(--mc-border);
 }
 
+.mc-acc {
+  border: 1px solid var(--mc-border);
+  border-radius: 10px;
+  background: var(--mc-surface);
+  overflow: hidden;
+}
+
+.mc-acc + .mc-acc,
+.mc-acc .mc-acc {
+  margin-top: 8px;
+}
+
+.mc-acc summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+}
+
+.mc-acc summary::-webkit-details-marker {
+  display: none;
+}
+
+.mc-acc .mc-sub {
+  padding: 0 8px 8px;
+}
+
 .mc-bar {
   display: flex;
   height: 8px;
