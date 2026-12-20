@@ -42,10 +42,10 @@ export default function VistaSimulador({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Resultado base", valor: presentar(base?.totales.resultado ?? 0, 2), detalle: base?.totales.resultadoHa == null ? "s/d" : `${presentar(base.totales.resultadoHa, 2)} USD/ha` },
-          { etiqueta: "Resultado simulado", valor: presentar(simulado?.totales.resultado ?? 0, 2), detalle: simulado?.totales.resultadoHa == null ? "s/d" : `${presentar(simulado.totales.resultadoHa, 2)} USD/ha` },
-          { etiqueta: "Diferencia", valor: presentar(simulado?.diferenciaAbsoluta ?? 0, 2) },
-          { etiqueta: "Variación", valor: simulado?.diferenciaPorcentual == null ? "s/d" : `${presentar(simulado.diferenciaPorcentual, 2)} %` },
+          { etiqueta: "Resultado base", valor: presentar(base?.totales.resultado ?? 0, 2), detalle: base?.totales.resultadoHa == null ? "s/d" : `${presentar(base.totales.resultadoHa, 2)} USD/ha`, icono: "tendencia", hero: true },
+          { etiqueta: "Resultado simulado", valor: presentar(simulado?.totales.resultado ?? 0, 2), detalle: simulado?.totales.resultadoHa == null ? "s/d" : `${presentar(simulado.totales.resultadoHa, 2)} USD/ha`, icono: "simulador" },
+          { etiqueta: "Diferencia", valor: presentar(simulado?.diferenciaAbsoluta ?? 0, 2), icono: "resultados" },
+          { etiqueta: "Variación", valor: simulado?.diferenciaPorcentual == null ? "s/d" : `${presentar(simulado.diferenciaPorcentual, 2)} %`, icono: "resultados" },
         ]}
       />
       {avisoPesos ? <p className="mc-note">{avisoPesos}</p> : null}

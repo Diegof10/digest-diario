@@ -67,12 +67,13 @@ export default function VistaCampos({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Hectáreas en lotes", valor: formatoHa(resumen.hectareasLotes) },
-          { etiqueta: "Campos", valor: String(resumen.campos) },
-          { etiqueta: "Lotes", valor: String(resumen.lotes) },
+          { etiqueta: "Hectáreas en lotes", valor: formatoHa(resumen.hectareasLotes), icono: "hectareas" },
+          { etiqueta: "Campos", valor: String(resumen.campos), icono: "campos" },
+          { etiqueta: "Lotes", valor: String(resumen.lotes), icono: "campos" },
           {
             etiqueta: "Propio / alquilado",
             valor: `${resumen.propios} / ${resumen.alquilados}`,
+            icono: "llave",
           },
         ]}
       />

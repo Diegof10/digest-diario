@@ -19,12 +19,32 @@ import {
 import { formatoHa } from "@/lib/mi-campana/presentacion";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
-import TablaCampana from "./TablaCampana";
+import { ICONO, Icono, type NombreIcono } from "./Iconos";
 
 export type LineaGuardada = LineaEstructura & { id: string; cultivo: CultivoClave };
 
 const CLASIFICACIONES: Clasificacion[] = ["semilla", "agroquimicos", "coadyuvantes", "fertilizantes", "labores", "seguro", "flete", "gastos"];
 const GRUPOS: GrupoCosto[] = ["direct", "commercial"];
+const COLOR_GRUPO: Record<Clasificacion, string> = {
+  semilla: "#4ADE80",
+  agroquimicos: "#38BDF8",
+  coadyuvantes: "#67E8F9",
+  fertilizantes: "#A78BFA",
+  labores: "#F59E0B",
+  seguro: "#F472B6",
+  flete: "#FB923C",
+  gastos: "#FACC15",
+};
+const ICONO_GRUPO: Record<Clasificacion, NombreIcono> = {
+  semilla: "semilla",
+  agroquimicos: "gota",
+  coadyuvantes: "gota",
+  fertilizantes: "matraz",
+  labores: "tractor",
+  seguro: "escudo",
+  flete: "camion",
+  gastos: "recibo",
+};
 
 export default function VistaEstructura({
   campanaId,
@@ -58,13 +78,18 @@ export default function VistaEstructura({
     fleteUsdHa: flete?.usdHa ?? 0,
   });
   const usd = new Map(calculo.filas.map((fila) => [fila.clave, fila.usdHa]));
+  const participacion = CLASIFICACIONES.map((clasificacion) => {
+    const items = visibles.filter((linea) => linea.clasificacion === clasificacion);
+    const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
+    return { clasificacion, parcial };
+  }).filter((fila) => fila.parcial > 0);
   return (
     <section className="mc-panel" style={{ padding: 14, display: "grid", gap: 12 }}>
       <div className="mc-panel-head" style={{ padding: 0, border: 0 }}>
         <h2>Estructura por cultivo</h2>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {(["maiz", "soja", "trigo"] as const).map((clave) => (
-            <button key={clave} type="button" className={`mc-btn${cultivo === clave ? " mc-btn-primary" : ""}`} onClick={() => setCultivo(clave)}>
+            <button key={clave} type="button" className={`mc-chip${cultivo === clave ? " on" : ""}`} onClick={() => setCultivo(clave)}>
               {REFERENCIA[clave].nombre}
             </button>
           ))}
@@ -73,9 +98,32 @@ export default function VistaEstructura({
       <p className="mc-note">
         Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. El margen bruto es el ingreso menos los costos directos. El resultado resta además la comercialización. En Resultados se usa el rinde y el precio de cada lote.
       </p>
+      <div className="mc-hero-costo">
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
+          <div>
+            <div className="mc-label">Costo total · {referencia.nombre}</div>
+            <strong className="mc-num">
+              {formatoHa(calculo.totalHa)} <small style={{ fontSize: 13, color: "var(--mc-muted)", fontWeight: 600 }}>USD/ha</small>
+            </strong>
+          </div>
+          <div style={{ marginLeft: "auto", textAlign: "right" }}>
+            <div className="mc-note">Costos directos</div>
+            <b className="mc-num">{formatoHa(calculo.directosHa)}</b>
+            <div className="mc-note" style={{ marginTop: 6 }}>Comercialización</div>
+            <b className="mc-num">{formatoHa(calculo.comercialHa)}</b>
+          </div>
+        </div>
+        <div className="mc-share" style={{ marginTop: 12 }} aria-hidden="true">
+          {participacion.map((fila) => (
+            <span key={fila.clasificacion} style={{ width: `${calculo.totalHa ? (fila.parcial / calculo.totalHa) * 100 : 0}%`, background: COLOR_GRUPO[fila.clasificacion] }} />
+          ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }} className="mc-note">
+          <span>Directos {calculo.totalHa ? formatoHa((calculo.directosHa / calculo.totalHa) * 100) : "s/d"} %</span>
+          <span>Comercialización {calculo.totalHa ? formatoHa((calculo.comercialHa / calculo.totalHa) * 100) : "s/d"} %</span>
+        </div>
+      </div>
       <div className="mc-kpis">
-        <article className="mc-kpi"><span>Directos USD/ha</span><strong>{formatoHa(calculo.directosHa)}</strong></article>
-        <article className="mc-kpi"><span>Comercialización</span><strong>{formatoHa(calculo.comercialHa)}</strong></article>
         <article className="mc-kpi"><span>Margen bruto USD/ha</span><strong>{formatoHa(calculo.margenHa)}</strong></article>
         <article className="mc-kpi"><span>Resultado USD/ha</span><strong>{formatoHa(calculo.resultadoHa)}</strong></article>
         <article className="mc-kpi"><span>Indif. directos qq/ha</span><strong>{calculo.indiferenciaDirectoQq == null ? "s/d" : formatoHa(calculo.indiferenciaDirectoQq)}</strong></article>
@@ -93,53 +141,60 @@ export default function VistaEstructura({
             const delGrupo = visibles.filter((linea) => linea.grupo === grupo);
             const subtotal = delGrupo.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
             return (
-              <details key={grupo} className="mc-acc" open>
-                <summary>
-                  <span>{ETIQUETA_GRUPO[grupo]} · {delGrupo.length} ítems</span>
-                  <span className="mc-num">{formatoHa(subtotal)} USD/ha · {calculo.totalHa ? formatoHa((subtotal / calculo.totalHa) * 100) : "s/d"}%</span>
-                </summary>
-                <div className="mc-sub">
-                  {CLASIFICACIONES.map((clasificacion) => {
-                    const items = delGrupo.filter((linea) => linea.clasificacion === clasificacion);
-                    if (items.length === 0) return null;
-                    const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
-                    return (
-                      <details key={clasificacion} className="mc-acc" open>
-                        <summary>
-                          <span>{ETIQUETA_CLASIFICACION[clasificacion]} · {items.length}</span>
-                          <span className="mc-num">{formatoHa(parcial)} USD/ha · {calculo.totalHa ? formatoHa((parcial / calculo.totalHa) * 100) : "s/d"}%</span>
-                        </summary>
-                        <TablaCampana>
-                          <table className="mc-table">
-                            <thead>
-                              <tr>
-                                <th>Ítem</th>
-                                <th>Unidad</th>
-                                <th className="num">Dosis/ha</th>
-                                <th className="num">USD unit.</th>
-                                <th className="num">USD/ha</th>
-                                <th />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {items.map((linea) => (
-                                <tr key={linea.id}>
-                                  <td>{linea.nombre}</td>
-                                  <td>{linea.unidad}</td>
-                                  <td className="num">{linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : formatoNum(linea.dosis)}</td>
-                                  <td className="num">{linea.costoUnitario == null ? "s/d" : formatoNum(linea.costoUnitario)}</td>
-                                  <td className="num">{formatoHa(usd.get(linea.clave) ?? 0)}</td>
-                                  <td><button type="button" className="mc-btn" onClick={() => setEditando(linea)}>Editar</button></td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </TablaCampana>
-                      </details>
-                    );
-                  })}
+              <div key={grupo} style={{ display: "grid", gap: 8 }}>
+                <div className="mc-sect">
+                  {ETIQUETA_GRUPO[grupo]}
+                  <b className="mc-num">{formatoHa(subtotal)} USD/ha</b>
                 </div>
-              </details>
+                {CLASIFICACIONES.map((clasificacion) => {
+                  const items = delGrupo.filter((linea) => linea.clasificacion === clasificacion);
+                  if (items.length === 0) return null;
+                  const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
+                  const maximo = Math.max(...CLASIFICACIONES.map((clave) => delGrupo.filter((linea) => linea.clasificacion === clave).reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0)), 1);
+                  return (
+                    <details key={clasificacion} className="mc-grupo" open={clasificacion === "agroquimicos" || items.length <= 2}>
+                      <summary>
+                        <span className="mc-grupo-icon" style={{ background: `${COLOR_GRUPO[clasificacion]}1F`, color: COLOR_GRUPO[clasificacion] }}>
+                          <Icono d={ICONO[ICONO_GRUPO[clasificacion]]} size={17} />
+                        </span>
+                        <span>
+                          <div className="mc-grupo-name">{ETIQUETA_CLASIFICACION[clasificacion]}</div>
+                          <div className="mc-grupo-count">{items.length} {items.length === 1 ? "ítem" : "ítems"}</div>
+                        </span>
+                        <span className="mc-grupo-val">
+                          <b className="mc-num">{formatoHa(parcial)}</b>
+                          <small>USD/ha</small>
+                          <em>{calculo.totalHa ? formatoHa((parcial / calculo.totalHa) * 100) : "s/d"} % del total</em>
+                        </span>
+                      </summary>
+                      <div className="mc-grupo-bar">
+                        <i style={{ width: `${(parcial / maximo) * 100}%`, background: COLOR_GRUPO[clasificacion] }} />
+                      </div>
+                      {items.map((linea) => {
+                        const usdHa = usd.get(linea.clave) ?? 0;
+                        const dosis = linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : `${formatoNum(linea.dosis)} ${linea.unidad}/ha`;
+                        const unitario = linea.costoUnitario == null ? "s/d" : `${formatoNum(linea.costoUnitario)} USD/${linea.unidad || "u"}`;
+                        return (
+                          <div key={linea.id} className="mc-item">
+                            <div>
+                              <div className="mc-item-name">{linea.nombre}</div>
+                              <div className="mc-item-meta">
+                                <span>{dosis}</span>
+                                <span>{unitario}</span>
+                              </div>
+                            </div>
+                            <div className="mc-item-val">
+                              <b className="mc-num">{formatoHa(usdHa)}</b>
+                              <small>USD/ha · {calculo.totalHa ? formatoHa((usdHa / calculo.totalHa) * 100) : "s/d"} %</small>
+                            </div>
+                            <button type="button" className="mc-btn" onClick={() => setEditando(linea)}>Editar</button>
+                          </div>
+                        );
+                      })}
+                    </details>
+                  );
+                })}
+              </div>
             );
           })}
           <button type="button" className="mc-btn" onClick={() => setNueva(true)}>Agregar ítem</button>

@@ -28,7 +28,7 @@ export default function TemaToggle() {
       }}
     >
       {tema === "dark" ? <Luna /> : <Sol />}
-      {tema === "dark" ? "Oscuro" : "Claro"}
+      {tema === "dark" ? "Claro" : "Oscuro"}
     </button>
   );
 }

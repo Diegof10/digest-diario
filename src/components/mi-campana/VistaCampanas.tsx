@@ -35,10 +35,10 @@ export default function VistaCampanas({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Campañas", valor: String(resumen.total) },
-          { etiqueta: "En USD", valor: String(resumen.usd) },
-          { etiqueta: "En ARS", valor: String(resumen.ars) },
-          { etiqueta: "Moneda base", valor: resumen.usd >= resumen.ars ? "USD" : "ARS" },
+          { etiqueta: "Campañas", valor: String(resumen.total), icono: "campanas" },
+          { etiqueta: "En USD", valor: String(resumen.usd), icono: "billetera" },
+          { etiqueta: "En ARS", valor: String(resumen.ars), icono: "recibo" },
+          { etiqueta: "Moneda base", valor: resumen.usd >= resumen.ars ? "USD" : "ARS", icono: "billetera" },
         ]}
       />
       <section className="mc-panel">

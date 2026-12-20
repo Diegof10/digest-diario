@@ -50,10 +50,10 @@ export default function VistaCultivos({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Hectáreas", valor: formatoHa(cuentas.total) },
-          { etiqueta: "Asignadas", valor: formatoHa(cuentas.asignadas) },
-          { etiqueta: "Sin cultivo", valor: formatoHa(cuentas.total - cuentas.asignadas) },
-          { etiqueta: "Cultivos", valor: String(cuentas.porCultivo.length) },
+          { etiqueta: "Hectáreas", valor: formatoHa(cuentas.total), icono: "hectareas" },
+          { etiqueta: "Asignadas", valor: formatoHa(cuentas.asignadas), icono: "cultivos" },
+          { etiqueta: "Sin cultivo", valor: formatoHa(cuentas.total - cuentas.asignadas), icono: "cultivos" },
+          { etiqueta: "Cultivos", valor: String(cuentas.porCultivo.length), icono: "semilla" },
         ]}
       />
       <div className="mc-panel" style={{ padding: 14 }}>

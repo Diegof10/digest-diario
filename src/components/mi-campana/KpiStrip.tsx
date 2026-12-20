@@ -1,11 +1,41 @@
-export default function KpiStrip({ items }: { items: { etiqueta: string; valor: string; detalle?: string }[] }) {
+import type { ReactNode } from "react";
+import AnilloMargen from "./AnilloMargen";
+import { ICONO, Icono, type NombreIcono } from "./Iconos";
+
+export type KpiItem = {
+  etiqueta: string;
+  valor: string;
+  detalle?: string;
+  icono?: NombreIcono;
+  hero?: boolean;
+  anillo?: number | null;
+  barra?: number | null;
+  extra?: ReactNode;
+};
+
+export default function KpiStrip({ items }: { items: KpiItem[] }) {
+  const conHero = items.some((item) => item.hero);
   return (
-    <div className="mc-kpis">
+    <div className={`mc-kpis${conHero ? " mc-kpis-hero" : ""}`}>
       {items.map((item) => (
-        <article key={item.etiqueta} className="mc-kpi">
-          <span>{item.etiqueta}</span>
+        <article key={item.etiqueta} className={`mc-kpi${item.hero ? " hero" : ""}`}>
+          <div className="mc-kpi-head">
+            {item.icono ? (
+              <span className="mc-kpi-icon">
+                <Icono d={ICONO[item.icono]} size={item.hero ? 15 : 14} />
+              </span>
+            ) : null}
+            <span>{item.etiqueta}</span>
+          </div>
+          {item.hero ? <AnilloMargen porcentaje={item.anillo ?? null} /> : null}
           <strong className="mc-num">{item.valor}</strong>
           {item.detalle ? <em className="mc-num">{item.detalle}</em> : null}
+          {item.barra != null ? (
+            <div className="mc-kpi-bar" aria-hidden="true">
+              <i style={{ width: `${Math.max(0, Math.min(100, item.barra))}%` }} />
+            </div>
+          ) : null}
+          {item.extra}
         </article>
       ))}
     </div>

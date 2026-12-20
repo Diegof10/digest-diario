@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import KpiStrip from "@/components/mi-campana/KpiStrip";
-import { cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
-import { indicadoresUltimaCampana } from "@/lib/mi-campana/resumen";
-import { crearClienteServidor } from "@/lib/supabase/server";
+import TableroResumen from "@/components/mi-campana/TableroResumen";
 import TablaCampana from "@/components/mi-campana/TablaCampana";
+import { cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
+import { tableroCampana } from "@/lib/mi-campana/resumen";
+import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function InicioCampana() {
   const supabase = await crearClienteServidor();
@@ -30,17 +30,14 @@ export default async function InicioCampana() {
   }
   const ultima = campanas[0];
   const { lotes } = await cargarLotesSimulables(ultima.id);
-  const indicadores = indicadoresUltimaCampana(lotes);
+  const tablero = tableroCampana(lotes);
   return (
     <>
-      <KpiStrip
-        items={[
-          { etiqueta: "Campañas", valor: String(campanas.length) },
-          { etiqueta: "Última", valor: ultima.name },
-          { etiqueta: "Hectáreas", valor: indicadores.hectareas },
-          { etiqueta: "Margen bruto", valor: indicadores.margen, detalle: indicadores.margenHa },
-          { etiqueta: "Resultado operativo", valor: indicadores.resultado, detalle: indicadores.resultadoHa },
-        ]}
+      <TableroResumen
+        tablero={tablero}
+        campanaId={ultima.id}
+        titulo="Resumen"
+        subtitulo={`Campaña ${ultima.name}${ultima.start_date ? ` · ${ultima.start_date}` : ""}${ultima.end_date ? ` al ${ultima.end_date}` : ""} · ${ultima.base_currency}`}
       />
       <section className="mc-panel">
         <div className="mc-panel-head">
@@ -51,28 +48,28 @@ export default async function InicioCampana() {
         </div>
         <TablaCampana>
           <table className="mc-table">
-          <thead>
-            <tr>
-              <th>Nombre</th>
-              <th>Inicio</th>
-              <th>Fin</th>
-              <th className="num">Moneda</th>
-            </tr>
-          </thead>
-          <tbody>
-            {campanas.slice(0, 6).map((campana) => (
-              <tr key={campana.id}>
-                <td>
-                  <Link href={`/mi-campana/${campana.id}`}>{campana.name}</Link>
-                </td>
-                <td className="mc-num">{campana.start_date ?? "s/d"}</td>
-                <td className="mc-num">{campana.end_date ?? "s/d"}</td>
-                <td className="num">{campana.base_currency}</td>
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th className="num">Moneda</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-          </TablaCampana>
+            </thead>
+            <tbody>
+              {campanas.slice(0, 6).map((campana) => (
+                <tr key={campana.id}>
+                  <td>
+                    <Link href={`/mi-campana/${campana.id}`}>{campana.name}</Link>
+                  </td>
+                  <td className="mc-num">{campana.start_date ?? "s/d"}</td>
+                  <td className="mc-num">{campana.end_date ?? "s/d"}</td>
+                  <td className="num">{campana.base_currency}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TablaCampana>
       </section>
     </>
   );
