@@ -57,15 +57,15 @@ export default function VistaCostos({
           { etiqueta: "Producción", valor: `${formatoHa(produccion)} qq`, icono: "cultivos" },
         ]}
       />
-      <div className="mc-tabs" role="tablist">
+      <div className="mc-tabs mc-tabs-3" role="tablist" aria-label="Tipo de costo">
         <button type="button" role="tab" aria-selected={clase === "direct"} onClick={() => setClase("direct")}>
-          Costos directos
+          Directos
         </button>
         <button type="button" role="tab" aria-selected={clase === "rent"} onClick={() => setClase("rent")}>
           Alquiler
         </button>
         <button type="button" role="tab" aria-selected={clase === "indirect"} onClick={() => setClase("indirect")}>
-          Costos indirectos
+          Indirectos
         </button>
       </div>
       {clase === "rent" ? (
