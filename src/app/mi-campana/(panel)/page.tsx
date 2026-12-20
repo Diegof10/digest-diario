@@ -4,6 +4,7 @@ import KpiStrip from "@/components/mi-campana/KpiStrip";
 import { cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
 import { indicadoresUltimaCampana } from "@/lib/mi-campana/resumen";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import TablaCampana from "@/components/mi-campana/TablaCampana";
 
 export default async function InicioCampana() {
   const supabase = await crearClienteServidor();
@@ -48,7 +49,8 @@ export default async function InicioCampana() {
             Ver todas
           </Link>
         </div>
-        <table className="mc-table">
+        <TablaCampana>
+          <table className="mc-table">
           <thead>
             <tr>
               <th>Nombre</th>
@@ -70,6 +72,7 @@ export default async function InicioCampana() {
             ))}
           </tbody>
         </table>
+          </TablaCampana>
       </section>
     </>
   );

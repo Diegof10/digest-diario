@@ -8,6 +8,7 @@ import AccionesFila from "./AccionesFila";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import KpiStrip from "./KpiStrip";
+import TablaCampana from "./TablaCampana";
 
 type Lote = { id: string; farmId: string; nombre: string; campo: string; hectareas: number | null; tenencia: string; produccionQq: number | null; alquiler: string };
 type Costo = { id: string; clase: string; descripcion: string; importe: number; moneda: string; unidad: string; metodo: string };
@@ -78,6 +79,7 @@ export default function VistaCostos({
           {contratos.length === 0 ? (
             <p className="mc-empty">No hay lotes alquilados.</p>
           ) : (
+            <TablaCampana>
             <table className="mc-table">
               <thead>
                 <tr>
@@ -94,6 +96,7 @@ export default function VistaCostos({
                 ))}
               </tbody>
             </table>
+            </TablaCampana>
           )}
         </section>
       ) : (
@@ -114,6 +117,7 @@ export default function VistaCostos({
         {visibles.length === 0 ? (
           <p className="mc-empty">Todavía no hay costos en este grupo.</p>
         ) : (
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -138,6 +142,7 @@ export default function VistaCostos({
               ))}
             </tbody>
           </table>
+          </TablaCampana>
         )}
       </section>
       )}

@@ -8,6 +8,7 @@ import Drawer from "./Drawer";
 import FarmForm from "./FarmForm";
 import FieldForm from "./FieldForm";
 import KpiStrip from "./KpiStrip";
+import TablaCampana from "./TablaCampana";
 
 type Campo = { id: string; farmId: string; nombre: string; totalHectares: number | null };
 type Lote = {
@@ -88,7 +89,8 @@ export default function VistaCampos({
           {campos.length === 0 ? (
             <p className="mc-empty">Todavía no hay campos.</p>
           ) : (
-            <table className="mc-table">
+            <TablaCampana>
+          <table className="mc-table">
               <thead>
                 <tr>
                   <th>Campo</th>
@@ -108,6 +110,7 @@ export default function VistaCampos({
                 ))}
               </tbody>
             </table>
+          </TablaCampana>
           )}
         </section>
         <section className="mc-panel">
@@ -120,7 +123,8 @@ export default function VistaCampos({
           {delActivo.length === 0 ? (
             <p className="mc-empty">Este campo no tiene lotes.</p>
           ) : (
-            <table className="mc-table">
+            <TablaCampana>
+          <table className="mc-table">
               <thead>
                 <tr>
                   <th>Lote</th>
@@ -146,6 +150,7 @@ export default function VistaCampos({
                 ))}
               </tbody>
             </table>
+          </TablaCampana>
           )}
         </section>
       </div>

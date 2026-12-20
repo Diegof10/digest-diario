@@ -3,6 +3,7 @@ import TablaResultados from "@/components/mi-campana/TablaResultados";
 import { presentar } from "@/lib/economics/conversions";
 import { cargarLotesSimulables, lotesConEstructura } from "@/lib/mi-campana/cargar-campana";
 import { armarResultados } from "@/lib/mi-campana/operacion";
+import TablaCampana from "@/components/mi-campana/TablaCampana";
 
 export default async function ResultadosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -35,6 +36,7 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
           <div className="mc-panel-head">
             <h2>Por cultivo</h2>
           </div>
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -53,6 +55,7 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
               ))}
             </tbody>
           </table>
+          </TablaCampana>
         </section>
       ) : null}
     </>

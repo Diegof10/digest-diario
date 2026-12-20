@@ -13,6 +13,7 @@ import {
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import KpiStrip from "./KpiStrip";
+import TablaCampana from "./TablaCampana";
 
 export default function VistaSimulador({
   campanaId,
@@ -56,7 +57,8 @@ export default function VistaSimulador({
           {lotes.length === 0 ? (
             <p className="mc-empty">No hay lotes para simular.</p>
           ) : (
-            <table className="mc-table">
+            <TablaCampana>
+          <table className="mc-table">
               <thead>
                 <tr>
                   <th>Lote</th>
@@ -77,6 +79,7 @@ export default function VistaSimulador({
                 ))}
               </tbody>
             </table>
+          </TablaCampana>
           )}
         </section>
         <section className="mc-panel">
@@ -86,6 +89,7 @@ export default function VistaSimulador({
               Ajustar simulación
             </button>
           </div>
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -114,6 +118,7 @@ export default function VistaSimulador({
               />
             </tbody>
           </table>
+          </TablaCampana>
           <p className="mc-note" style={{ padding: "0 14px 12px" }}>
             El margen bruto es ingresos menos costos directos. El resultado operativo resta comercialización, alquiler e indirectos. La simulación no cambia el presupuesto original.
           </p>
@@ -126,6 +131,7 @@ export default function VistaSimulador({
               {lote.nombre} · {lote.cultivo ?? "sin cultivo"}
             </h2>
           </div>
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -149,6 +155,7 @@ export default function VistaSimulador({
               })}
             </tbody>
           </table>
+          </TablaCampana>
         </section>
       ) : null}
       <section className="mc-panel">
@@ -158,6 +165,7 @@ export default function VistaSimulador({
         {guardados.length === 0 ? (
           <p className="mc-empty">Todavía no hay escenarios guardados.</p>
         ) : (
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -178,6 +186,7 @@ export default function VistaSimulador({
               ))}
             </tbody>
           </table>
+          </TablaCampana>
         )}
       </section>
       <Drawer abierto={panel} titulo="Ajustar simulación" onCerrar={() => setPanel(false)}>

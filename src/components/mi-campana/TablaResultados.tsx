@@ -1,5 +1,6 @@
 import { presentar } from "@/lib/economics/conversions";
 import type { FilaResultado } from "@/lib/mi-campana/operacion";
+import TablaCampana from "./TablaCampana";
 
 export default function TablaResultados({ filas, avisos }: { filas: FilaResultado[]; avisos: string[] }) {
   const maximo = Math.max(1, ...filas.map((fila) => Math.abs(fila.margenBruto)));
@@ -19,6 +20,7 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
         {filas.length === 0 ? (
           <p className="mc-empty">No hay un lote con cultivo, rinde y precio para calcular.</p>
         ) : (
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -69,6 +71,7 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
               ))}
             </tbody>
           </table>
+          </TablaCampana>
         )}
       </section>
     </>
