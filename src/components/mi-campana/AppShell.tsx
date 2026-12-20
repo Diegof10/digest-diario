@@ -56,7 +56,7 @@ export default function AppShell({
           <select
             id="campana-activa"
             className="mc-input"
-            value={idCampanaActiva(pathname) ?? ""}
+            value={idCampanaActiva(pathname) ?? (pathname === "/mi-campana" ? campanas[0]?.id ?? "" : "")}
             onChange={(evento) => {
               const id = evento.target.value;
               if (!id) return;
