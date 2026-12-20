@@ -27,6 +27,7 @@ describe("shell", () => {
     assert.equal(tituloSeccion("/mi-campana"), "Resumen");
     assert.equal(tituloSeccion("/mi-campana/campanas"), "Campañas");
     assert.equal(tituloSeccion("/mi-campana/abc/establecimientos"), "Campos y lotes");
+    assert.equal(tituloSeccion("/mi-campana/abc/simulador"), "Simulador");
     assert.equal(tituloSeccion("/mi-campana/abc", "Soja 26"), "Soja 26");
     assert.equal(idCampanaActiva("/mi-campana/abc/establecimientos"), "abc");
     assert.equal(idCampanaActiva("/mi-campana/campanas"), null);

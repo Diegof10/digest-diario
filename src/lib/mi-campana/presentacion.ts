@@ -20,6 +20,7 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
   if (pathname.endsWith("/cultivos")) return "Cultivos";
   if (pathname.endsWith("/costos")) return "Costos";
   if (pathname.endsWith("/resultados")) return "Resultados";
+  if (pathname.endsWith("/simulador")) return "Simulador";
   if (pathname.endsWith("/campanas") || pathname.endsWith("/nueva")) return "Campañas";
   if (/^\/mi-campana\/[^/]+$/.test(pathname)) return campana?.trim() || "Campaña";
   return "Resumen";
@@ -32,7 +33,7 @@ export function accionPrimaria(pathname: string): { href: string; etiqueta: stri
   if (cultivos) return { href: `/mi-campana/${cultivos[1]}/cultivos?panel=cultivo`, etiqueta: "+ Asignar cultivo" };
   const costos = pathname.match(/^\/mi-campana\/([^/]+)\/costos\/?$/);
   if (costos) return { href: `/mi-campana/${costos[1]}/costos?panel=costo`, etiqueta: "+ Nuevo costo" };
-  if (/\/resultados\/?$/.test(pathname)) return null;
+  if (/\/resultados\/?$/.test(pathname) || /\/simulador\/?$/.test(pathname)) return null;
   const detalle = pathname.match(/^\/mi-campana\/([^/]+)\/?$/);
   if (detalle && !["campanas", "nueva", "ingresar"].includes(detalle[1])) {
     return { href: `/mi-campana/${detalle[1]}/establecimientos`, etiqueta: "Campos y lotes" };

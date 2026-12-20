@@ -42,6 +42,10 @@ insert into public.costs (id, campaign_id, crop_plan_id, campaign_field_id, cate
 insert into public.crops (id, user_id, name) values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb9', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', 'Sorgo B');
 
+insert into public.scenarios (id, campaign_id, crop_plan_id, name, expected_yield, expected_price, price_currency) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7', 'Escenario A', 36, 280, 'USD'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', 'Escenario B', 70, 160, 'USD');
+
 create or replace function pg_temp.rechaza(p_sql text, p_paso text)
 returns void
 language plpgsql
@@ -98,6 +102,10 @@ begin
   if (select count(*) from public.crops where name = 'Sorgo B') <> 0 then
     raise exception 'A lee el cultivo propio de B';
   end if;
+  if (select count(*) from public.scenarios) <> 1
+     or (select name from public.scenarios) <> 'Escenario A' then
+    raise exception 'A no ve solo su escenario';
+  end if;
 end $$;
 commit;
 
@@ -124,6 +132,10 @@ begin
   update public.costs set amount = 1 where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb8';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'A modificó el costo de B'; end if;
+
+  update public.scenarios set name = 'Tomado' where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb10';
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'A modificó el escenario de B'; end if;
 
   delete from public.costs where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb8';
   get diagnostics n = row_count;
@@ -190,6 +202,19 @@ select pg_temp.rechaza(
     )
   $sql$,
   'A crea un plan en el lote de B'
+);
+select pg_temp.rechaza(
+  $sql$
+    insert into public.scenarios (campaign_id, crop_plan_id, name, expected_yield, expected_price, price_currency) values (
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7',
+      'Escenario ajeno',
+      30,
+      200,
+      'USD'
+    )
+  $sql$,
+  'A guarda un escenario en la campaña de B'
 );
 select pg_temp.rechaza(
   $sql$

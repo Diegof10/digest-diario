@@ -385,6 +385,7 @@ export function totalesTarjetasCostos(input: {
     largo: number;
     tc: number;
     tramos: TramoFlete[];
+    cortoArsTn?: number | null;
   }[];
   tasaA3500: TasaCambio | null;
 }): TarjetasCostos {
@@ -412,7 +413,7 @@ export function totalesTarjetasCostos(input: {
     if (!estructura || ha <= 0) continue;
     const precioUsdT = precioToneladaUsd(lote.precio, lote.monedaPrecio, input.tasaA3500);
     const rinde = lote.rindeQqHa ?? 0;
-    const flete = rinde > 0 ? desgloseFlete({ km: estructura.km, tramos: estructura.tramos, largoArsTn: estructura.largo, tc: estructura.tc, rindeQq: rinde }) : null;
+    const flete = rinde > 0 ? desgloseFlete({ km: estructura.km, tramos: estructura.tramos, largoArsTn: estructura.largo, tc: estructura.tc, rindeQq: rinde, cortoArsTn: estructura.cortoArsTn }) : null;
     const calculo = calcularEstructura({
       lineas: estructura.lineas,
       rindeQq: rinde,

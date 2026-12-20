@@ -1,10 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import VistaCultivos from "@/components/mi-campana/VistaCultivos";
+import { esUuid } from "@/lib/mi-campana/validar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function CultivosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!esUuid(id)) notFound();
   const supabase = await crearClienteServidor();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/mi-campana/ingresar");
