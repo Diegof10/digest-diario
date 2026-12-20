@@ -26,51 +26,54 @@ export default function VistaCampana({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Campaña", valor: campana.nombre },
-          { etiqueta: "Inicio", valor: campana.inicio ?? "s/d" },
-          { etiqueta: "Fin", valor: campana.fin ?? "s/d" },
-          { etiqueta: "Estado", valor: cerrada ? "Cerrada" : campana.estado === "active" ? "Activa" : "Borrador" },
+          { etiqueta: "Campaña", valor: campana.nombre, icono: "calendario" },
+          { etiqueta: "Inicio", valor: campana.inicio ?? "s/d", icono: "calendario" },
+          { etiqueta: "Fin", valor: campana.fin ?? "s/d", icono: "calendario" },
+          { etiqueta: "Estado", valor: cerrada ? "Cerrada" : campana.estado === "active" ? "Activa" : "Borrador", icono: "escudo" },
         ]}
       />
-      <div className="mc-split">
-        <section className="mc-panel">
-          <div className="mc-panel-head">
-            <h2>{campana.nombre}</h2>
-          </div>
-          <p className="mc-note" style={{ padding: "0 14px 12px" }}>
-            Moneda {campana.moneda}. Desde acá seguís con los campos, los lotes y el simulador.
-          </p>
-          <div className="mc-actions" style={{ padding: "0 14px 14px" }}>
-            <Link href={`/mi-campana/${campana.id}/establecimientos`} className="mc-btn mc-btn-primary">
-              Campos y lotes
-            </Link>
-            <Link href={`/mi-campana/${campana.id}/simulador`} className="mc-btn">
-              Simulador
-            </Link>
-          </div>
-        </section>
-        <section className="mc-panel">
-          <div className="mc-panel-head">
-            <h2>Campaña</h2>
-          </div>
-          <div className="mc-actions" style={{ padding: "0 14px 14px" }}>
-            {cerrada ? (
-              <button type="button" className="mc-btn mc-btn-primary" onClick={() => setPanel("reabrir")}>
-                Reabrir
-              </button>
-            ) : (
-              <>
-                <button type="button" className="mc-btn" onClick={() => setPanel("editar")}>
-                  Editar
-                </button>
-                <button type="button" className="mc-btn" onClick={() => setPanel("cerrar")}>
-                  Cerrar campaña
-                </button>
-              </>
-            )}
-          </div>
-        </section>
+      <div className="mc-cards">
+        <Link href={`/mi-campana/${campana.id}/establecimientos`} className="mc-card-link">
+          <span>Campos y lotes</span>
+          <strong>Armar la superficie</strong>
+        </Link>
+        <Link href={`/mi-campana/${campana.id}/cultivos`} className="mc-card-link">
+          <span>Cultivos</span>
+          <strong>Rinde y precio</strong>
+        </Link>
+        <Link href={`/mi-campana/${campana.id}/costos`} className="mc-card-link">
+          <span>Costos</span>
+          <strong>Estructura y gastos</strong>
+        </Link>
+        <Link href={`/mi-campana/${campana.id}/simulador`} className="mc-card-link">
+          <span>Simulador</span>
+          <strong>Probar otro escenario</strong>
+        </Link>
       </div>
+      <section className="mc-panel">
+        <div className="mc-panel-head">
+          <h2>{campana.nombre}</h2>
+        </div>
+        <p className="mc-note" style={{ padding: "0 14px 12px" }}>
+          Moneda {campana.moneda}. Desde acá seguís con los campos, los lotes y el simulador.
+        </p>
+        <div className="mc-actions" style={{ padding: "0 14px 14px" }}>
+          {cerrada ? (
+            <button type="button" className="mc-btn mc-btn-primary" onClick={() => setPanel("reabrir")}>
+              Reabrir
+            </button>
+          ) : (
+            <>
+              <button type="button" className="mc-btn" onClick={() => setPanel("editar")}>
+                Editar
+              </button>
+              <button type="button" className="mc-btn" onClick={() => setPanel("cerrar")}>
+                Cerrar campaña
+              </button>
+            </>
+          )}
+        </div>
+      </section>
       <Drawer abierto={panel === "editar"} titulo="Editar campaña" onCerrar={() => setPanel(null)}>
         <CampaignForm
           accion={editarCampana}

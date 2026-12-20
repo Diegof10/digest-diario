@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { panelPedido, resumirCampanas } from "@/lib/mi-campana/presentacion";
+import { panelPedido } from "@/lib/mi-campana/presentacion";
 import AccionesFila from "./AccionesFila";
 import CampaignForm from "./CampaignForm";
 import Drawer from "./Drawer";
@@ -18,11 +18,23 @@ export type CampanaFila = {
   moneda: string;
 };
 
+export type IndicadoresCampanas = {
+  hectareas: string;
+  margen: string;
+  margenHa: string;
+  resultado: string;
+  resultadoHa: string;
+  resultadoPct: number | null;
+  campana: string | null;
+};
+
 export default function VistaCampanas({
   campanas,
+  indicadores,
   forzarNueva = false,
 }: {
   campanas: CampanaFila[];
+  indicadores: IndicadoresCampanas;
   forzarNueva?: boolean;
 }) {
   const params = useSearchParams();
@@ -30,15 +42,13 @@ export default function VistaCampanas({
   const router = useRouter();
   const [cerrado, setCerrado] = useState(false);
   const abierta = !cerrado && panelPedido(forzarNueva ? "nueva" : params.get("panel"), ["nueva"]) === "nueva";
-  const resumen = resumirCampanas(campanas.map((campana) => campana.moneda));
   return (
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Campañas", valor: String(resumen.total) },
-          { etiqueta: "En USD", valor: String(resumen.usd) },
-          { etiqueta: "En ARS", valor: String(resumen.ars) },
-          { etiqueta: "Moneda base", valor: resumen.usd >= resumen.ars ? "USD" : "ARS" },
+          { etiqueta: "Resultado operativo", valor: indicadores.resultado, detalle: indicadores.resultadoHa, icono: "tendencia", hero: true, anillo: indicadores.resultadoPct },
+          { etiqueta: "Hectáreas", valor: indicadores.hectareas === "s/d" ? "s/d" : `${indicadores.hectareas} ha`, detalle: indicadores.campana ?? "s/d", icono: "hectareas" },
+          { etiqueta: "Margen bruto", valor: indicadores.margen, detalle: indicadores.margenHa, icono: "resultados" },
         ]}
       />
       <section className="mc-panel">

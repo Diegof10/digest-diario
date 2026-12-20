@@ -1,3 +1,4 @@
+import CascadaResultado, { armarPasosCascada } from "@/components/mi-campana/CascadaResultado";
 import KpiStrip from "@/components/mi-campana/KpiStrip";
 import TablaResultados from "@/components/mi-campana/TablaResultados";
 import { presentar } from "@/lib/economics/conversions";
@@ -17,19 +18,54 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
         : "Hay precios en pesos y la campaña no tiene una cotización A3500 cargada.",
     );
   }
+  const hectareas = calculo.filas.reduce((suma, fila) => suma + fila.hectareas, 0);
   const ingreso = calculo.filas.reduce((suma, fila) => suma + fila.ingreso, 0);
+  const directos = calculo.filas.reduce((suma, fila) => suma + fila.directos, 0);
   const margen = calculo.filas.reduce((suma, fila) => suma + fila.margenBruto, 0);
+  const extras = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion + fila.alquiler + fila.indirectos, 0);
   const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
+  const hay = calculo.filas.length > 0 && hectareas > 0;
+  const ha = (valor: number) => (hay ? `${presentar(valor / hectareas, 2)} USD/ha` : "s/d");
+  const pasos = hay
+    ? armarPasosCascada({
+        ingresos: ingreso,
+        directos,
+        margen,
+        extras,
+        resultado,
+        ingresosHa: ha(ingreso),
+        directosHa: ha(directos),
+        margenHa: ha(margen),
+        extrasHa: ha(extras),
+        resultadoHa: ha(resultado),
+        formato: (valor) => presentar(valor, 2),
+      })
+    : [];
   return (
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Ingresos USD", valor: presentar(ingreso, 2) },
-          { etiqueta: "Margen bruto", valor: presentar(margen, 2) },
-          { etiqueta: "Resultado operativo", valor: presentar(resultado, 2) },
-          { etiqueta: "Moneda de la campaña", valor: campana.moneda },
+          {
+            etiqueta: "Resultado operativo",
+            valor: hay ? `USD ${presentar(resultado, 2)}` : "s/d",
+            detalle: ha(resultado),
+            icono: "tendencia",
+            hero: true,
+            anillo: hay && ingreso !== 0 ? (resultado / ingreso) * 100 : null,
+          },
+          {
+            etiqueta: "Margen bruto",
+            valor: hay ? `USD ${presentar(margen, 2)}` : "s/d",
+            detalle: ha(margen),
+            icono: "resultados",
+            barra: hay && ingreso !== 0 ? (margen / ingreso) * 100 : null,
+          },
+          { etiqueta: "Ingresos", valor: hay ? `USD ${presentar(ingreso, 2)}` : "s/d", detalle: ha(ingreso), icono: "billetera" },
+          { etiqueta: "Costos directos", valor: hay ? `USD ${presentar(directos, 2)}` : "s/d", detalle: ha(directos), icono: "costos" },
         ]}
       />
+      <CascadaResultado pasos={pasos} />
+      <p className="mc-note">Moneda de la campaña: {campana.moneda}. El margen bruto es ingresos menos costos directos. El resultado operativo resta comercialización, alquiler e indirectos.</p>
       <TablaResultados filas={calculo.filas} avisos={avisos} />
       {calculo.porCultivo.length > 0 ? (
         <section className="mc-panel">

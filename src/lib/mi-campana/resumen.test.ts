@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { indicadoresUltimaCampana } from "./resumen";
+import { indicadoresUltimaCampana, tableroCampana } from "./resumen";
 import type { LoteSimulable } from "./simulador";
 
 const lote: LoteSimulable = {
@@ -38,5 +38,15 @@ describe("resumen de la última campaña", () => {
     assert.equal(incompleto.margen, "s/d");
     assert.equal(incompleto.resultado, "s/d");
     assert.equal(indicadoresUltimaCampana([]).hectareas, "s/d");
+  });
+
+  it("arma ingresos, directos y extras sin cambiar el margen ni el resultado", () => {
+    const tablero = tableroCampana([lote]);
+    assert.equal(tablero.ingresos, "USD 140.000,00");
+    assert.equal(tablero.directos, "USD 40.000,00");
+    assert.equal(tablero.extras, "USD 5.000,00");
+    assert.equal(tablero.margen, "USD 100.000,00");
+    assert.equal(tablero.resultado, "USD 95.000,00");
+    assert.equal(tablero.porLote.length, 1);
   });
 });

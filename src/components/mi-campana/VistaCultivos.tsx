@@ -42,6 +42,12 @@ export default function VistaCultivos({
   const panel = cerrado ? null : panelPedido(params.get("panel"), ["cultivo"]);
   const editando = filas.find((fila) => fila.loteId === params.get("lote"));
   const cuentas = hectareasCultivos(filas.map((fila) => ({ id: fila.loteId, hectareas: fila.hectareas, cultivo: fila.cultivo })));
+  const produccion = filas.reduce((suma, fila) => {
+    const rinde = Number(String(fila.rinde).replace(",", "."));
+    if (!fila.cultivo || fila.hectareas == null || !Number.isFinite(rinde) || rinde <= 0) return suma;
+    return suma + rinde * fila.hectareas;
+  }, 0);
+  const hayProduccion = filas.some((fila) => fila.cultivo && fila.hectareas != null && Number(String(fila.rinde).replace(",", ".")) > 0);
   function abrir(loteId?: string) {
     setCerrado(false);
     router.replace(loteId ? `${pathname}?panel=cultivo&lote=${loteId}` : `${pathname}?panel=cultivo`);
@@ -50,10 +56,10 @@ export default function VistaCultivos({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Hectáreas", valor: formatoHa(cuentas.total) },
-          { etiqueta: "Asignadas", valor: formatoHa(cuentas.asignadas) },
-          { etiqueta: "Sin cultivo", valor: formatoHa(cuentas.total - cuentas.asignadas) },
-          { etiqueta: "Cultivos", valor: String(cuentas.porCultivo.length) },
+          { etiqueta: "Hectáreas", valor: filas.length === 0 ? "s/d" : `${formatoHa(cuentas.total)} ha`, icono: "hectareas" },
+          { etiqueta: "Hectáreas asignadas", valor: filas.length === 0 ? "s/d" : `${formatoHa(cuentas.asignadas)} ha`, detalle: cuentas.total > 0 ? `${formatoHa((cuentas.asignadas / cuentas.total) * 100)} % de la superficie` : "s/d", icono: "cultivos" },
+          { etiqueta: "Hectáreas sin cultivo", valor: filas.length === 0 ? "s/d" : `${formatoHa(cuentas.total - cuentas.asignadas)} ha`, icono: "cultivos" },
+          { etiqueta: "Producción esperada", valor: hayProduccion ? `${formatoHa(produccion)} qq` : "s/d", detalle: hayProduccion && cuentas.asignadas > 0 ? `${formatoHa(produccion / cuentas.asignadas)} qq/ha` : "s/d", icono: "semilla" },
         ]}
       />
       <div className="mc-panel" style={{ padding: 14 }}>

@@ -51,10 +51,10 @@ export default function VistaCostos({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Directos", valor: tarjetas.directos, detalle: tarjetas.directosHa },
-          { etiqueta: "Alquileres", valor: tarjetas.alquileres, detalle: tarjetas.alquileresHa },
-          { etiqueta: "Indirectos", valor: tarjetas.indirectos, detalle: tarjetas.indirectosHa },
-          { etiqueta: "Producción", valor: `${formatoHa(produccion)} qq` },
+          { etiqueta: "Directos", valor: tarjetas.directos, detalle: tarjetas.directosHa, icono: "costos" },
+          { etiqueta: "Alquileres", valor: tarjetas.alquileres, detalle: tarjetas.alquileresHa, icono: "llave" },
+          { etiqueta: "Indirectos", valor: tarjetas.indirectos, detalle: tarjetas.indirectosHa, icono: "recibo" },
+          { etiqueta: "Producción", valor: `${formatoHa(produccion)} qq`, icono: "cultivos" },
         ]}
       />
       <div className="mc-tabs" role="tablist">
