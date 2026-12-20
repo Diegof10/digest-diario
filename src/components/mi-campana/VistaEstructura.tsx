@@ -19,6 +19,7 @@ import {
 import { formatoHa } from "@/lib/mi-campana/presentacion";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
+import TablaCampana from "./TablaCampana";
 
 export type LineaGuardada = LineaEstructura & { id: string; cultivo: CultivoClave };
 
@@ -108,30 +109,32 @@ export default function VistaEstructura({
                           <span>{ETIQUETA_CLASIFICACION[clasificacion]} · {items.length}</span>
                           <span className="mc-num">{formatoHa(parcial)} USD/ha · {calculo.totalHa ? formatoHa((parcial / calculo.totalHa) * 100) : "s/d"}%</span>
                         </summary>
-                        <table className="mc-table">
-                          <thead>
-                            <tr>
-                              <th>Ítem</th>
-                              <th>Unidad</th>
-                              <th className="num">Dosis/ha</th>
-                              <th className="num">USD unit.</th>
-                              <th className="num">USD/ha</th>
-                              <th />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {items.map((linea) => (
-                              <tr key={linea.id}>
-                                <td>{linea.nombre}</td>
-                                <td>{linea.unidad}</td>
-                                <td className="num">{linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : formatoNum(linea.dosis)}</td>
-                                <td className="num">{linea.costoUnitario == null ? "s/d" : formatoNum(linea.costoUnitario)}</td>
-                                <td className="num">{formatoHa(usd.get(linea.clave) ?? 0)}</td>
-                                <td><button type="button" className="mc-btn" onClick={() => setEditando(linea)}>Editar</button></td>
+                        <TablaCampana>
+                          <table className="mc-table">
+                            <thead>
+                              <tr>
+                                <th>Ítem</th>
+                                <th>Unidad</th>
+                                <th className="num">Dosis/ha</th>
+                                <th className="num">USD unit.</th>
+                                <th className="num">USD/ha</th>
+                                <th />
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody>
+                              {items.map((linea) => (
+                                <tr key={linea.id}>
+                                  <td>{linea.nombre}</td>
+                                  <td>{linea.unidad}</td>
+                                  <td className="num">{linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : formatoNum(linea.dosis)}</td>
+                                  <td className="num">{linea.costoUnitario == null ? "s/d" : formatoNum(linea.costoUnitario)}</td>
+                                  <td className="num">{formatoHa(usd.get(linea.clave) ?? 0)}</td>
+                                  <td><button type="button" className="mc-btn" onClick={() => setEditando(linea)}>Editar</button></td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </TablaCampana>
                       </details>
                     );
                   })}

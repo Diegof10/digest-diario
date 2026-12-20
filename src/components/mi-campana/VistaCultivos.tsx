@@ -9,6 +9,7 @@ import AccionesFila from "./AccionesFila";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import KpiStrip from "./KpiStrip";
+import TablaCampana from "./TablaCampana";
 
 export type FilaCultivo = {
   loteId: string;
@@ -72,7 +73,8 @@ export default function VistaCultivos({
             + Asignar cultivo
           </button>
         </div>
-        <table className="mc-table">
+        <TablaCampana>
+          <table className="mc-table">
           <thead>
             <tr>
               <th>Lote</th>
@@ -100,6 +102,7 @@ export default function VistaCultivos({
             ))}
           </tbody>
         </table>
+          </TablaCampana>
       </section>
       <Drawer
         abierto={panel === "cultivo"}

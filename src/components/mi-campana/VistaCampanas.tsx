@@ -8,6 +8,7 @@ import AccionesFila from "./AccionesFila";
 import CampaignForm from "./CampaignForm";
 import Drawer from "./Drawer";
 import KpiStrip from "./KpiStrip";
+import TablaCampana from "./TablaCampana";
 
 export type CampanaFila = {
   id: string;
@@ -47,6 +48,7 @@ export default function VistaCampanas({
         {campanas.length === 0 ? (
           <p className="mc-empty">Todavía no hay campañas.</p>
         ) : (
+          <TablaCampana>
           <table className="mc-table">
             <thead>
               <tr>
@@ -73,6 +75,7 @@ export default function VistaCampanas({
               ))}
             </tbody>
           </table>
+          </TablaCampana>
         )}
       </section>
       <Drawer

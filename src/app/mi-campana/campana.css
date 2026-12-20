@@ -285,8 +285,20 @@ html[data-mc-theme="light"] .mc-root {
   align-items: start;
 }
 
+.mc-tabla {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  background:
+    linear-gradient(to right, var(--mc-surface) 40%, transparent) left center / 18px 100% no-repeat local,
+    linear-gradient(to left, var(--mc-surface) 40%, transparent) right center / 18px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--mc-text) 18%, transparent), transparent) left center / 12px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--mc-text) 18%, transparent), transparent) right center / 12px 100% no-repeat scroll;
+}
+
 .mc-table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   font-size: 13px;
 }
@@ -307,6 +319,7 @@ html[data-mc-theme="light"] .mc-root {
   padding: 10px 12px;
   border-bottom: 1px solid var(--mc-border);
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .mc-table tr:last-child td {
@@ -612,7 +625,7 @@ html[data-mc-theme="light"] .mc-root {
   border: 1px solid var(--mc-border);
   border-radius: 10px;
   background: var(--mc-surface);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .mc-acc + .mc-acc,
@@ -623,7 +636,8 @@ html[data-mc-theme="light"] .mc-root {
 .mc-acc summary {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   padding: 10px 12px;
   cursor: pointer;
   list-style: none;
