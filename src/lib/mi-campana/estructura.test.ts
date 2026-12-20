@@ -7,6 +7,7 @@ import {
   costoSeguroHa,
   desgloseFlete,
   plantilla,
+  tarifaCortoUsada,
   tarifaFleteCorto,
 } from "./estructura";
 
@@ -20,6 +21,18 @@ describe("flete corto", () => {
     assert.equal(tarifaFleteCorto(170), 34000);
     assert.equal(tarifaFleteCorto(200), 34000);
     assert.equal(tarifaFleteCorto(-1), null);
+  });
+
+  it("los kilómetros eligen el costo del tramo y el costo manual se respeta", () => {
+    assert.equal(tarifaCortoUsada(15), 8769.59);
+    assert.equal(tarifaCortoUsada(16), 9824.8);
+    assert.equal(tarifaCortoUsada(15, TRAMOS_FLETE_CORTO, 9000), 9000);
+    const tabla = desgloseFlete({ km: 15, largoArsTn: 0, tc: 1000, rindeQq: 40 });
+    const manual = desgloseFlete({ km: 15, largoArsTn: 0, tc: 1000, rindeQq: 40, cortoArsTn: 9000 });
+    assert.ok(tabla && manual);
+    assert.ok(Math.abs((tabla?.tarifaCortoArsTn ?? 0) - 8769.59) < 1e-9);
+    assert.equal(manual?.tarifaCortoArsTn, 9000);
+    assert.ok(Math.abs((manual?.usdHa ?? 0) - (9000 / 1000) * 4) < 1e-9);
   });
 });
 
@@ -94,6 +107,6 @@ describe("fórmulas de la estructura", () => {
       fleteUsdHa: 0,
       extraFijoHa: 80,
     });
-    assert.ok(Math.abs(equilibrio.resultadoHa - 80) < 1e-6);
+    assert.ok(Math.abs(equilibrio.resultadoHa) < 1e-6);
   });
 });

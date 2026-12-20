@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validarCampana, validarEstablecimiento, validarLote } from "./validar";
+import { esUuid, validarCampana, validarEstablecimiento, validarLote } from "./validar";
+
+describe("identificadores", () => {
+  it("acepta solo un UUID", () => {
+    assert.equal(esUuid("11111111-1111-4111-8111-111111111111"), true);
+    assert.equal(esUuid("campana"), false);
+  });
+});
 
 describe("campaña", () => {
   it("exige nombre, fechas ordenadas y moneda", () => {

@@ -112,8 +112,23 @@ export function costoCantidadHa(dosis: number, costoUnitario: number): number {
   return dosis * costoUnitario;
 }
 
-export function desgloseFlete(input: { km: number; tramos?: TramoFlete[]; largoArsTn: number; tc: number; rindeQq: number }) {
-  const corto = tarifaFleteCorto(input.km, input.tramos);
+export function tarifaCortoUsada(km: number, tramos: TramoFlete[] = TRAMOS_FLETE_CORTO, manualArsTn?: number | null): number | null {
+  if (manualArsTn != null) {
+    if (!Number.isFinite(manualArsTn) || manualArsTn < 0) return null;
+    return manualArsTn;
+  }
+  return tarifaFleteCorto(km, tramos);
+}
+
+export function desgloseFlete(input: {
+  km: number;
+  tramos?: TramoFlete[];
+  largoArsTn: number;
+  tc: number;
+  rindeQq: number;
+  cortoArsTn?: number | null;
+}) {
+  const corto = tarifaCortoUsada(input.km, input.tramos, input.cortoArsTn);
   if (corto == null || !(input.tc > 0) || input.largoArsTn < 0 || input.rindeQq < 0) return null;
   const usdTnCorto = corto / input.tc;
   const usdTnLargo = input.largoArsTn / input.tc;
@@ -172,13 +187,14 @@ export function calcularEstructura(input: {
   const comercialHa = filas.filter((fila) => fila.grupo === "commercial").reduce((suma, fila) => suma + fila.usdHa, 0);
   const ingresoHa = ingresoPorHa(input.rindeQq, input.precioQq);
   const margenHa = ingresoHa - directosHa;
+  const extraHa = input.extraFijoHa ?? 0;
   return {
     ingresoHa,
     directosHa,
     comercialHa,
     totalHa: directosHa + comercialHa,
     margenHa,
-    resultadoHa: margenHa - comercialHa,
+    resultadoHa: margenHa - comercialHa - extraHa,
     indiferenciaDirectoQq: rindeIndiferencia(input, filas, "directos"),
     indiferenciaQq: rindeIndiferencia(input, filas, "totales"),
     filas,

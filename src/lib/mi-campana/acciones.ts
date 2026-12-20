@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { mensajeDeIngreso, validarIngreso, validarSolicitud } from "./acceso";
 import { validarCosto, validarCultivo, type DestinoCosto } from "./operacion";
 import { asegurarPerfil } from "./perfil";
-import { alquilerVacio, validarCampana, validarEstablecimiento, validarLote } from "./validar";
+import { validarEscenarioGuardado } from "./simulador";
+import { alquilerVacio, esUuid, validarCampana, validarEstablecimiento, validarLote } from "./validar";
 import { FUENTE_A3500 } from "@/lib/economics/types";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -82,6 +83,108 @@ export async function crearCampana(_prev: EstadoFormulario, form: FormData): Pro
     .single();
   if (error || !data) return { mensaje: mensajeDeBase(error, "No se pudo guardar la campaña.") };
   redirect(`/mi-campana/${data.id}`);
+}
+
+export async function editarCampana(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  if (!esUuid(campanaId)) return { mensaje: "La campaña no es válida." };
+  const validado = validarCampana({
+    nombre: String(form.get("nombre") ?? ""),
+    inicio: String(form.get("inicio") ?? ""),
+    fin: String(form.get("fin") ?? ""),
+    moneda: String(form.get("moneda") ?? ""),
+  });
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  const { supabase, userId } = await sesion();
+  const { data: actual } = await supabase
+    .from("campaigns")
+    .select("id, status")
+    .eq("id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!actual) return { mensaje: "No se encontró la campaña." };
+  if (actual.status === "closed") {
+    return { mensaje: "La campaña está cerrada. Reabrila con una confirmación antes de editarla." };
+  }
+  const { error } = await supabase
+    .from("campaigns")
+    .update({
+      name: validado.valor.nombre,
+      start_date: validado.valor.inicio,
+      end_date: validado.valor.fin,
+      base_currency: validado.valor.moneda,
+    })
+    .eq("id", campanaId)
+    .eq("user_id", userId);
+  if (error) return { mensaje: mensajeDeBase(error, "No se pudo editar la campaña.") };
+  redirect(`/mi-campana/${campanaId}`);
+}
+
+export async function cerrarCampana(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  if (!esUuid(campanaId)) return { mensaje: "La campaña no es válida." };
+  const { supabase, userId } = await sesion();
+  const { error } = await supabase
+    .from("campaigns")
+    .update({ status: "closed" })
+    .eq("id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null);
+  if (error) return { mensaje: mensajeDeBase(error, "No se pudo cerrar la campaña.") };
+  redirect(`/mi-campana/${campanaId}`);
+}
+
+export async function reabrirCampana(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  const nota = String(form.get("nota") ?? "").trim();
+  if (!esUuid(campanaId)) return { mensaje: "La campaña no es válida." };
+  if (!nota) return { mensaje: "Para reabrir la campaña hace falta una nota de confirmación." };
+  const { supabase } = await sesion();
+  const { error } = await supabase.rpc("reabrir_campana", { p_campaign_id: campanaId, p_note: nota });
+  if (error) return { mensaje: mensajeDeBase(error, "No se pudo reabrir la campaña.") };
+  redirect(`/mi-campana/${campanaId}`);
+}
+
+export async function guardarEscenario(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  if (!esUuid(campanaId)) return { mensaje: "La campaña no es válida." };
+  const validado = validarEscenarioGuardado({
+    nombre: String(form.get("nombre") ?? ""),
+    planId: String(form.get("planId") ?? ""),
+    rinde: String(form.get("rinde") ?? ""),
+    precio: String(form.get("precio") ?? ""),
+    moneda: String(form.get("moneda") ?? ""),
+  });
+  if (!validado.ok) return { mensaje: validado.mensaje };
+  if (!esUuid(validado.valor.planId)) return { mensaje: "El cultivo del escenario no es válido." };
+  const { supabase } = await sesion();
+  const { data: plan } = await supabase
+    .from("crop_plans")
+    .select("id, expected_yield, expected_price")
+    .eq("id", validado.valor.planId)
+    .eq("campaign_id", campanaId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!plan) return { mensaje: "No se encontró el cultivo de ese lote." };
+  const { error } = await supabase.from("scenarios").insert({
+    campaign_id: campanaId,
+    crop_plan_id: validado.valor.planId,
+    name: validado.valor.nombre,
+    expected_yield: validado.valor.rinde,
+    expected_price: validado.valor.precio,
+    price_currency: validado.valor.moneda,
+  });
+  if (error) return { mensaje: mensajeDeBase(error, "No se pudo guardar el escenario.") };
+  const { data: despues } = await supabase
+    .from("crop_plans")
+    .select("expected_yield, expected_price")
+    .eq("id", validado.valor.planId)
+    .maybeSingle();
+  if (!despues || Number(despues.expected_yield) !== Number(plan.expected_yield) || Number(despues.expected_price) !== Number(plan.expected_price)) {
+    return { mensaje: "El escenario no puede modificar el plan original." };
+  }
+  redirect(`/mi-campana/${campanaId}/simulador`);
 }
 
 export async function crearEstablecimiento(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
@@ -326,6 +429,60 @@ export async function guardarCosto(_prev: EstadoFormulario, form: FormData): Pro
   if (errorAsignacion) {
     await supabase.from("costs").delete().eq("id", costo.id).eq("campaign_id", campanaId);
     return { mensaje: mensajeDeBase(errorAsignacion, "No se pudo repartir el costo.") };
+  }
+  redirect(`/mi-campana/${campanaId}/costos`);
+}
+
+export async function editarCosto(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  const costoId = String(form.get("costoId") ?? "");
+  const descripcion = String(form.get("descripcion") ?? "").trim();
+  const importe = Number(String(form.get("importe") ?? "").trim().replace(",", "."));
+  if (!esUuid(campanaId) || !esUuid(costoId)) return { mensaje: "El costo no es válido." };
+  if (!descripcion) return { mensaje: "La descripción es obligatoria." };
+  if (!Number.isFinite(importe) || importe <= 0) return { mensaje: "El importe tiene que ser mayor que cero." };
+  const { supabase } = await sesion();
+  const { data: costo } = await supabase
+    .from("costs")
+    .select("id, amount")
+    .eq("id", costoId)
+    .eq("campaign_id", campanaId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!costo) return { mensaje: "No se encontró el costo." };
+  const anterior = Number(costo.amount);
+  const factor = anterior > 0 ? importe / anterior : 1;
+  const { data: asignaciones } = await supabase
+    .from("cost_allocations")
+    .select("id, allocated_amount")
+    .eq("cost_id", costoId)
+    .eq("campaign_id", campanaId)
+    .is("deleted_at", null);
+  if (factor < 1) {
+    for (const fila of asignaciones ?? []) {
+      const { error } = await supabase
+        .from("cost_allocations")
+        .update({ allocated_amount: Number(fila.allocated_amount) * factor })
+        .eq("id", fila.id)
+        .eq("campaign_id", campanaId);
+      if (error) return { mensaje: mensajeDeBase(error, "No se pudo actualizar el reparto del costo.") };
+    }
+  }
+  const { error } = await supabase
+    .from("costs")
+    .update({ description: descripcion, amount: importe })
+    .eq("id", costoId)
+    .eq("campaign_id", campanaId);
+  if (error) return { mensaje: mensajeDeBase(error, "No se pudo modificar el costo.") };
+  if (factor > 1) {
+    for (const fila of asignaciones ?? []) {
+      const { error: errorAsignacion } = await supabase
+        .from("cost_allocations")
+        .update({ allocated_amount: Number(fila.allocated_amount) * factor })
+        .eq("id", fila.id)
+        .eq("campaign_id", campanaId);
+      if (errorAsignacion) return { mensaje: mensajeDeBase(errorAsignacion, "No se pudo actualizar el reparto del costo.") };
+    }
   }
   redirect(`/mi-campana/${campanaId}/costos`);
 }

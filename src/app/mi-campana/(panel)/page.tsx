@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import KpiStrip from "@/components/mi-campana/KpiStrip";
-import { resumirCampanas } from "@/lib/mi-campana/presentacion";
+import { cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
+import { indicadoresUltimaCampana } from "@/lib/mi-campana/resumen";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function InicioCampana() {
@@ -26,15 +27,18 @@ export default async function InicioCampana() {
       </section>
     );
   }
-  const resumen = resumirCampanas(campanas.map((campana) => campana.base_currency));
+  const ultima = campanas[0];
+  const { lotes } = await cargarLotesSimulables(ultima.id);
+  const indicadores = indicadoresUltimaCampana(lotes);
   return (
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Campañas", valor: String(resumen.total) },
-          { etiqueta: "En USD", valor: String(resumen.usd) },
-          { etiqueta: "En ARS", valor: String(resumen.ars) },
-          { etiqueta: "Última", valor: campanas[0]?.name ?? "s/d" },
+          { etiqueta: "Campañas", valor: String(campanas.length) },
+          { etiqueta: "Última", valor: ultima.name },
+          { etiqueta: "Hectáreas", valor: indicadores.hectareas },
+          { etiqueta: "Margen bruto", valor: indicadores.margen, detalle: indicadores.margenHa },
+          { etiqueta: "Resultado operativo", valor: indicadores.resultado, detalle: indicadores.resultadoHa },
         ]}
       />
       <section className="mc-panel">

@@ -2,8 +2,9 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { guardarCosto } from "@/lib/mi-campana/acciones";
+import { editarCosto, guardarCosto } from "@/lib/mi-campana/acciones";
 import { formatoHa } from "@/lib/mi-campana/presentacion";
+import AccionesFila from "./AccionesFila";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import KpiStrip from "./KpiStrip";
@@ -13,12 +14,14 @@ type Costo = { id: string; clase: string; descripcion: string; importe: number; 
 
 export default function VistaCostos({
   campanaId,
+  cerrada = false,
   costos,
   lotes,
   contratos,
   tarjetas,
 }: {
   campanaId: string;
+  cerrada?: boolean;
   costos: Costo[];
   lotes: Lote[];
   contratos: { nombre: string; detalle: string }[];
@@ -38,6 +41,7 @@ export default function VistaCostos({
   const [cerrado, setCerrado] = useState(false);
   const abierto = !cerrado && params.get("panel") === "costo";
   const [elegidos, setElegidos] = useState<string[]>([]);
+  const [editando, setEditando] = useState<Costo | null>(null);
   const directos = costos.filter((costo) => costo.clase === "direct");
   const indirectos = costos.filter((costo) => costo.clase === "indirect");
   const visibles = clase === "direct" ? directos : indirectos;
@@ -117,6 +121,7 @@ export default function VistaCostos({
                 <th>Método</th>
                 <th className="num">Importe</th>
                 <th className="num">Moneda</th>
+                <th className="num">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -126,6 +131,9 @@ export default function VistaCostos({
                   <td>{etiquetaMetodo(costo.metodo)}</td>
                   <td className="num">{formatoHa(costo.importe)}</td>
                   <td className="num">{costo.moneda}{costo.unidad === "per_ha" ? " / ha" : ""}</td>
+                  <td>
+                    <AccionesFila onEditar={cerrada ? undefined : () => setEditando(costo)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -133,6 +141,22 @@ export default function VistaCostos({
         )}
       </section>
       )}
+      <Drawer abierto={editando != null} titulo="Modificar costo" onCerrar={() => setEditando(null)}>
+        {editando ? (
+          <Formulario accion={editarCosto} boton="Guardar cambios">
+            <input type="hidden" name="campanaId" value={campanaId} />
+            <input type="hidden" name="costoId" value={editando.id} />
+            <label>
+              Descripción
+              <input name="descripcion" defaultValue={editando.descripcion} />
+            </label>
+            <label>
+              Importe
+              <input name="importe" defaultValue={String(editando.importe)} />
+            </label>
+          </Formulario>
+        ) : null}
+      </Drawer>
       <Drawer
         abierto={abierto && clase !== "rent"}
         titulo={clase === "indirect" ? "Nuevo costo indirecto" : "Nuevo costo directo"}

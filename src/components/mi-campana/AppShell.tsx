@@ -50,7 +50,7 @@ export default function AppShell({
             onChange={(evento) => {
               const id = evento.target.value;
               if (!id) return;
-              const seccion = pathname.match(/\/(establecimientos|cultivos|costos|resultados)\/?$/)?.[1];
+              const seccion = pathname.match(/\/(establecimientos|cultivos|costos|resultados|simulador)\/?$/)?.[1];
               const destino = seccion ? `/mi-campana/${id}/${seccion}` : `/mi-campana/${id}`;
               router.push(destino);
               cerrarMenu();
@@ -108,7 +108,13 @@ export default function AppShell({
           ) : (
             <span className="mc-soon">Resultados</span>
           )}
-          <span className="mc-soon">Simulador</span>
+          {activa ? (
+            <Link href={`/mi-campana/${activa}/simulador`} aria-current={pathname.endsWith("/simulador") ? "page" : undefined}>
+              Simulador
+            </Link>
+          ) : (
+            <span className="mc-soon">Simulador</span>
+          )}
         </nav>
         <div className="mc-user">
           <div className="mc-user-row">

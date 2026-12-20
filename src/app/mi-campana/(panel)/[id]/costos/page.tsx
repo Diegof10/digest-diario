@@ -5,6 +5,7 @@ import VistaEstructura, { type LineaGuardada } from "@/components/mi-campana/Vis
 import { FLETE_LARGO_DEFAULT, KM_CORTOS_DEFAULT, TC_REFERENCIA, type CultivoClave, type LineaEstructura, type TramoFlete } from "@/lib/mi-campana/estructura";
 import { textoTarjetaUsd, totalesTarjetasCostos } from "@/lib/mi-campana/operacion";
 import { FUENTE_A3500, type Moneda, type TasaCambio } from "@/lib/economics/types";
+import { esUuid } from "@/lib/mi-campana/validar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function CostosPage({
@@ -15,12 +16,13 @@ export default async function CostosPage({
   searchParams: Promise<{ cultivo?: string }>;
 }) {
   const { id } = await params;
+  if (!esUuid(id)) notFound();
   const consulta = await searchParams;
   const cultivoInicial: CultivoClave = consulta.cultivo === "soja" || consulta.cultivo === "trigo" ? consulta.cultivo : "maiz";
   const supabase = await crearClienteServidor();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/mi-campana/ingresar");
-  const { data: campana } = await supabase.from("campaigns").select("id").eq("id", id).eq("user_id", auth.user.id).is("deleted_at", null).maybeSingle();
+  const { data: campana } = await supabase.from("campaigns").select("id, status").eq("id", id).eq("user_id", auth.user.id).is("deleted_at", null).maybeSingle();
   if (!campana) notFound();
   const { data: campos } = await supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null);
   const { data: lotes } = await supabase
@@ -50,7 +52,7 @@ export default async function CostosPage({
     .order("sort_order");
   const { data: ajustes } = await supabase
     .from("campaign_freight_settings")
-    .select("crop_key, short_km, long_ars_tn, fx_override")
+    .select("crop_key, short_km, long_ars_tn, fx_override, short_ars_tn")
     .eq("campaign_id", id)
     .eq("user_id", auth.user.id)
     .is("deleted_at", null);
@@ -112,6 +114,7 @@ export default async function CostosPage({
         largo: propio?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(propio.long_ars_tn),
         tc: tipoCambio,
         tramos,
+        cortoArsTn: propio?.short_ars_tn == null ? null : Number(propio.short_ars_tn),
       };
     })
     .filter((item) => item != null);
@@ -176,10 +179,12 @@ export default async function CostosPage({
         km={ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km)}
         largo={ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn)}
         tc={tc}
+        cortoManual={ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn)}
       />
     <Suspense fallback={<p className="mc-note">Cargando costos…</p>}>
       <VistaCostos
         campanaId={id}
+        cerrada={campana.status === "closed"}
         costos={(costos ?? [])
           .filter((costo) => costo.cost_class === "direct" || costo.cost_class === "indirect")
           .map((costo) => ({

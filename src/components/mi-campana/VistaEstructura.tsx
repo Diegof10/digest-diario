@@ -9,6 +9,7 @@ import {
   TRAMOS_FLETE_CORTO,
   calcularEstructura,
   desgloseFlete,
+  tarifaFleteCorto,
   type Clasificacion,
   type CultivoClave,
   type GrupoCosto,
@@ -32,6 +33,7 @@ export default function VistaEstructura({
   km,
   largo,
   tc,
+  cortoManual,
 }: {
   campanaId: string;
   cultivoInicial: CultivoClave;
@@ -40,13 +42,14 @@ export default function VistaEstructura({
   km: number;
   largo: number;
   tc: number;
+  cortoManual: number | null;
 }) {
   const [cultivo, setCultivo] = useState<CultivoClave>(cultivoInicial);
   const [editando, setEditando] = useState<LineaGuardada | null>(null);
   const [nueva, setNueva] = useState(false);
   const visibles = lineas.filter((linea) => linea.cultivo === cultivo);
   const referencia = REFERENCIA[cultivo];
-  const flete = desgloseFlete({ km, tramos, largoArsTn: largo, tc, rindeQq: referencia.rindeQq });
+  const flete = desgloseFlete({ km, tramos, largoArsTn: largo, tc, rindeQq: referencia.rindeQq, cortoArsTn: cortoManual });
   const calculo = calcularEstructura({
     lineas: visibles,
     rindeQq: referencia.rindeQq,
@@ -139,7 +142,7 @@ export default function VistaEstructura({
           <button type="button" className="mc-btn" onClick={() => setNueva(true)}>Agregar ítem</button>
         </>
       )}
-      <Flete campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={km} largo={largo} tc={tc} flete={flete} />
+      <Flete campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={km} largo={largo} tc={tc} cortoManual={cortoManual} rindeQq={referencia.rindeQq} />
       <Drawer abierto={nueva || editando != null} titulo={editando ? "Editar ítem" : "Nuevo ítem"} onCerrar={() => { setNueva(false); setEditando(null); }}>
         <Formulario accion={guardarLinea} boton="Guardar ítem">
           <input type="hidden" name="campanaId" value={campanaId} />
@@ -174,7 +177,8 @@ function Flete({
   km,
   largo,
   tc,
-  flete,
+  cortoManual,
+  rindeQq,
 }: {
   campanaId: string;
   cultivo: CultivoClave;
@@ -182,9 +186,27 @@ function Flete({
   km: number;
   largo: number;
   tc: number;
-  flete: ReturnType<typeof desgloseFlete>;
+  cortoManual: number | null;
+  rindeQq: number;
 }) {
   const lista = tramos.length > 0 ? tramos : TRAMOS_FLETE_CORTO;
+  const tarifaInicial = cortoManual ?? tarifaFleteCorto(km, lista) ?? 0;
+  const [kmValor, setKmValor] = useState(String(km));
+  const [cortoValor, setCortoValor] = useState(String(tarifaInicial));
+  const [largoValor, setLargoValor] = useState(String(largo));
+  const [tcValor, setTcValor] = useState(String(tc));
+  const kmNumero = Number(kmValor.replace(",", "."));
+  const cortoNumero = Number(cortoValor.replace(",", "."));
+  const largoNumero = Number(largoValor.replace(",", "."));
+  const tcNumero = Number(tcValor.replace(",", "."));
+  const flete = desgloseFlete({
+    km: kmNumero,
+    tramos: lista,
+    largoArsTn: largoNumero,
+    tc: tcNumero,
+    rindeQq,
+    cortoArsTn: Number.isFinite(cortoNumero) ? cortoNumero : null,
+  });
   return (
     <details className="mc-acc" open>
       <summary>
@@ -194,33 +216,41 @@ function Flete({
       <div className="mc-sub">
         <p className="mc-note">
           {flete
-            ? `Corto ${formatoNum(flete.usdTnCorto)} USD/tn y ${formatoHa(flete.usdHaCorto)} USD/ha. Largo ${formatoNum(flete.usdTnLargo)} USD/tn y ${formatoHa(flete.usdHaLargo)} USD/ha. Tipo de cambio ${formatoNum(tc)}.`
+            ? `Corto ${formatoNum(flete.usdTnCorto)} USD/tn y ${formatoHa(flete.usdHaCorto)} USD/ha. Largo ${formatoNum(flete.usdTnLargo)} USD/tn y ${formatoHa(flete.usdHaLargo)} USD/ha. Tipo de cambio ${formatoNum(tcNumero)}.`
             : "Falta una tarifa o el tipo de cambio."}
+        </p>
+        <p className="mc-note">
+          El costo del flete corto sale de la tabla según los kilómetros. Podés cambiarlo. Si después cambiás los kilómetros, el costo vuelve a la tarifa de la tabla.
         </p>
         <Formulario accion={guardarFlete} boton="Guardar flete">
           <input type="hidden" name="campanaId" value={campanaId} />
           <input type="hidden" name="cultivo" value={cultivo} />
-          <Campo nombre="km" etiqueta="Kilómetros cortos" valor={String(km)} />
-          <Campo nombre="largo" etiqueta="Flete largo (ARS/tn)" valor={String(largo)} />
-          <Campo nombre="tc" etiqueta="Tipo de cambio (pesos por dólar)" valor={String(tc)} />
-          <table className="mc-table">
-            <thead>
-              <tr>
-                <th>Tramo</th>
-                <th className="num">ARS/tn</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((tramo) => (
-                <tr key={tramo.desde}>
-                  <td>{tramo.desde === tramo.hasta ? `${tramo.desde} km` : `${tramo.desde} a ${tramo.hasta} km`}</td>
-                  <td className="num">
-                    <input name={`tarifa-${tramo.desde}`} defaultValue={String(tramo.tarifa)} inputMode="decimal" />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <label>
+            Kilómetros cortos
+            <input
+              name="km"
+              value={kmValor}
+              onChange={(evento) => {
+                const siguiente = evento.target.value;
+                setKmValor(siguiente);
+                const kmNuevo = Number(siguiente.replace(",", "."));
+                const tarifa = tarifaFleteCorto(kmNuevo, lista);
+                if (tarifa != null) setCortoValor(String(tarifa));
+              }}
+            />
+          </label>
+          <label>
+            Costo flete corto (ARS/tn)
+            <input name="corto" value={cortoValor} onChange={(evento) => setCortoValor(evento.target.value)} />
+          </label>
+          <label>
+            Flete largo (ARS/tn)
+            <input name="largo" value={largoValor} onChange={(evento) => setLargoValor(evento.target.value)} />
+          </label>
+          <label>
+            Tipo de cambio (pesos por dólar)
+            <input name="tc" value={tcValor} onChange={(evento) => setTcValor(evento.target.value)} />
+          </label>
         </Formulario>
       </div>
     </details>

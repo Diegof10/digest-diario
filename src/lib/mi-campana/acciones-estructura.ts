@@ -7,6 +7,7 @@ import {
   KM_CORTOS_DEFAULT,
   TRAMOS_FLETE_CORTO,
   plantilla,
+  tarifaFleteCorto,
   validarLinea,
   type CultivoClave,
 } from "./estructura";
@@ -113,10 +114,12 @@ export async function guardarFlete(_prev: { mensaje: string } | null, form: Form
   if (!esCultivo(cultivo)) return { mensaje: "Elegí el cultivo." };
   const km = Number(String(form.get("km") ?? "").replace(",", "."));
   const largo = Number(String(form.get("largo") ?? "").replace(",", "."));
+  const corto = Number(String(form.get("corto") ?? "").replace(",", "."));
   const tcRaw = String(form.get("tc") ?? "").trim().replace(",", ".");
   const tc = tcRaw ? Number(tcRaw) : null;
   if (!Number.isFinite(km) || km < 0) return { mensaje: "Los kilómetros cortos no pueden ser negativos." };
   if (!Number.isFinite(largo) || largo < 0) return { mensaje: "El flete largo no puede ser negativo." };
+  if (!Number.isFinite(corto) || corto < 0) return { mensaje: "El costo del flete corto no puede ser negativo." };
   if (tc != null && !(tc > 0)) return { mensaje: "El tipo de cambio tiene que ser mayor que cero." };
   const { supabase, userId } = await sesion(campanaId);
   const { data: actual } = await supabase
@@ -126,34 +129,29 @@ export async function guardarFlete(_prev: { mensaje: string } | null, form: Form
     .eq("crop_key", cultivo)
     .is("deleted_at", null)
     .maybeSingle();
-  const datos = { short_km: km, long_ars_tn: largo, fx_override: tc };
+  const { data: tramosGuardados } = await supabase
+    .from("campaign_freight_brackets")
+    .select("km_from, km_to, rate_ars_tn")
+    .eq("campaign_id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null);
+  const tramos = (tramosGuardados ?? []).map((tramo) => ({
+    desde: Number(tramo.km_from),
+    hasta: tramo.km_to == null ? Number(tramo.km_from) : Number(tramo.km_to),
+    tarifa: Number(tramo.rate_ars_tn),
+  }));
+  const tarifaTabla = tarifaFleteCorto(km, tramos.length > 0 ? tramos : undefined);
+  const datos = {
+    short_km: km,
+    long_ars_tn: largo,
+    fx_override: tc,
+    short_ars_tn: tarifaTabla != null && Math.abs(corto - tarifaTabla) < 1e-6 ? null : corto,
+  };
   const { error } = actual
     ? await supabase.from("campaign_freight_settings").update(datos).eq("id", actual.id).eq("user_id", userId)
     : await supabase.from("campaign_freight_settings").insert({ ...datos, campaign_id: campanaId, user_id: userId, crop_key: cultivo });
   if (error) return { mensaje: "No se pudo guardar el flete." };
-  const { data: tramos } = await supabase
-    .from("campaign_freight_brackets")
-    .select("id, km_from")
-    .eq("campaign_id", campanaId)
-    .eq("user_id", userId)
-    .is("deleted_at", null);
-  for (const base of TRAMOS_FLETE_CORTO) {
-    const tarifa = Number(String(form.get(`tarifa-${base.desde}`) ?? base.tarifa).replace(",", "."));
-    if (!Number.isFinite(tarifa) || tarifa < 0) return { mensaje: "Hay una tarifa de flete corto inválida." };
-    const existente = (tramos ?? []).find((tramo) => Number(tramo.km_from) === base.desde);
-    if (existente) {
-      await supabase.from("campaign_freight_brackets").update({ rate_ars_tn: tarifa, km_to: base.hasta }).eq("id", existente.id);
-    } else {
-      await supabase.from("campaign_freight_brackets").insert({
-        campaign_id: campanaId,
-        user_id: userId,
-        km_from: base.desde,
-        km_to: base.hasta,
-        rate_ars_tn: tarifa,
-        sort_order: base.desde,
-      });
-    }
-  }
+  await asegurarFlete(supabase, campanaId, userId, cultivo);
   redirect(`/mi-campana/${campanaId}/costos?cultivo=${cultivo}`);
 }
 
