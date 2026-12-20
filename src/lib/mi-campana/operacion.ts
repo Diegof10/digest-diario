@@ -8,6 +8,7 @@ import {
   type LineaEstructura,
   type TramoFlete,
 } from "@/lib/mi-campana/estructura";
+import { calculateBreakEvenYield } from "@/lib/economics/break-even";
 import { equilibrioDelPlan, resultadoDePlan } from "@/lib/economics/scenarios";
 import {
   type MetodoAsignacion,
@@ -257,13 +258,15 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
         hectareas: lote.hectareas,
         rindeQqHa: lote.rindeQqHa,
         precioUsdT: precioUsd,
-        directosPorHa: (directos.usd + comercializacion) / lote.hectareas,
+        directosPorHa: directos.usd / lote.hectareas,
         alquilerPorHa: alquilerHa.usdHa,
         indirectosPorHa: indirectos.usd / lote.hectareas,
       };
       const resultado = resultadoDePlan(plan);
       const directo = equilibrioDelPlan(plan, "directos");
-      const total = equilibrioDelPlan(plan, "totales");
+      const costoTotalPorHa =
+        plan.directosPorHa + (lote.comercializacionPorHa ?? 0) + plan.alquilerPorHa + plan.indirectosPorHa;
+      const rindeTotal = calculateBreakEvenYield(plan.directosPorHa, costoTotalPorHa, precioUsd, "totales");
       filas.push({
         id: lote.id,
         nombre: lote.nombre,
@@ -276,9 +279,9 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
         alquiler: resultado.alquiler,
         indirectos: resultado.indirectos,
         margenBruto: resultado.margenBruto,
-        resultado: resultado.resultadoOperativo,
+        resultado: resultado.resultadoOperativo - comercializacion,
         rindeDirecto: directo.rindeQqHa,
-        rindeTotal: total.rindeQqHa,
+        rindeTotal,
       });
     } catch (error) {
       avisos.push(`${lote.nombre}: ${error instanceof Error ? error.message : "no se pudo calcular."}`);
@@ -416,7 +419,7 @@ export function totalesTarjetasCostos(input: {
       precioQq: precioUsdT == null ? 0 : precioUsdT / 10,
       fleteUsdHa: flete?.usdHa ?? 0,
     });
-    directosUsd += (calculo.directosHa + calculo.comercialHa) * ha;
+    directosUsd += calculo.directosHa * ha;
   }
   return { directosUsd, alquilerUsd, indirectosUsd, hectareas };
 }

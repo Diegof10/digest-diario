@@ -44,8 +44,12 @@ describe("fórmulas de la estructura", () => {
     assert.ok(Math.abs(calculo.filas.find((fila) => fila.clave.endsWith("-14"))!.usdHa - 110 * 20 * 0.028) < 1e-9);
     assert.ok(Math.abs(calculo.filas.find((fila) => fila.clave.endsWith("-13"))!.usdHa - 176) < 1e-9);
     assert.ok(Math.abs(calculo.filas.find((fila) => fila.clave.endsWith("-16"))!.usdHa - 77) < 1e-9);
-    assert.ok(Math.abs(calculo.margenHa - (calculo.ingresoHa - calculo.totalHa)) < 1e-6);
-    assert.ok(calculo.indiferenciaQq != null && calculo.indiferenciaQq > 0);
+    assert.ok(Math.abs(calculo.margenHa - (calculo.ingresoHa - calculo.directosHa)) < 1e-6);
+    assert.ok(Math.abs(calculo.resultadoHa - (calculo.margenHa - calculo.comercialHa)) < 1e-6);
+    assert.ok(calculo.comercialHa > 0);
+    assert.ok(Math.abs(calculo.margenHa - calculo.resultadoHa - calculo.comercialHa) < 1e-6);
+    assert.ok(calculo.indiferenciaDirectoQq != null && calculo.indiferenciaQq != null);
+    assert.ok(calculo.indiferenciaQq > calculo.indiferenciaDirectoQq);
   });
 
   it("el trigo cobra la cosecha en dólares por hectárea y el seguro al 3,4 %", () => {
@@ -62,11 +66,34 @@ describe("fórmulas de la estructura", () => {
     assert.equal(plantilla("soja").find((linea) => linea.nombre === "Seguro")?.porcentaje, 3.9);
   });
 
-  it("el rinde de indiferencia deja el margen en cero", () => {
+  it("el rinde de indiferencia directo deja el margen bruto en cero y el total cubre la comercialización", () => {
     const lineas = plantilla("trigo").filter((linea) => linea.modo !== "freight");
     const base = calcularEstructura({ lineas, rindeQq: 40, precioQq: 22.5, fleteUsdHa: 0 });
+    assert.ok(base.indiferenciaDirectoQq);
     assert.ok(base.indiferenciaQq);
-    const equilibrio = calcularEstructura({ lineas, rindeQq: base.indiferenciaQq, precioQq: 22.5, fleteUsdHa: 0 });
-    assert.ok(Math.abs(equilibrio.margenHa) < 1e-6);
+    const directo = calcularEstructura({ lineas, rindeQq: base.indiferenciaDirectoQq, precioQq: 22.5, fleteUsdHa: 0 });
+    const total = calcularEstructura({ lineas, rindeQq: base.indiferenciaQq, precioQq: 22.5, fleteUsdHa: 0 });
+    assert.ok(Math.abs(directo.margenHa) < 1e-6);
+    assert.ok(directo.comercialHa > 0);
+    assert.ok(Math.abs(directo.resultadoHa + directo.comercialHa) < 1e-6);
+    assert.ok(Math.abs(total.resultadoHa) < 1e-6);
+    assert.ok(base.indiferenciaQq > base.indiferenciaDirectoQq);
+  });
+
+  it("el rinde total de indiferencia suma alquiler e indirectos y el directo no", () => {
+    const lineas = plantilla("trigo").filter((linea) => linea.modo !== "freight");
+    const sinExtra = calcularEstructura({ lineas, rindeQq: 40, precioQq: 22.5, fleteUsdHa: 0 });
+    const conExtra = calcularEstructura({ lineas, rindeQq: 40, precioQq: 22.5, fleteUsdHa: 0, extraFijoHa: 80 });
+    assert.equal(conExtra.indiferenciaDirectoQq, sinExtra.indiferenciaDirectoQq);
+    assert.ok(conExtra.indiferenciaQq != null && sinExtra.indiferenciaQq != null);
+    assert.ok(conExtra.indiferenciaQq > sinExtra.indiferenciaQq);
+    const equilibrio = calcularEstructura({
+      lineas,
+      rindeQq: conExtra.indiferenciaQq,
+      precioQq: 22.5,
+      fleteUsdHa: 0,
+      extraFijoHa: 80,
+    });
+    assert.ok(Math.abs(equilibrio.resultadoHa - 80) < 1e-6);
   });
 });

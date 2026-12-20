@@ -149,6 +149,8 @@ export type ResultadoEstructura = {
   comercialHa: number;
   totalHa: number;
   margenHa: number;
+  resultadoHa: number;
+  indiferenciaDirectoQq: number | null;
   indiferenciaQq: number | null;
   filas: { clave: string; usdHa: number }[];
 };
@@ -169,25 +171,41 @@ export function calcularEstructura(input: {
   const directosHa = filas.filter((fila) => fila.grupo === "direct").reduce((suma, fila) => suma + fila.usdHa, 0);
   const comercialHa = filas.filter((fila) => fila.grupo === "commercial").reduce((suma, fila) => suma + fila.usdHa, 0);
   const ingresoHa = ingresoPorHa(input.rindeQq, input.precioQq);
-  const fijo = filas
-    .filter((fila) => fila.modo === "quantity")
-    .reduce((suma, fila) => suma + fila.usdHa, 0);
-  const variable = filas
-    .filter((fila) => fila.modo === "income_percent" || fila.modo === "insured_percent")
-    .reduce((suma, fila) => suma + (input.lineas.find((linea) => linea.clave === fila.clave)?.porcentaje ?? 0), 0);
-  const fletePorQq = input.rindeQq > 0 ? input.fleteUsdHa / input.rindeQq : 0;
-  const hayFlete = input.lineas.some((linea) => linea.modo === "freight");
-  const denominador = input.precioQq * (1 - variable / 100) - (hayFlete ? fletePorQq : 0);
-  const indiferenciaQq = denominador > 0 ? (fijo + (input.extraFijoHa ?? 0)) / denominador : null;
+  const margenHa = ingresoHa - directosHa;
   return {
     ingresoHa,
     directosHa,
     comercialHa,
     totalHa: directosHa + comercialHa,
-    margenHa: ingresoHa - directosHa - comercialHa,
-    indiferenciaQq,
+    margenHa,
+    resultadoHa: margenHa - comercialHa,
+    indiferenciaDirectoQq: rindeIndiferencia(input, filas, "directos"),
+    indiferenciaQq: rindeIndiferencia(input, filas, "totales"),
     filas,
   };
+}
+
+function rindeIndiferencia(
+  input: {
+    lineas: LineaEstructura[];
+    rindeQq: number;
+    precioQq: number;
+    fleteUsdHa: number;
+    extraFijoHa?: number;
+  },
+  filas: { clave: string; grupo: GrupoCosto; modo: ModoLinea; usdHa: number }[],
+  base: "directos" | "totales",
+): number | null {
+  const delGrupo = base === "directos" ? filas.filter((fila) => fila.grupo === "direct") : filas;
+  const fijo = delGrupo.filter((fila) => fila.modo === "quantity").reduce((suma, fila) => suma + fila.usdHa, 0);
+  const extra = base === "totales" ? (input.extraFijoHa ?? 0) : 0;
+  const variable = delGrupo
+    .filter((fila) => fila.modo === "income_percent" || fila.modo === "insured_percent")
+    .reduce((suma, fila) => suma + (input.lineas.find((linea) => linea.clave === fila.clave)?.porcentaje ?? 0), 0);
+  const hayFlete = base === "totales" && input.lineas.some((linea) => linea.modo === "freight");
+  const fletePorQq = input.rindeQq > 0 ? input.fleteUsdHa / input.rindeQq : 0;
+  const denominador = input.precioQq * (1 - variable / 100) - (hayFlete ? fletePorQq : 0);
+  return denominador > 0 ? (fijo + extra) / denominador : null;
 }
 
 function linea(

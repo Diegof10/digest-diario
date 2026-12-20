@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FUENTE_A3500 } from "@/lib/economics/types";
-import { plantilla, TRAMOS_FLETE_CORTO } from "./estructura";
+import { calcularEstructura, desgloseFlete, plantilla, TRAMOS_FLETE_CORTO } from "./estructura";
 import { armarResultados, hectareasCultivos, textoTarjetaUsd, totalesTarjetasCostos, validarCosto, validarCultivo } from "./operacion";
 
 describe("cultivos", () => {
@@ -115,6 +115,103 @@ describe("resultados", () => {
     assert.match(incompleto.avisos[0], /qq\/ha/);
     assert.equal(FUENTE_A3500.includes("A3500"), true);
   });
+
+  it("con comercialización y sin alquiler ni indirectos, el resultado operativo difiere del margen bruto", () => {
+    const calculo = armarResultados([
+      {
+        id: "l",
+        nombre: "Lote 1",
+        campo: "La Esperanza",
+        hectareas: 100,
+        cultivo: "Soja",
+        tenencia: "own",
+        rindeQqHa: 40,
+        precio: 350,
+        monedaPrecio: "USD",
+        tasaPrecio: null,
+        directos: [{ importe: 400, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null }],
+        indirectos: [],
+        comercializacionPorHa: 50,
+        alquiler: null,
+      },
+    ]);
+    const fila = calculo.filas[0];
+    assert.equal(calculo.avisos.length, 0);
+    assert.equal(fila.directos, 40000);
+    assert.equal(fila.comercializacion, 5000);
+    assert.equal(fila.margenBruto, 100000);
+    assert.equal(fila.resultado, 95000);
+    assert.equal(fila.margenBruto - fila.resultado, fila.comercializacion);
+    assert.ok(Math.abs(fila.rindeDirecto - (400 / 350) * 10) < 1e-9);
+    assert.ok(Math.abs(fila.rindeTotal - ((400 + 50) / 350) * 10) < 1e-9);
+  });
+
+  it("sin comercialización, alquiler ni indirectos, el resultado operativo coincide con el margen bruto", () => {
+    const calculo = armarResultados([
+      {
+        id: "l",
+        nombre: "Lote 1",
+        campo: "La Esperanza",
+        hectareas: 100,
+        cultivo: "Soja",
+        tenencia: "own",
+        rindeQqHa: 40,
+        precio: 350,
+        monedaPrecio: "USD",
+        tasaPrecio: null,
+        directos: [{ importe: 400, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null }],
+        indirectos: [],
+        comercializacionPorHa: 0,
+        alquiler: null,
+      },
+    ]);
+    const fila = calculo.filas[0];
+    assert.equal(fila.margenBruto, fila.resultado);
+    assert.equal(fila.comercializacion, 0);
+    assert.equal(fila.alquiler, 0);
+    assert.equal(fila.indirectos, 0);
+  });
+
+  it("el resultado operativo resta comercialización, alquiler e indirectos", () => {
+    const calculo = armarResultados([
+      {
+        id: "l",
+        nombre: "Lote 1",
+        campo: "La Esperanza",
+        hectareas: 100,
+        cultivo: "Soja",
+        tenencia: "rented",
+        rindeQqHa: 40,
+        precio: 350,
+        monedaPrecio: "USD",
+        tasaPrecio: null,
+        directos: [{ importe: 400, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null }],
+        indirectos: [{ importe: 2000, moneda: "USD", tasa: null, fecha: null }],
+        comercializacionPorHa: 50,
+        alquiler: {
+          unidad: "per_ha",
+          importe: 80,
+          moneda: "USD",
+          qqHa: null,
+          precio: null,
+          monedaPrecio: null,
+          fecha: null,
+          grano: null,
+          tasa: null,
+        },
+      },
+    ]);
+    const fila = calculo.filas[0];
+    assert.equal(calculo.avisos.length, 0);
+    assert.equal(fila.margenBruto, 100000);
+    assert.equal(fila.comercializacion, 5000);
+    assert.equal(fila.alquiler, 8000);
+    assert.equal(fila.indirectos, 2000);
+    assert.equal(fila.resultado, fila.margenBruto - fila.comercializacion - fila.alquiler - fila.indirectos);
+    assert.equal(fila.resultado, 85000);
+    assert.ok(Math.abs(fila.rindeDirecto - (400 / 350) * 10) < 1e-9);
+    assert.ok(Math.abs(fila.rindeTotal - ((400 + 50 + 80 + 20) / 350) * 10) < 1e-9);
+  });
 });
 
 describe("tarjetas de costos", () => {
@@ -197,5 +294,43 @@ describe("tarjetas de costos", () => {
     });
     assert.equal(totales.alquilerUsd, 0);
     assert.equal(totales.directosUsd, 0);
+  });
+
+  it("la tarjeta de directos no suma la comercialización de la estructura", () => {
+    const lineas = plantilla("soja");
+    const totales = totalesTarjetasCostos({
+      tasaA3500: tasa,
+      estructuras: [
+        {
+          cultivo: "soja",
+          lineas,
+          km: 15,
+          largo: 0,
+          tc: 1000,
+          tramos: TRAMOS_FLETE_CORTO,
+        },
+      ],
+      costos: [],
+      lotes: [
+        {
+          hectareas: 10,
+          tenencia: "own",
+          cultivo: "Soja",
+          rindeQqHa: 40,
+          precio: 340,
+          monedaPrecio: "USD",
+          alquiler: null,
+        },
+      ],
+    });
+    const calculo = calcularEstructura({
+      lineas,
+      rindeQq: 40,
+      precioQq: 34,
+      fleteUsdHa: desgloseFlete({ km: 15, tramos: TRAMOS_FLETE_CORTO, largoArsTn: 0, tc: 1000, rindeQq: 40 })?.usdHa ?? 0,
+    });
+    assert.ok(calculo.comercialHa > 0);
+    assert.ok(Math.abs(totales.directosUsd - calculo.directosHa * 10) < 1e-6);
+    assert.ok(Math.abs(totales.directosUsd - (calculo.directosHa + calculo.comercialHa) * 10) > 1);
   });
 });

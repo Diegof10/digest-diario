@@ -67,13 +67,15 @@ export default function VistaEstructura({
         </div>
       </div>
       <p className="mc-note">
-        Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. En Resultados se usa el rinde y el precio de cada lote.
+        Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. El margen bruto es el ingreso menos los costos directos. El resultado resta además la comercialización. En Resultados se usa el rinde y el precio de cada lote.
       </p>
       <div className="mc-kpis">
         <article className="mc-kpi"><span>Directos USD/ha</span><strong>{formatoHa(calculo.directosHa)}</strong></article>
         <article className="mc-kpi"><span>Comercialización</span><strong>{formatoHa(calculo.comercialHa)}</strong></article>
         <article className="mc-kpi"><span>Margen bruto USD/ha</span><strong>{formatoHa(calculo.margenHa)}</strong></article>
-        <article className="mc-kpi"><span>Indiferencia qq/ha</span><strong>{calculo.indiferenciaQq == null ? "s/d" : formatoHa(calculo.indiferenciaQq)}</strong></article>
+        <article className="mc-kpi"><span>Resultado USD/ha</span><strong>{formatoHa(calculo.resultadoHa)}</strong></article>
+        <article className="mc-kpi"><span>Indif. directos qq/ha</span><strong>{calculo.indiferenciaDirectoQq == null ? "s/d" : formatoHa(calculo.indiferenciaDirectoQq)}</strong></article>
+        <article className="mc-kpi"><span>Indif. totales qq/ha</span><strong>{calculo.indiferenciaQq == null ? "s/d" : formatoHa(calculo.indiferenciaQq)}</strong></article>
       </div>
       {visibles.length === 0 ? (
         <Formulario accion={cargarEjemplo} boton={`Cargar ejemplo de ${referencia.nombre}`}>
