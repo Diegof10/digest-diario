@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import VistaCampanas from "@/components/mi-campana/VistaCampanas";
+import { cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
+import { tableroCampana } from "@/lib/mi-campana/resumen";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export default async function NuevaCampana() {
@@ -20,9 +22,21 @@ export default async function NuevaCampana() {
     fin: campana.end_date,
     moneda: campana.base_currency,
   }));
+  const tablero = filas.length === 0 ? null : tableroCampana((await cargarLotesSimulables(filas[0].id)).lotes);
+  const indicadores = tablero
+    ? {
+        hectareas: tablero.hectareas,
+        margen: tablero.margen,
+        margenHa: tablero.margenHa,
+        resultado: tablero.resultado,
+        resultadoHa: tablero.resultadoHa,
+        resultadoPct: tablero.resultadoPct,
+        campana: filas[0].nombre,
+      }
+    : { hectareas: "s/d", margen: "s/d", margenHa: "s/d", resultado: "s/d", resultadoHa: "s/d", resultadoPct: null, campana: null };
   return (
     <Suspense fallback={<p className="mc-note">Cargando…</p>}>
-      <VistaCampanas campanas={filas} forzarNueva />
+      <VistaCampanas campanas={filas} indicadores={indicadores} forzarNueva />
     </Suspense>
   );
 }

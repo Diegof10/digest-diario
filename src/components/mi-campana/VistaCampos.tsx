@@ -67,14 +67,10 @@ export default function VistaCampos({
     <>
       <KpiStrip
         items={[
-          { etiqueta: "Hectáreas en lotes", valor: formatoHa(resumen.hectareasLotes), icono: "hectareas" },
-          { etiqueta: "Campos", valor: String(resumen.campos), icono: "campos" },
-          { etiqueta: "Lotes", valor: String(resumen.lotes), icono: "campos" },
-          {
-            etiqueta: "Propio / alquilado",
-            valor: `${resumen.propios} / ${resumen.alquilados}`,
-            icono: "llave",
-          },
+          { etiqueta: "Hectáreas en lotes", valor: lotes.length === 0 ? "s/d" : `${formatoHa(resumen.hectareasLotes)} ha`, icono: "hectareas" },
+          { etiqueta: "Hectáreas propias", valor: lotes.length === 0 ? "s/d" : `${formatoHa(resumen.hectareasPropias)} ha`, detalle: resumen.hectareasLotes > 0 ? `${formatoHa((resumen.hectareasPropias / resumen.hectareasLotes) * 100)} % de la superficie` : "s/d", icono: "campos" },
+          { etiqueta: "Hectáreas alquiladas", valor: lotes.length === 0 ? "s/d" : `${formatoHa(resumen.hectareasAlquiladas)} ha`, detalle: resumen.hectareasLotes > 0 ? `${formatoHa((resumen.hectareasAlquiladas / resumen.hectareasLotes) * 100)} % de la superficie` : "s/d", icono: "llave" },
+          { etiqueta: "Superficie disponible", valor: resumen.disponible == null ? "s/d" : `${formatoHa(resumen.disponible)} ha`, detalle: resumen.disponible == null ? "Indicá el total de cada campo" : "sobre la superficie declarada", icono: "hectareas" },
         ]}
       />
       {resumen.disponible == null ? (

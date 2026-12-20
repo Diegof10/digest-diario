@@ -16,6 +16,7 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
       <section className="mc-panel">
         <div className="mc-panel-head">
           <h2>Por lote</h2>
+          <span className="mc-panel-meta">Deslizá al costado para ver todas las columnas</span>
         </div>
         {filas.length === 0 ? (
           <p className="mc-empty">No hay un lote con cultivo, rinde y precio para calcular.</p>

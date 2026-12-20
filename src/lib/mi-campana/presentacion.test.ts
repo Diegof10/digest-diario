@@ -59,6 +59,8 @@ describe("indicadores", () => {
     assert.equal(resumen.hectareasLotes, 110);
     assert.equal(resumen.propios, 2);
     assert.equal(resumen.alquilados, 1);
+    assert.equal(resumen.hectareasPropias, 70);
+    assert.equal(resumen.hectareasAlquiladas, 40);
     assert.equal(resumen.disponible, 30);
     assert.equal(resumirCampos([{ totalHectares: null }], []).disponible, null);
     assert.deepEqual(resumirCampanas(["USD", "ARS", "USD"]), { total: 3, usd: 2, ars: 1 });

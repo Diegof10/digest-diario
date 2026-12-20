@@ -68,6 +68,8 @@ export function resumirCampos(campos: CampoVista[], lotes: LoteVista[]) {
     hectareasLotes,
     propios: lotes.filter((lote) => lote.tenure === "own").length,
     alquilados: lotes.filter((lote) => lote.tenure === "rented").length,
+    hectareasPropias: lotes.filter((lote) => lote.tenure === "own").reduce((suma, lote) => suma + (lote.hectares == null ? 0 : Number(lote.hectares)), 0),
+    hectareasAlquiladas: lotes.filter((lote) => lote.tenure === "rented").reduce((suma, lote) => suma + (lote.hectares == null ? 0 : Number(lote.hectares)), 0),
     disponible: declarada == null ? null : declarada - hectareasLotes,
   };
 }

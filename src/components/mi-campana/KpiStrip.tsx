@@ -27,7 +27,7 @@ export default function KpiStrip({ items }: { items: KpiItem[] }) {
             ) : null}
             <span>{item.etiqueta}</span>
           </div>
-          {item.hero ? <AnilloMargen porcentaje={item.anillo ?? null} /> : null}
+          {item.hero && item.anillo != null ? <AnilloMargen porcentaje={item.anillo} /> : null}
           <strong className="mc-num">
             {item.valor.startsWith("USD ") ? (
               <>

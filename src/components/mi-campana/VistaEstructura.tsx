@@ -176,7 +176,7 @@ export default function VistaEstructura({
                         const unitario = linea.costoUnitario == null ? "s/d" : `${formatoNum(linea.costoUnitario)} USD/${linea.unidad || "u"}`;
                         return (
                           <div key={linea.id} className="mc-item">
-                            <div>
+                            <div className="mc-item-main">
                               <div className="mc-item-name">{linea.nombre}</div>
                               <div className="mc-item-meta">
                                 <span>{dosis}</span>
@@ -187,7 +187,7 @@ export default function VistaEstructura({
                               <b className="mc-num">{formatoHa(usdHa)}</b>
                               <small>USD/ha · {calculo.totalHa ? formatoHa((usdHa / calculo.totalHa) * 100) : "s/d"} %</small>
                             </div>
-                            <button type="button" className="mc-btn mc-btn-ghost" onClick={() => setEditando(linea)}>Editar</button>
+                            <button type="button" className="mc-btn mc-item-edit" onClick={() => setEditando(linea)}>Editar</button>
                           </div>
                         );
                       })}
