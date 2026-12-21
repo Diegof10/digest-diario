@@ -1,3 +1,24 @@
+# Auditoría del proyecto
+
+## Estado al 21/12/2026
+
+Este bloque actualiza el diagnóstico del 16/12/2026, que sigue abajo como registro histórico. Lo de abajo describe el repositorio de ese día. Ya no describe el estado actual.
+
+Hoy el repositorio tiene Resumen Agrario y Mi Campaña.
+
+- Next.js 16.3.4, App Router, React 19.2.8.
+- Resumen Agrario sigue público: `/`, `/curva` y las APIs de `src/app/api`.
+- Mi Campaña vive en `/mi-campana`. Sin sesión, el panel redirige a `/mi-campana/ingresar`.
+- Hay cliente de Supabase (`@supabase/ssr`, `@supabase/supabase-js`), `src/proxy.ts` y migraciones en `supabase/migrations/`, hasta `20261220200000_flete_corto_manual.sql`.
+- El motor económico está en `src/lib/economics` y `src/lib/mi-campana`.
+- El diseño de Mi Campaña arranca oscuro y tiene botón de modo claro.
+- No hay módulo MCP ni endpoints REST propios de Mi Campaña. Eso queda para la etapa siguiente.
+- shadcn/ui y Recharts no están instalados. La interfaz usa componentes propios.
+
+El detalle actual está en `docs/ARQUITECTURA.md`, `docs/MODELO_DATOS.md`, `docs/API.md` y `docs/TESTING.md`.
+
+---
+
 # TAREA 001: Auditoría inicial de Resumen Agrario para integrar Mi Campaña
 
 **Proyecto:** Resumen Agrario, repositorio `Diegof10/digest-diario` (GitHub, público), rama `main`, commit `7314ebd` del 16/12/2026 06:48 (hora de Córdoba).
