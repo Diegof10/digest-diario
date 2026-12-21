@@ -1083,6 +1083,19 @@ button.mc-chip {
   font-size: 12px;
 }
 
+.mc-item-acciones {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  align-items: center;
+}
+
+.mc-grupo-add {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px 0;
+}
+
 .mc-item-name {
   font-size: 13px;
   font-weight: 600;
@@ -1125,6 +1138,11 @@ button.mc-chip {
   .mc-item {
     gap: 6px;
     padding: 8px 10px;
+    flex-wrap: wrap;
+  }
+  .mc-item-acciones {
+    width: 100%;
+    justify-content: flex-end;
   }
   .mc-item-name {
     font-size: 12.5px;

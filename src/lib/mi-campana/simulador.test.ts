@@ -76,6 +76,25 @@ describe("simulador", () => {
     assert.equal(conEstructura.rindeQqHa, 40);
   });
 
+  it("con estructura, un costo directo viejo no se suma al margen", () => {
+    const conEstructura: LoteSimulable = {
+      ...lote,
+      comercializacionPorHa: undefined,
+      estructura: {
+        cultivo: "soja",
+        lineas: plantilla("soja"),
+        km: 15,
+        largo: 0,
+        tc: 1000,
+        tramos: [],
+      },
+    };
+    const sinViejo = simularCampana([{ ...conEstructura, directos: [] }], AJUSTE_BASE);
+    const conViejo = simularCampana([conEstructura], AJUSTE_BASE);
+    assert.equal(conViejo.filas[0].directos, sinViejo.filas[0].directos);
+    assert.equal(conViejo.filas[0].margenBruto, sinViejo.filas[0].margenBruto);
+  });
+
   it("rechaza un ajuste que deja el rinde en cero y un escenario sin nombre", () => {
     assert.equal(validarAjuste({ rindePct: "-100", precioPct: "0", costosPct: "0" }).ok, false);
     assert.equal(validarEscenarioGuardado({ nombre: " ", planId: "p1", rinde: "40", precio: "350", moneda: "USD" }).ok, false);

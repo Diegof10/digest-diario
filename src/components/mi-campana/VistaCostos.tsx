@@ -3,12 +3,14 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { editarCosto, guardarCosto } from "@/lib/mi-campana/acciones";
+import type { CultivoClave, TramoFlete } from "@/lib/mi-campana/estructura";
 import { formatoHa } from "@/lib/mi-campana/presentacion";
 import AccionesFila from "./AccionesFila";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import KpiStrip from "./KpiStrip";
 import TablaCampana from "./TablaCampana";
+import VistaEstructura, { type LineaGuardada } from "./VistaEstructura";
 
 type Lote = { id: string; farmId: string; nombre: string; campo: string; hectareas: number | null; tenencia: string; produccionQq: number | null; alquiler: string };
 type Costo = { id: string; clase: string; descripcion: string; importe: number; moneda: string; unidad: string; metodo: string };
@@ -20,12 +22,22 @@ export default function VistaCostos({
   lotes,
   contratos,
   tarjetas,
+  estructura,
 }: {
   campanaId: string;
   cerrada?: boolean;
   costos: Costo[];
   lotes: Lote[];
   contratos: { nombre: string; detalle: string }[];
+  estructura: {
+    cultivoInicial: CultivoClave;
+    lineas: LineaGuardada[];
+    tramos: TramoFlete[];
+    km: number;
+    largo: number;
+    tc: number;
+    cortoManual: number | null;
+  };
   tarjetas: {
     directos: string;
     directosHa: string;
@@ -40,12 +52,12 @@ export default function VistaCostos({
   const router = useRouter();
   const [clase, setClase] = useState<"direct" | "rent" | "indirect">("direct");
   const [cerrado, setCerrado] = useState(false);
-  const abierto = !cerrado && params.get("panel") === "costo";
+  const panelIndirecto = params.get("panel") === "indirecto" || params.get("panel") === "costo";
+  const abierto = !cerrado && panelIndirecto;
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [editando, setEditando] = useState<Costo | null>(null);
-  const directos = costos.filter((costo) => costo.clase === "direct");
   const indirectos = costos.filter((costo) => costo.clase === "indirect");
-  const visibles = clase === "direct" ? directos : indirectos;
+  const claseActiva = abierto ? "indirect" : clase;
   const produccion = useMemo(() => lotes.reduce((suma, lote) => suma + (lote.produccionQq ?? 0), 0), [lotes]);
   return (
     <>
@@ -58,17 +70,29 @@ export default function VistaCostos({
         ]}
       />
       <div className="mc-tabs mc-tabs-3" role="tablist" aria-label="Tipo de costo">
-        <button type="button" role="tab" aria-selected={clase === "direct"} onClick={() => setClase("direct")}>
+        <button type="button" role="tab" aria-selected={claseActiva === "direct"} onClick={() => { setCerrado(true); setClase("direct"); if (panelIndirecto) router.replace(pathname); }}>
           Directos
         </button>
-        <button type="button" role="tab" aria-selected={clase === "rent"} onClick={() => setClase("rent")}>
+        <button type="button" role="tab" aria-selected={claseActiva === "rent"} onClick={() => { setCerrado(true); setClase("rent"); if (panelIndirecto) router.replace(pathname); }}>
           Alquiler
         </button>
-        <button type="button" role="tab" aria-selected={clase === "indirect"} onClick={() => setClase("indirect")}>
+        <button type="button" role="tab" aria-selected={claseActiva === "indirect"} onClick={() => setClase("indirect")}>
           Indirectos
         </button>
       </div>
-      {clase === "rent" ? (
+      {claseActiva === "direct" ? (
+        <VistaEstructura
+          campanaId={campanaId}
+          cultivoInicial={estructura.cultivoInicial}
+          lineas={estructura.lineas}
+          tramos={estructura.tramos}
+          km={estructura.km}
+          largo={estructura.largo}
+          tc={estructura.tc}
+          cortoManual={estructura.cortoManual}
+          cerrada={cerrada}
+        />
+      ) : claseActiva === "rent" ? (
         <section className="mc-panel">
           <div className="mc-panel-head">
             <h2>Alquiler de los lotes</h2>
@@ -102,20 +126,22 @@ export default function VistaCostos({
       ) : (
       <section className="mc-panel">
         <div className="mc-panel-head">
-          <h2>{clase === "direct" ? "Costos directos" : "Costos indirectos"}</h2>
+          <h2>Costos indirectos</h2>
+          {cerrada ? null : (
           <button
             type="button"
             className="mc-btn mc-btn-primary"
             onClick={() => {
               setCerrado(false);
-              router.replace(`${pathname}?panel=costo`);
+              router.replace(`${pathname}?panel=indirecto`);
             }}
           >
-            + Nuevo costo
+            + Costo indirecto
           </button>
+          )}
         </div>
-        {visibles.length === 0 ? (
-          <p className="mc-empty">Todavía no hay costos en este grupo.</p>
+        {indirectos.length === 0 ? (
+          <p className="mc-empty">Todavía no hay costos indirectos.</p>
         ) : (
           <TablaCampana>
           <table className="mc-table">
@@ -129,7 +155,7 @@ export default function VistaCostos({
               </tr>
             </thead>
             <tbody>
-              {visibles.map((costo) => (
+              {indirectos.map((costo) => (
                 <tr key={costo.id}>
                   <td>{costo.descripcion}</td>
                   <td>{etiquetaMetodo(costo.metodo)}</td>
@@ -163,8 +189,8 @@ export default function VistaCostos({
         ) : null}
       </Drawer>
       <Drawer
-        abierto={abierto && clase !== "rent"}
-        titulo={clase === "indirect" ? "Nuevo costo indirecto" : "Nuevo costo directo"}
+        abierto={abierto}
+        titulo="Nuevo costo indirecto"
         onCerrar={() => {
           setCerrado(true);
           router.replace(pathname);
@@ -172,30 +198,17 @@ export default function VistaCostos({
       >
         <Formulario accion={guardarCosto} boton="Guardar costo">
           <input type="hidden" name="campanaId" value={campanaId} />
-          <input type="hidden" name="clase" value={clase} />
+          <input type="hidden" name="clase" value="indirect" />
           <label>
             Descripción
             <input name="descripcion" />
           </label>
           <label>
             Categoría
-            <select name="categoria" defaultValue={clase === "direct" ? "semillas" : "administracion"}>
-              {clase === "direct" ? (
-                <>
-                  <option value="semillas">Semillas</option>
-                  <option value="fertilizantes">Fertilizantes</option>
-                  <option value="agroquimicos">Agroquímicos</option>
-                  <option value="labores">Labores</option>
-                  <option value="cosecha">Cosecha</option>
-                  <option value="flete">Flete</option>
-                </>
-              ) : (
-                <>
-                  <option value="administracion">Administración</option>
-                  <option value="seguros">Seguros</option>
-                  <option value="otros">Otros</option>
-                </>
-              )}
+            <select name="categoria" defaultValue="administracion">
+              <option value="administracion">Administración</option>
+              <option value="seguros">Seguros</option>
+              <option value="otros">Otros</option>
             </select>
           </label>
           <label>
@@ -209,32 +222,20 @@ export default function VistaCostos({
               <option value="ARS">ARS</option>
             </select>
           </label>
-          {clase === "direct" ? (
-            <label>
-              El importe es
-              <select name="unidad" defaultValue="total">
-                <option value="total">Total del lote</option>
-                <option value="per_ha">Por hectárea</option>
-              </select>
-            </label>
-          ) : (
-            <>
-              <input type="hidden" name="unidad" value="total" />
-              <label>
-                Método
-                <select name="metodo" defaultValue="per_hectare">
-                  <option value="per_hectare">Por hectáreas</option>
-                  <option value="direct">Asignación directa</option>
-                  <option value="per_production">Por producción</option>
-                  <option value="manual_percent">Porcentaje manual</option>
-                </select>
-              </label>
-              <label>
-                Base imputada (ha o qq, según el método)
-                <input name="hectareasImputadas" inputMode="decimal" />
-              </label>
-            </>
-          )}
+          <input type="hidden" name="unidad" value="total" />
+          <label>
+            Método
+            <select name="metodo" defaultValue="per_hectare">
+              <option value="per_hectare">Por hectáreas</option>
+              <option value="direct">Asignación directa</option>
+              <option value="per_production">Por producción</option>
+              <option value="manual_percent">Porcentaje manual</option>
+            </select>
+          </label>
+          <label>
+            Base imputada (ha o qq, según el método)
+            <input name="hectareasImputadas" inputMode="decimal" />
+          </label>
           <fieldset className="mc-form">
             <legend className="mc-label">Lotes</legend>
             {lotes.map((lote) => (
@@ -252,7 +253,7 @@ export default function VistaCostos({
                 <input type="hidden" name={`farm-${lote.id}`} value={lote.farmId} />
                 <input type="hidden" name={`ha-${lote.id}`} value={lote.hectareas ?? ""} />
                 <input type="hidden" name={`qq-${lote.id}`} value={lote.produccionQq ?? ""} />
-                {clase === "indirect" ? <input name={`pct-${lote.id}`} inputMode="decimal" placeholder="% manual" /> : null}
+                <input name={`pct-${lote.id}`} inputMode="decimal" placeholder="% manual" />
               </label>
             ))}
           </fieldset>

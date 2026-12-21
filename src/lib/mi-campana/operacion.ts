@@ -393,7 +393,9 @@ export function totalesTarjetasCostos(input: {
   let alquilerUsd = 0;
   let indirectosUsd = 0;
   let hectareas = 0;
+  const usaEstructura = input.estructuras.some((item) => item.lineas.length > 0);
   for (const costo of input.costos) {
+    if (costo.clase === "direct" && usaEstructura) continue;
     const tasa = costo.tasa && costo.fechaTasa ? { tasa: costo.tasa, fecha: costo.fechaTasa, unidad: "ARS/USD" as const, fuente: FUENTE_A3500 } : input.tasaA3500;
     const base = aUsd(costo.importe, costo.moneda, costo.moneda === "ARS" ? tasa : null);
     if (base == null) continue;
