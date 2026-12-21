@@ -6,7 +6,19 @@
 
 Cada productor autenticado solo ve y cambia sus datos. Las políticas están en PostgreSQL. Un filtro en el navegador no alcanza.
 
-No hay pantalla todavía. Esta tarea no cambia páginas, componentes, APIs ni crons, y no instala el cliente de Supabase.
+Este documento describe las políticas. Las pantallas de Mi Campaña ya existen y usan la sesión del productor. El cliente de Supabase está instalado.
+
+## Políticas posteriores a la TAREA 004
+
+Estas migraciones están aplicadas y no cambian las propuestas de la sección 6.
+
+- `20261217120000_mi_campana_acceso.sql`: `profiles.plan` no lo puede actualizar `authenticated`. El insert del perfil exige `plan = demo`. `solicitudes_acceso` tiene RLS. `anon` y `authenticated` solo pueden insertar, y solo con `estado = pendiente`. No hay política de lectura.
+- `20261218120000_estructura_costos.sql`: RLS en `campaign_cost_lines`, `campaign_freight_settings` y `campaign_freight_brackets`. Cada política exige `user_id = auth.uid()`. `anon` no tiene permiso.
+- `20261220190000_reabrir_campana.sql`: `reabrir_campana` es `security invoker`. Solo `authenticated` puede ejecutarla, y solo sobre una campaña propia.
+
+En el proyecto `mi-campana`, el 21/12/2026, las 17 tablas públicas tenían RLS activo.
+
+Las propuestas de la sección 6 siguen pendientes de decisión de Diego. No se aplicaron.
 
 ## 1. Cómo se identifica al productor
 
