@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { editarCosto, guardarCosto } from "@/lib/mi-campana/acciones";
 import type { CultivoClave, TramoFlete } from "@/lib/mi-campana/estructura";
+import { lotesParaImpuestoInmobiliario, modelosIndirectosPendientes, type ModeloIndirecto } from "@/lib/mi-campana/indirectos-modelo";
 import { formatoHa } from "@/lib/mi-campana/presentacion";
 import AccionesFila from "./AccionesFila";
 import Drawer from "./Drawer";
@@ -57,7 +58,9 @@ export default function VistaCostos({
   const abierto = !cerrado && panelIndirecto;
   const [elegidos, setElegidos] = useState<string[]>([]);
   const [editando, setEditando] = useState<Costo | null>(null);
+  const [modelo, setModelo] = useState<ModeloIndirecto | null>(null);
   const indirectos = costos.filter((costo) => costo.clase === "indirect");
+  const modelosPendientes = modelosIndirectosPendientes(indirectos.map((costo) => costo.descripcion));
   const claseActiva = abierto ? "indirect" : clase;
   const produccion = useMemo(() => lotes.reduce((suma, lote) => suma + (lote.produccionQq ?? 0), 0), [lotes]);
   return (
@@ -134,6 +137,8 @@ export default function VistaCostos({
             type="button"
             className="mc-btn mc-btn-primary"
             onClick={() => {
+              setModelo(null);
+              setElegidos([]);
               setCerrado(false);
               router.replace(`${pathname}?panel=indirecto`);
             }}
@@ -142,6 +147,31 @@ export default function VistaCostos({
           </button>
           )}
         </div>
+        {modelosPendientes.length > 0 && !cerrada ? (
+          <div style={{ display: "grid", gap: 8, padding: "0 14px 12px" }}>
+            <p className="mc-note">Modelos sugeridos, sin importe. Cargar abre el formulario; no se guarda nada hasta que confirmes.</p>
+            {modelosPendientes.map((item) => (
+              <div key={item.descripcion} className="mc-item">
+                <div className="mc-item-main">
+                  <div className="mc-item-name">{item.descripcion}</div>
+                  <div className="mc-item-meta"><span>{item.nota}</span></div>
+                </div>
+                <button
+                  type="button"
+                  className="mc-btn"
+                  onClick={() => {
+                    setModelo(item);
+                    setElegidos(item.descripcion === "Impuestos inmobiliarios" ? lotesParaImpuestoInmobiliario(lotes) : []);
+                    setCerrado(false);
+                    router.replace(`${pathname}?panel=indirecto`);
+                  }}
+                >
+                  Cargar
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {indirectos.length === 0 ? (
           <p className="mc-empty">Todavía no hay costos indirectos.</p>
         ) : (
@@ -195,19 +225,20 @@ export default function VistaCostos({
         titulo="Nuevo costo indirecto"
         onCerrar={() => {
           setCerrado(true);
+          setModelo(null);
           router.replace(pathname);
         }}
       >
-        <Formulario accion={guardarCosto} boton="Guardar costo">
+        <Formulario key={modelo?.descripcion ?? "nuevo"} accion={guardarCosto} boton="Guardar costo">
           <input type="hidden" name="campanaId" value={campanaId} />
           <input type="hidden" name="clase" value="indirect" />
           <label>
             Descripción
-            <input name="descripcion" />
+            <input name="descripcion" defaultValue={modelo?.descripcion ?? ""} />
           </label>
           <label>
             Categoría
-            <select name="categoria" defaultValue="administracion">
+            <select name="categoria" defaultValue={modelo?.categoria ?? "administracion"}>
               <option value="administracion">Administración</option>
               <option value="seguros">Seguros</option>
               <option value="otros">Otros</option>

@@ -194,7 +194,7 @@ export function calcularEstructura(input: {
   const directosHa = filas.filter((fila) => fila.grupo === "direct").reduce((suma, fila) => suma + fila.usdHa, 0);
   const comercialHa = filas.filter((fila) => fila.grupo === "commercial").reduce((suma, fila) => suma + fila.usdHa, 0);
   const ingresoHa = ingresoPorHa(input.rindeQq, input.precioQq);
-  const margenHa = ingresoHa - directosHa;
+  const margenHa = ingresoHa - comercialHa - directosHa;
   const extraHa = input.extraFijoHa ?? 0;
   return {
     ingresoHa,
@@ -202,8 +202,8 @@ export function calcularEstructura(input: {
     comercialHa,
     totalHa: directosHa + comercialHa,
     margenHa,
-    resultadoHa: margenHa - comercialHa - extraHa,
-    indiferenciaDirectoQq: rindeIndiferencia(input, filas, "directos"),
+    resultadoHa: margenHa - extraHa,
+    indiferenciaDirectoQq: rindeIndiferencia(input, filas, "margen"),
     indiferenciaQq: rindeIndiferencia(input, filas, "totales"),
     filas,
   };
@@ -218,15 +218,15 @@ function rindeIndiferencia(
     extraFijoHa?: number;
   },
   filas: { clave: string; grupo: GrupoCosto; modo: ModoLinea; usdHa: number }[],
-  base: "directos" | "totales",
+  base: "margen" | "totales",
 ): number | null {
-  const delGrupo = base === "directos" ? filas.filter((fila) => fila.grupo === "direct") : filas;
+  const delGrupo = filas;
   const fijo = delGrupo.filter((fila) => fila.modo === "quantity").reduce((suma, fila) => suma + fila.usdHa, 0);
   const extra = base === "totales" ? (input.extraFijoHa ?? 0) : 0;
   const variable = delGrupo
     .filter((fila) => fila.modo === "income_percent" || fila.modo === "insured_percent")
     .reduce((suma, fila) => suma + (input.lineas.find((linea) => linea.clave === fila.clave)?.porcentaje ?? 0), 0);
-  const hayFlete = base === "totales" && input.lineas.some((linea) => linea.modo === "freight");
+  const hayFlete = input.lineas.some((linea) => linea.modo === "freight");
   const fletePorQq = input.rindeQq > 0 ? input.fleteUsdHa / input.rindeQq : 0;
   const denominador = input.precioQq * (1 - variable / 100) - (hayFlete ? fletePorQq : 0);
   return denominador > 0 ? (fijo + extra) / denominador : null;

@@ -6,8 +6,10 @@ Funciones puras en `src/lib/economics/`. No leen la red ni la base, y no redonde
 
 - Producción (t) = ha × qq/ha / 10. Un qq no es una tonelada: 10 qq = 1 t.
 - Ingreso por ha = (qq/ha / 10) × USD/t. Ingreso total = producción (t) × USD/t.
-- Margen bruto = ingresos − costos directos.
-- Resultado operativo = ingresos − directos − alquiler − indirectos.
+- Ingreso neto (VNR) = ingresos − flete y comercialización.
+- Margen bruto (antes de alquiler) = ingreso neto − costos directos.
+- Margen bruto neto de alquiler = margen bruto − alquiler.
+- Resultado operativo (EBITDA) = margen bruto neto de alquiler − indirectos. Es el mismo total que ingresos − comercialización − directos − alquiler − indirectos. Es EBITDA operativo económico: no descuenta amortizaciones, intereses, resultados financieros ni impuesto a las Ganancias, y no es flujo de caja.
 - Costos operativos = directos + alquiler + indirectos. Es el mismo total de los tres grupos, porque todavía no hay costos financieros.
 - Rentabilidad (%) = resultado operativo / costos operativos × 100. Si los costos operativos son 0, devuelve `null`.
 - Rinde de indiferencia (qq/ha) = costo por ha / USD/t × 10.
@@ -28,4 +30,4 @@ Un lote admite un solo cultivo. El simulador devuelve un resultado nuevo y no mo
 
 ## Casos
 
-El caso A (soja, 150 ha, 38 qq/ha, USD 350/t, USD 580/ha) da 570 t, USD 199.500, USD 1.330/ha, margen USD 750/ha y USD 112.500. Sin redondear, el rinde de indiferencia es 580/350×10 y el precio es 580/3,8. `presentar` los muestra como 16,57 qq/ha y USD 152,63/t. Los casos B a E están en `src/lib/economics/economics.test.ts`.
+El caso A (soja, 150 ha, 38 qq/ha, USD 350/t, USD 580/ha, sin comercialización) da 570 t, USD 199.500, USD 1.330/ha, margen USD 750/ha y USD 112.500. Si hay flete o comercialización, el margen bruto los resta antes de los costos directos. Sin redondear, el rinde de indiferencia es 580/350×10 y el precio es 580/3,8. `presentar` los muestra como 16,57 qq/ha y USD 152,63/t. Los casos B a E están en `src/lib/economics/economics.test.ts`.

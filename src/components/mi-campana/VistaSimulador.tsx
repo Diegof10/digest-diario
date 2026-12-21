@@ -120,7 +120,7 @@ export default function VistaSimulador({
           </table>
           </TablaCampana>
           <p className="mc-note" style={{ padding: "0 14px 12px" }}>
-            El margen bruto es ingresos menos costos directos. El resultado operativo resta comercialización, alquiler e indirectos. La simulación no cambia el presupuesto original.
+            El margen bruto es el ingreso neto, después de flete y comercialización, menos los costos directos. El resultado operativo es EBITDA operativo económico y no es flujo de caja. La simulación no cambia el presupuesto original.
           </p>
         </section>
       </div>

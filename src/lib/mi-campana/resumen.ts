@@ -15,8 +15,16 @@ export type TableroResumen = IndicadoresResumen & {
   ingresosHa: string;
   directos: string;
   directosHa: string;
-  extras: string;
-  extrasHa: string;
+  comercializacion: string;
+  comercializacionHa: string;
+  ingresoNeto: string;
+  ingresoNetoHa: string;
+  alquiler: string;
+  alquilerHa: string;
+  margenNetoAlquiler: string;
+  margenNetoAlquilerHa: string;
+  indirectos: string;
+  indirectosHa: string;
   margenPct: number | null;
   resultadoPct: number | null;
   campos: number;
@@ -28,7 +36,11 @@ export type TableroResumen = IndicadoresResumen & {
     ingresos: number | null;
     directos: number | null;
     margen: number | null;
-    extras: number | null;
+    comercializacion: number | null;
+    ingresoNeto: number | null;
+    alquiler: number | null;
+    margenNetoAlquiler: number | null;
+    indirectos: number | null;
     resultado: number | null;
   };
   porCultivo: { cultivo: string; hectareas: number; margen: number }[];
@@ -45,15 +57,23 @@ const SIN_DATO: TableroResumen = {
   ingresosHa: "s/d",
   directos: "s/d",
   directosHa: "s/d",
-  extras: "s/d",
-  extrasHa: "s/d",
+  comercializacion: "s/d",
+  comercializacionHa: "s/d",
+  ingresoNeto: "s/d",
+  ingresoNetoHa: "s/d",
+  alquiler: "s/d",
+  alquilerHa: "s/d",
+  margenNetoAlquiler: "s/d",
+  margenNetoAlquilerHa: "s/d",
+  indirectos: "s/d",
+  indirectosHa: "s/d",
   margenPct: null,
   resultadoPct: null,
   campos: 0,
   lotes: 0,
   propiaHa: 0,
   alquiladaHa: 0,
-  numeros: { hectareas: null, ingresos: null, directos: null, margen: null, extras: null, resultado: null },
+  numeros: { hectareas: null, ingresos: null, directos: null, margen: null, comercializacion: null, ingresoNeto: null, alquiler: null, margenNetoAlquiler: null, indirectos: null, resultado: null },
   porCultivo: [],
   porLote: [],
 };
@@ -95,7 +115,11 @@ export function tableroCampana(lotes: LoteSimulable[]): TableroResumen {
   const directos = calculo.filas.reduce((suma, fila) => suma + fila.directos, 0);
   const margen = calculo.filas.reduce((suma, fila) => suma + fila.margenBruto, 0);
   const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
-  const extras = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion + fila.alquiler + fila.indirectos, 0);
+  const comercializacion = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion, 0);
+  const ingresoNeto = calculo.filas.reduce((suma, fila) => suma + fila.ingresoNeto, 0);
+  const alquiler = calculo.filas.reduce((suma, fila) => suma + fila.alquiler, 0);
+  const margenNetoAlquiler = calculo.filas.reduce((suma, fila) => suma + fila.margenNetoAlquiler, 0);
+  const indirectos = calculo.filas.reduce((suma, fila) => suma + fila.indirectos, 0);
   const grupos = new Map<string, { hectareas: number; margen: number }>();
   for (const fila of calculo.filas) {
     const actual = grupos.get(fila.cultivo) ?? { hectareas: 0, margen: 0 };
@@ -113,15 +137,23 @@ export function tableroCampana(lotes: LoteSimulable[]): TableroResumen {
     ingresosHa: `${presentar(ingresos / hectareas, 2)} USD/ha`,
     directos: `USD ${presentar(directos, 2)}`,
     directosHa: `${presentar(directos / hectareas, 2)} USD/ha`,
-    extras: `USD ${presentar(extras, 2)}`,
-    extrasHa: `${presentar(extras / hectareas, 2)} USD/ha`,
+    comercializacion: `USD ${presentar(comercializacion, 2)}`,
+    comercializacionHa: `${presentar(comercializacion / hectareas, 2)} USD/ha`,
+    ingresoNeto: `USD ${presentar(ingresoNeto, 2)}`,
+    ingresoNetoHa: `${presentar(ingresoNeto / hectareas, 2)} USD/ha`,
+    alquiler: `USD ${presentar(alquiler, 2)}`,
+    alquilerHa: `${presentar(alquiler / hectareas, 2)} USD/ha`,
+    margenNetoAlquiler: `USD ${presentar(margenNetoAlquiler, 2)}`,
+    margenNetoAlquilerHa: `${presentar(margenNetoAlquiler / hectareas, 2)} USD/ha`,
+    indirectos: `USD ${presentar(indirectos, 2)}`,
+    indirectosHa: `${presentar(indirectos / hectareas, 2)} USD/ha`,
     margenPct: ingresos === 0 ? null : (margen / ingresos) * 100,
     resultadoPct: ingresos === 0 ? null : (resultado / ingresos) * 100,
     campos,
     lotes: lotes.length,
     propiaHa,
     alquiladaHa,
-    numeros: { hectareas, ingresos, directos, margen, extras, resultado },
+    numeros: { hectareas, ingresos, directos, margen, comercializacion, ingresoNeto, alquiler, margenNetoAlquiler, indirectos, resultado },
     porCultivo: [...grupos.entries()].map(([cultivo, fila]) => ({ cultivo, ...fila })),
     porLote: [...calculo.filas].sort((a, b) => b.margenBruto - a.margenBruto),
   };
