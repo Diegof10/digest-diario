@@ -3,12 +3,24 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
+  agruparCampanasSelector,
+  campanaPorDefecto,
   campanaRecienCreada,
   campanasDelSelector,
   destinoCampanaCreada,
+  etiquetaEstadoCampana,
   GUIA_CAMPANA_CREADA,
+  hrefModuloCampana,
+  hrefResumenCampana,
+  idCampanaEnShell,
   TEXTO_CAMPANA_CREADA,
+  textoOpcionCampana,
+  type CampanaSelector,
 } from "./navegacion";
+
+const abierta: CampanaSelector = { id: "trigo", nombre: "2027 trigo", estado: "active" };
+const cerrada: CampanaSelector = { id: "diego", nombre: "diego ferrari", estado: "closed" };
+const borrador: CampanaSelector = { id: "nueva", nombre: "Maíz 26", estado: "draft" };
 
 describe("navegación después de crear una campaña", () => {
   it("redirige a la campaña nueva con el aviso de confirmación", () => {
@@ -22,9 +34,9 @@ describe("navegación después de crear una campaña", () => {
   });
 
   it("mantiene la campaña de la URL en el selector aunque el listado todavía no la tenga", () => {
-    const lista = [{ id: "vieja", nombre: "Soja 26" }];
-    assert.deepEqual(campanasDelSelector(lista, "vieja"), lista);
-    assert.deepEqual(campanasDelSelector(lista, "nueva"), [{ id: "nueva", nombre: "Campaña nueva" }, ...lista]);
+    const lista = [abierta];
+    assert.deepEqual(campanasDelSelector(lista, "trigo"), lista);
+    assert.deepEqual(campanasDelSelector(lista, "nueva"), [{ id: "nueva", nombre: "Campaña nueva", estado: "draft" }, ...lista]);
     assert.deepEqual(campanasDelSelector(lista, null), lista);
   });
 
@@ -41,5 +53,50 @@ describe("navegación después de crear una campaña", () => {
       assert.match(cuerpo, /redirect\(/, nombre);
       assert.ok(cuerpo.indexOf("refrescarCampanas") < cuerpo.indexOf("redirect("), nombre);
     }
+  });
+});
+
+describe("navegación del panel según la campaña abierta", () => {
+  const campanas = [abierta, cerrada];
+
+  it("el resumen y los módulos conservan la campaña de la ruta, aunque esté cerrada", () => {
+    assert.equal(hrefResumenCampana("/mi-campana/diego/costos", campanas), "/mi-campana/diego");
+    assert.equal(hrefResumenCampana("/mi-campana/diego", campanas), "/mi-campana/diego");
+    assert.equal(hrefModuloCampana("/mi-campana/diego/costos", campanas, "establecimientos"), "/mi-campana/diego/establecimientos");
+    assert.equal(hrefModuloCampana("/mi-campana/diego/resultados", campanas, "simulador"), "/mi-campana/diego/simulador");
+    assert.equal(idCampanaEnShell("/mi-campana/diego/cultivos", campanas), "diego");
+  });
+
+  it("sin id en la ruta, el resumen va a la campaña abierta por defecto", () => {
+    assert.equal(campanaPorDefecto(campanas)?.id, "trigo");
+    assert.equal(campanaPorDefecto([cerrada, abierta])?.id, "trigo");
+    assert.equal(campanaPorDefecto([cerrada])?.id, "diego");
+    assert.equal(hrefResumenCampana("/mi-campana/campanas", campanas), "/mi-campana/trigo");
+    assert.equal(hrefResumenCampana("/mi-campana/nueva", campanas), "/mi-campana/trigo");
+    assert.equal(hrefResumenCampana("/mi-campana", campanas), "/mi-campana/trigo");
+    assert.equal(hrefResumenCampana("/mi-campana/campanas", []), "/mi-campana");
+  });
+
+  it("distingue campañas abiertas y cerradas en el selector", () => {
+    assert.equal(etiquetaEstadoCampana("closed"), "Cerrada");
+    assert.equal(etiquetaEstadoCampana("active"), "Activa");
+    assert.equal(etiquetaEstadoCampana("draft"), "Borrador");
+    assert.equal(textoOpcionCampana(cerrada), "diego ferrari (Cerrada)");
+    assert.equal(textoOpcionCampana(abierta), "2027 trigo");
+    assert.deepEqual(agruparCampanasSelector([abierta, cerrada, borrador]), {
+      abiertas: [abierta, borrador],
+      cerradas: [cerrada],
+    });
+  });
+
+  it("el layout del panel lee el estado de cada campaña", () => {
+    const layout = readFileSync(join(process.cwd(), "src/app/mi-campana/(panel)/layout.tsx"), "utf8");
+    const shell = readFileSync(join(process.cwd(), "src/components/mi-campana/AppShell.tsx"), "utf8");
+    assert.match(layout, /select\("id, name, status"\)/);
+    assert.match(shell, /hrefResumenCampana/);
+    assert.match(shell, />\s*Campaña\s*</);
+    assert.equal(shell.includes("Campaña activa"), false);
+    assert.match(shell, /optgroup label="Activas"/);
+    assert.match(shell, /optgroup label="Cerradas"/);
   });
 });

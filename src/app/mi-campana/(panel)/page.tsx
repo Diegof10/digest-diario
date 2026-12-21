@@ -12,7 +12,7 @@ export default async function InicioCampana() {
   if (!auth.user) redirect("/mi-campana/ingresar");
   const { data } = await supabase
     .from("campaigns")
-    .select("id, name, start_date, end_date, base_currency")
+    .select("id, name, start_date, end_date, base_currency, status")
     .eq("user_id", auth.user.id)
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
@@ -28,7 +28,7 @@ export default async function InicioCampana() {
       </section>
     );
   }
-  const ultima = campanas[0];
+  const ultima = campanas.find((campana) => campana.status !== "closed") ?? campanas[0];
   const { lotes } = await cargarLotesSimulables(ultima.id);
   const tablero = tableroCampana(lotes);
   return (
