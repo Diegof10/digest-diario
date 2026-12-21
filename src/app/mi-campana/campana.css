@@ -90,6 +90,30 @@ html[data-mc-theme="light"] .mc-root {
   padding: 12px 12px 4px;
 }
 
+.mc-side-campana {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mc-side-campana .mc-label {
+  margin-bottom: 0;
+}
+
+.mc-badge.abierta {
+  color: var(--mc-accent);
+  border-color: color-mix(in srgb, var(--mc-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--mc-accent) 12%, transparent);
+}
+
+.mc-badge.cerrada {
+  color: var(--mc-muted);
+  border-color: var(--mc-border);
+  background: var(--mc-row);
+}
+
 .mc-label {
   display: block;
   margin-bottom: 6px;

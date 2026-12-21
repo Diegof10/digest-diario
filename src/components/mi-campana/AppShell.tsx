@@ -5,7 +5,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { etiquetaPlan, type Plan } from "@/lib/mi-campana/acceso";
 import { cerrarSesion } from "@/lib/mi-campana/acciones";
-import { campanasDelSelector } from "@/lib/mi-campana/navegacion";
+import {
+  agruparCampanasSelector,
+  campanasDelSelector,
+  etiquetaEstadoCampana,
+  hrefModuloCampana,
+  hrefResumenCampana,
+  idCampanaEnShell,
+  textoOpcionCampana,
+  type CampanaSelector,
+} from "@/lib/mi-campana/navegacion";
 import { accionPrimaria, idCampanaActiva, tituloSeccion } from "@/lib/mi-campana/presentacion";
 import { ICONO, Icono } from "./Iconos";
 import TemaToggle from "./TemaToggle";
@@ -18,21 +27,26 @@ export default function AppShell({
 }: {
   plan: Plan;
   email: string | null;
-  campanas: { id: string; nombre: string }[];
+  campanas: CampanaSelector[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
-  const activa = idCampanaActiva(pathname) ?? campanas[0]?.id ?? null;
-  const opciones = campanasDelSelector(campanas, idCampanaActiva(pathname));
-  const nombreActiva = opciones.find((campana) => campana.id === activa)?.nombre ?? null;
+  const idEnRuta = idCampanaActiva(pathname);
+  const activa = idCampanaEnShell(pathname, campanas);
+  const opciones = campanasDelSelector(campanas, idEnRuta);
+  const grupos = agruparCampanasSelector(opciones);
+  const campanaSeleccionada = opciones.find((campana) => campana.id === activa) ?? null;
+  const nombreActiva = campanaSeleccionada?.nombre ?? null;
   const primaria = accionPrimaria(pathname);
+  const hrefResumen = hrefResumenCampana(pathname, campanas);
   const cerrarMenu = () => setMenu(false);
   const enResumen = pathname === "/mi-campana" || /^\/mi-campana\/[^/]+$/.test(pathname);
   const enCampos = pathname.endsWith("/establecimientos");
   const enCostos = pathname.endsWith("/costos");
   const enResultados = pathname.endsWith("/resultados");
+  const valorSelector = idEnRuta ?? (pathname === "/mi-campana" ? activa ?? "" : "");
 
   return (
     <div className="mc-shell">
@@ -52,13 +66,20 @@ export default function AppShell({
           </div>
         </div>
         <div className="mc-side-block">
-          <label className="mc-label" htmlFor="campana-activa">
-            Campaña activa
-          </label>
+          <div className="mc-side-campana">
+            <label className="mc-label" htmlFor="campana-activa">
+              Campaña
+            </label>
+            {campanaSeleccionada && (idEnRuta || pathname === "/mi-campana") ? (
+              <span className={`mc-badge ${campanaSeleccionada.estado === "closed" ? "cerrada" : "abierta"}`}>
+                {etiquetaEstadoCampana(campanaSeleccionada.estado)}
+              </span>
+            ) : null}
+          </div>
           <select
             id="campana-activa"
             className="mc-input"
-            value={idCampanaActiva(pathname) ?? (pathname === "/mi-campana" ? campanas[0]?.id ?? "" : "")}
+            value={valorSelector}
             onChange={(evento) => {
               const id = evento.target.value;
               if (!id) return;
@@ -69,16 +90,29 @@ export default function AppShell({
             }}
           >
             <option value="">{campanas.length === 0 ? "Sin campañas" : "Elegí una campaña"}</option>
-            {opciones.map((campana) => (
-              <option key={campana.id} value={campana.id}>
-                {campana.nombre}
-              </option>
-            ))}
+            {grupos.abiertas.length > 0 ? (
+              <optgroup label="Activas">
+                {grupos.abiertas.map((campana) => (
+                  <option key={campana.id} value={campana.id}>
+                    {textoOpcionCampana(campana)}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            {grupos.cerradas.length > 0 ? (
+              <optgroup label="Cerradas">
+                {grupos.cerradas.map((campana) => (
+                  <option key={campana.id} value={campana.id}>
+                    {textoOpcionCampana(campana)}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
         </div>
         <nav className="mc-nav" aria-label="Mi Campaña" onClick={cerrarMenu}>
           <span className="mc-label">Módulo</span>
-          <Link href="/mi-campana" aria-current={pathname === "/mi-campana" ? "page" : undefined}>
+          <Link href={hrefResumen} aria-current={enResumen ? "page" : undefined}>
             <Icono d={ICONO.resumen} />
             Resumen
           </Link>
@@ -86,61 +120,11 @@ export default function AppShell({
             <Icono d={ICONO.campanas} />
             Campañas
           </Link>
-          {activa ? (
-            <Link href={`/mi-campana/${activa}/establecimientos`} aria-current={pathname.endsWith("/establecimientos") ? "page" : undefined}>
-              <Icono d={ICONO.campos} />
-              Campos y lotes
-            </Link>
-          ) : (
-            <span className="mc-soon">
-              <Icono d={ICONO.campos} />
-              Campos y lotes
-            </span>
-          )}
-          {activa ? (
-            <Link href={`/mi-campana/${activa}/cultivos`} aria-current={pathname.endsWith("/cultivos") ? "page" : undefined}>
-              <Icono d={ICONO.cultivos} />
-              Cultivos
-            </Link>
-          ) : (
-            <span className="mc-soon">
-              <Icono d={ICONO.cultivos} />
-              Cultivos
-            </span>
-          )}
-          {activa ? (
-            <Link href={`/mi-campana/${activa}/costos`} aria-current={pathname.endsWith("/costos") ? "page" : undefined}>
-              <Icono d={ICONO.costos} />
-              Costos
-            </Link>
-          ) : (
-            <span className="mc-soon">
-              <Icono d={ICONO.costos} />
-              Costos
-            </span>
-          )}
-          {activa ? (
-            <Link href={`/mi-campana/${activa}/resultados`} aria-current={pathname.endsWith("/resultados") ? "page" : undefined}>
-              <Icono d={ICONO.resultados} />
-              Resultados
-            </Link>
-          ) : (
-            <span className="mc-soon">
-              <Icono d={ICONO.resultados} />
-              Resultados
-            </span>
-          )}
-          {activa ? (
-            <Link href={`/mi-campana/${activa}/simulador`} aria-current={pathname.endsWith("/simulador") ? "page" : undefined}>
-              <Icono d={ICONO.simulador} />
-              Simulador
-            </Link>
-          ) : (
-            <span className="mc-soon">
-              <Icono d={ICONO.simulador} />
-              Simulador
-            </span>
-          )}
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "establecimientos")} actual={enCampos} icono={ICONO.campos} etiqueta="Campos y lotes" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "cultivos")} actual={pathname.endsWith("/cultivos")} icono={ICONO.cultivos} etiqueta="Cultivos" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "costos")} actual={enCostos} icono={ICONO.costos} etiqueta="Costos" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "resultados")} actual={enResultados} icono={ICONO.resultados} etiqueta="Resultados" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador")} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
         </nav>
         <div className="mc-user">
           <div className="mc-user-row">
@@ -174,7 +158,7 @@ export default function AppShell({
         <div className="mc-content">{children}</div>
       </div>
       <nav className="mc-bottom-nav" aria-label="Secciones">
-        <Link href="/mi-campana" className={enResumen && !enCampos && !enCostos && !enResultados ? "on" : undefined}>
+        <Link href={hrefResumen} className={enResumen && !enCampos && !enCostos && !enResultados ? "on" : undefined}>
           <span className="mc-bx">
             <Icono d={ICONO.resumen} size={19} />
           </span>
@@ -233,5 +217,32 @@ export default function AppShell({
         </button>
       </nav>
     </div>
+  );
+}
+
+function LinkModulo({
+  href,
+  actual,
+  icono,
+  etiqueta,
+}: {
+  href: string | null;
+  actual: boolean;
+  icono: string | readonly string[];
+  etiqueta: string;
+}) {
+  if (!href) {
+    return (
+      <span className="mc-soon">
+        <Icono d={icono} />
+        {etiqueta}
+      </span>
+    );
+  }
+  return (
+    <Link href={href} aria-current={actual ? "page" : undefined}>
+      <Icono d={icono} />
+      {etiqueta}
+    </Link>
   );
 }
