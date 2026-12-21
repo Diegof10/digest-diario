@@ -143,6 +143,14 @@ export function desgloseFlete(input: {
   };
 }
 
+export function textoResumenFlete(input: { km: number; usdTnCorto: number; usdTnLargo: number }) {
+  const numero = (valor: number) => new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 }).format(valor);
+  return {
+    corto: `Corto ${numero(input.km)} km · ${numero(input.usdTnCorto)} USD/tn`,
+    largo: `Largo · ${numero(input.usdTnLargo)} USD/tn`,
+  };
+}
+
 export function usdHaLinea(
   linea: Pick<LineaEstructura, "modo" | "dosis" | "costoUnitario" | "porcentaje">,
   contexto: { rindeQq: number; precioQq: number; fleteUsdHa: number },

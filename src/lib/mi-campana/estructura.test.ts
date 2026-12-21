@@ -9,6 +9,7 @@ import {
   plantilla,
   tarifaCortoUsada,
   tarifaFleteCorto,
+  textoResumenFlete,
 } from "./estructura";
 
 describe("flete corto", () => {
@@ -33,6 +34,17 @@ describe("flete corto", () => {
     assert.ok(Math.abs((tabla?.tarifaCortoArsTn ?? 0) - 8769.59) < 1e-9);
     assert.equal(manual?.tarifaCortoArsTn, 9000);
     assert.ok(Math.abs((manual?.usdHa ?? 0) - (9000 / 1000) * 4) < 1e-9);
+  });
+
+  it("resume el flete de la fila con kilómetros y dólares por tonelada", () => {
+    const flete = desgloseFlete({ km: 15, largoArsTn: 29925, tc: 1618, rindeQq: 110 });
+    assert.ok(flete);
+    const resumen = textoResumenFlete({ km: 15, usdTnCorto: flete.usdTnCorto, usdTnLargo: flete.usdTnLargo });
+    assert.match(resumen.corto, /^Corto 15 km · /);
+    assert.match(resumen.corto, /USD\/tn$/);
+    assert.match(resumen.largo, /^Largo · /);
+    assert.match(resumen.largo, /USD\/tn$/);
+    assert.equal(resumen.corto.includes("s/d"), false);
   });
 });
 
