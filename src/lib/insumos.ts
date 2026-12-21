@@ -5,23 +5,22 @@ import { frescuraCiclo } from "@/lib/habiles";
 export const SE_SURTIDOR_CSV_URL =
   "http://datos.energia.gob.ar/dataset/1c181390-5045-475e-94dc-410429be4b17/resource/80ac25de-a44a-4445-9215-090cf55cfda5/download/precios-en-surtidor-resolucin-3142016.csv";
 
-/** IF (informe semanal al 10 Dic 2026: urea mayorista 558 FCA, CFR 454; MAP mayorista 1.035 FCA, CFR 854) vía Tardáguila — publicado 11 Dic 2026. Curated snapshot only. */
+/** IF (informe semanal publicado 19 Dic 2026 vía Bichos de Campo: urea mayorista 550–555 FCA, CFR 440–455; MAP/DAP mayorista 1.020–1.050 FCA sin físico, CFR 840–850). Curated snapshot only. */
 export const FERT_SOURCE_URL =
-  "https://tardaguila.uy/agricultura/la-urea-sigue-a-la-baja-y-brasil-ya-registra-negocios-a-us-t-420";
+  "https://bichosdecampo.com/siguen-cayendo-los-precios-de-los-fertilizantes-ante-una-demanda-apatica-pero-en-fosfatados-los-valores-superan-el-costo-de-reposicion/";
 
-const FERT_AS_OF = "2026-12-10";
-const FERT_SOURCE_LABEL = "IF vía Tardáguila";
+const FERT_AS_OF = "2026-12-19";
+const FERT_SOURCE_LABEL = "IF vía Bichos de Campo";
 
-/** DAP: el informe IF del 10/12 no publica DAP; queda el último dato (IF 05/12 vía Bichos de Campo, MAP/DAP sin físico). */
-export const DAP_SOURCE_URL =
-  "https://bichosdecampo.com/argentina-opera-con-existencias-minimas-de-fertilizantes-fosfatados-pero-los-precios-apenas-se-enteraron-ante-una-demanda-flojisima/";
-const DAP_AS_OF = "2026-12-05";
+/** DAP: IF publicado 19/12 vía Bichos de Campo (MAP y DAP sin físico en plaza; disponible mayorista 1.020–1.050, CFR 840–850). */
+export const DAP_SOURCE_URL = FERT_SOURCE_URL;
+const DAP_AS_OF = "2026-12-19";
 const DAP_SOURCE_LABEL = "IF vía Bichos de Campo";
 
-/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 14 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 9/12). */
+/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 21 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 14/12). */
 export const GLIFO_SOURCE_URL =
   "https://www.camposimple.com.ar/default/herbicidas/glifosato.html";
-const GLIFO_AS_OF = "2026-12-14";
+const GLIFO_AS_OF = "2026-12-21";
 const GLIFO_SOURCE_LABEL = "Campo Simple";
 const GLIFO_LOW = 5.5; // genérico 66,2% eq.ác. 54% · 20 L
 const GLIFO_HIGH = 5.9; // Power Plus II 54% · 20 L
@@ -183,38 +182,37 @@ function fertPoint(
 const DAP_SRC = { asOf: DAP_AS_OF, url: DAP_SOURCE_URL, label: DAP_SOURCE_LABEL };
 
 /**
- * Curated weekly snapshot IF al 10 Dic 2026 vía Tardáguila (11 Dic 2026) (prev. IF vía Bichos de Campo 05/12: urea 565–575 FCA, CFR 465–475, MAP/DAP 1030–1040 sin físico, CFR 850–865).
+ * Curated weekly snapshot IF publicado 19 Dic 2026 vía Bichos de Campo (prev. IF 10/12 vía Tardáguila: urea 558 FCA / 454 CFR, MAP 1.035 FCA / 854 CFR).
  * Not a live scrape — etiqueta ÚLTIMO_GUARDADO.
- * Urea mayorista 558 FCA (570 la semana previa); importación CFR 454 (467).
- * MAP mayorista 1.035 FCA (1.018 la semana previa) por falta de mercadería; importación CFR 854 estable.
- * DAP: sin dato en el informe del 10/12 → queda IF 05/12 (MAP/DAP 1030–1040 FCA, CFR 850–865).
+ * Urea mayorista 550–555 FCA; importación CFR 440–455.
+ * MAP y DAP: plaza sin físico ni barcos en camino; disponible mayorista 1.020–1.050 FCA; importación CFR 840–850.
  */
 function curatedFertilizantes(): InsumosSnapshot["fertilizantes"] {
   return {
     urea: {
-      local: fertPoint(558, 558, "FCA", "wholesale", "IF 10/12 vía Tardáguila: urea mayorista 558 FCA (570 la semana previa)"),
-      import: fertPoint(454, 454, "CFR", "import_replacement", "IF 10/12 vía Tardáguila: urea importación 454 CFR (467 la semana previa)"),
+      local: fertPoint(550, 555, "FCA", "wholesale", "IF 19/12 vía Bichos de Campo: urea mayorista 550–555 FCA"),
+      import: fertPoint(440, 455, "CFR", "import_replacement", "IF 19/12 vía Bichos de Campo: urea granular 440–455 CFR"),
     },
     map: {
       local: fertPoint(
-        1035,
-        1035,
+        1020,
+        1050,
         "FCA",
         "wholesale",
-        "IF 10/12 vía Tardáguila: MAP mayorista 1.035 FCA (1.018 la semana previa) por falta de mercadería",
+        "IF 19/12 vía Bichos de Campo: plaza sin MAP/DAP físico; disponible mayorista 1.020–1.050 FCA",
       ),
-      import: fertPoint(854, 854, "CFR", "import_replacement", "IF 10/12 vía Tardáguila: MAP importación 854 CFR (estable)"),
+      import: fertPoint(840, 850, "CFR", "import_replacement", "IF 19/12 vía Bichos de Campo: MAP/DAP importación 840–850 CFR"),
     },
     dap: {
       local: fertPoint(
-        1030,
-        1040,
+        1020,
+        1050,
         "FCA",
-        "wholesale_bulk_port",
-        "IF 05/12: plaza sin MAP/DAP físico; único importador con stock a costo de reposición 1030–1040",
+        "wholesale",
+        "IF 19/12 vía Bichos de Campo: plaza sin MAP/DAP físico; disponible mayorista 1.020–1.050 FCA",
         DAP_SRC,
       ),
-      import: fertPoint(850, 865, "CFR", "import_replacement", "IF 05/12: DAP/MAP importación 850–865 CFR", DAP_SRC),
+      import: fertPoint(840, 850, "CFR", "import_replacement", "IF 19/12 vía Bichos de Campo: DAP/MAP importación 840–850 CFR", DAP_SRC),
     },
   };
 }

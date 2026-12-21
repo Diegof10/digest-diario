@@ -1,7 +1,7 @@
-fecha: 2026-12-18 ART
+fecha: 2026-12-21 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición, 18/12 6:31 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre jue 17/12): soja 465,3 US$/t (+0,5%) · maíz 173,5 (−0,2%) · trigo 201,7 (−0,6%)
-FX (DolarAPI; oficial act. 17/12 15:55 ART, resto act. 17/12 18:55 ART): oficial 1.645 · blue 1.695 · MEP 1.678,5 · CCL 1.746,7 · riesgo país 816 (17/12, ArgentinaDatos)
-Mercados (cierre jue 17/12): S&P +3,2% · Nasdaq +4,1% · Dow +2,2% · UST 10a 4,97% · WTI 80,0 (−1,8%) y Brent 86,8 (−3,2%) vs cierre 17/12, a las 6:32 ART
-Nota: Aceiteros (FTCIODyARA) acordó con CIARA, CIAVEC y CARBIO un bono extraordinario de $2.443.340 en dos cuotas (ene/feb 2027), despejando conflicto en plantas y puertos; rige alerta naranja del SMN por tormentas fuertes en Santa Fe y Litoral y amarilla en Córdoba para hoy 18/12.
+CBOT (Yahoo, futuro 1ª posición, 21/12 6:31 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre vie 18/12): soja 475,1 US$/t (+1,7%) · maíz 176,9 (+1,8%) · trigo 205,2 (+1,5%)
+FX (DolarAPI; oficial act. 18/12 15:55 ART, resto act. 20/12 18:23 ART): oficial 1.650 · blue 1.690 · MEP 1.661,3 · CCL 1.748,2 · riesgo país 805 (18/12, ArgentinaDatos)
+Mercados (cierre vie 18/12): S&P +1,5% · Nasdaq +1,9% · Dow +1,2% · UST 10a 4,98% · WTI 80,6 (−0,8%) y Brent 87,6 (−2,7%) vs cierre 18/12, a las 6:31 ART
+Nota: Rige alerta naranja del SMN hoy lunes 21/12 por tormentas fuertes, granizo y ráfagas de más de 90 km/h en Córdoba, Santa Fe, Entre Ríos, Buenos Aires, La Pampa y San Luis; en insumos, IF reportó plaza argentina sin físico de MAP/DAP ni Solmix y urea mayorista en 550–555 US$/t.
