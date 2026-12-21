@@ -182,6 +182,20 @@ export default async function CostosPage({
           largo: ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
           tc,
           cortoManual: ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
+          fletes: Object.fromEntries(
+            (["maiz", "soja", "trigo"] as const).map((clave) => {
+              const propio = (ajustes ?? []).find((item) => item.crop_key === clave);
+              return [
+                clave,
+                {
+                  km: propio?.short_km == null ? KM_CORTOS_DEFAULT : Number(propio.short_km),
+                  largo: propio?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(propio.long_ars_tn),
+                  tc: propio?.fx_override != null ? Number(propio.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA,
+                  cortoManual: propio?.short_ars_tn == null ? null : Number(propio.short_ars_tn),
+                },
+              ];
+            }),
+          ) as Record<CultivoClave, { km: number; largo: number; tc: number; cortoManual: number | null }>,
         }}
         costos={(costos ?? [])
           .filter((costo) => costo.cost_class === "indirect")

@@ -37,6 +37,7 @@ export default function VistaCostos({
     largo: number;
     tc: number;
     cortoManual: number | null;
+    fletes: Record<CultivoClave, { km: number; largo: number; tc: number; cortoManual: number | null }>;
   };
   tarjetas: {
     directos: string;
@@ -90,6 +91,7 @@ export default function VistaCostos({
           largo={estructura.largo}
           tc={estructura.tc}
           cortoManual={estructura.cortoManual}
+          fletes={estructura.fletes}
           cerrada={cerrada}
         />
       ) : claseActiva === "rent" ? (

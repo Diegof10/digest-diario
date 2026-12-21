@@ -10,6 +10,7 @@ import {
   calcularEstructura,
   desgloseFlete,
   tarifaFleteCorto,
+  textoResumenFlete,
   type Clasificacion,
   type CultivoClave,
   type GrupoCosto,
@@ -55,6 +56,7 @@ export default function VistaEstructura({
   largo,
   tc,
   cortoManual,
+  fletes,
   cerrada = false,
 }: {
   campanaId: string;
@@ -65,14 +67,19 @@ export default function VistaEstructura({
   largo: number;
   tc: number;
   cortoManual: number | null;
+  fletes?: Partial<Record<CultivoClave, { km: number; largo: number; tc: number; cortoManual: number | null }>>;
   cerrada?: boolean;
 }) {
   const [cultivo, setCultivo] = useState<CultivoClave>(cultivoInicial);
   const [editando, setEditando] = useState<LineaGuardada | null>(null);
   const [nueva, setNueva] = useState<{ grupo: GrupoCosto; clasificacion: Clasificacion } | null>(null);
+  const [fleteAbierto, setFleteAbierto] = useState(false);
   const visibles = lineas.filter((linea) => linea.cultivo === cultivo);
   const referencia = REFERENCIA[cultivo];
-  const flete = desgloseFlete({ km, tramos, largoArsTn: largo, tc, rindeQq: referencia.rindeQq, cortoArsTn: cortoManual });
+  const ajuste = fletes?.[cultivo] ?? { km, largo, tc, cortoManual };
+  const flete = desgloseFlete({ km: ajuste.km, tramos, largoArsTn: ajuste.largo, tc: ajuste.tc, rindeQq: referencia.rindeQq, cortoArsTn: ajuste.cortoManual });
+  const resumenFlete = flete ? textoResumenFlete({ km: ajuste.km, usdTnCorto: flete.usdTnCorto, usdTnLargo: flete.usdTnLargo }) : null;
+  const editandoFlete = editando?.modo === "freight" || fleteAbierto;
   const calculo = calcularEstructura({
     lineas: visibles,
     rindeQq: referencia.rindeQq,
@@ -91,7 +98,7 @@ export default function VistaEstructura({
         <h2>Estructura por cultivo</h2>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {(["maiz", "soja", "trigo"] as const).map((clave) => (
-            <button key={clave} type="button" className={`mc-chip${cultivo === clave ? " on" : ""}`} onClick={() => setCultivo(clave)}>
+            <button key={clave} type="button" className={`mc-chip${cultivo === clave ? " on" : ""}`} onClick={() => { setCultivo(clave); setEditando(null); setNueva(null); setFleteAbierto(false); }}>
               {REFERENCIA[clave].nombre}
             </button>
           ))}
@@ -179,10 +186,16 @@ export default function VistaEstructura({
                         </div>
                       )}
                       {items.length === 0 ? <p className="mc-empty">Todavía no hay costos en este rubro.</p> : null}
+                      {clasificacion === "flete" && !cerrada && !items.some((linea) => linea.modo === "freight") ? (
+                        <div className="mc-grupo-add">
+                          <button type="button" className="mc-btn" onClick={() => setFleteAbierto(true)}>Configurar flete corto y largo</button>
+                        </div>
+                      ) : null}
                       {items.map((linea) => {
                         const usdHa = usd.get(linea.clave) ?? 0;
-                        const dosis = linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : `${formatoNum(linea.dosis)} ${linea.unidad}/ha`;
-                        const unitario = linea.costoUnitario == null ? "s/d" : `${formatoNum(linea.costoUnitario)} USD/${linea.unidad || "u"}`;
+                        const resumen = linea.modo === "freight" ? resumenFlete : null;
+                        const dosis = resumen ? resumen.corto : linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : `${formatoNum(linea.dosis)} ${linea.unidad}/ha`;
+                        const unitario = resumen ? resumen.largo : linea.costoUnitario == null ? "s/d" : `${formatoNum(linea.costoUnitario)} USD/${linea.unidad || "u"}`;
                         return (
                           <div key={linea.id} className="mc-item">
                             <div className="mc-item-main">
@@ -217,8 +230,10 @@ export default function VistaEstructura({
             );
           })}
       </>
-      <Flete campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={km} largo={largo} tc={tc} cortoManual={cortoManual} rindeQq={referencia.rindeQq} />
-      <Drawer abierto={nueva != null || editando != null} titulo={editando ? "Editar ítem" : `Nuevo costo en ${ETIQUETA_CLASIFICACION[nueva?.clasificacion ?? "semilla"]}`} onCerrar={() => { setNueva(null); setEditando(null); }}>
+      <Drawer abierto={nueva != null || editando != null || fleteAbierto} titulo={editandoFlete ? "Flete corto y largo" : editando ? "Editar ítem" : `Nuevo costo en ${ETIQUETA_CLASIFICACION[nueva?.clasificacion ?? "semilla"]}`} onCerrar={() => { setNueva(null); setEditando(null); setFleteAbierto(false); }}>
+        {editandoFlete ? (
+          <Flete key={cultivo} campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={ajuste.km} largo={ajuste.largo} tc={ajuste.tc} cortoManual={ajuste.cortoManual} rindeQq={referencia.rindeQq} />
+        ) : (
         <Formulario key={editando?.id ?? nueva?.clasificacion ?? "nuevo"} accion={guardarLinea} boton="Guardar ítem">
           <input type="hidden" name="campanaId" value={campanaId} />
           <input type="hidden" name="cultivo" value={cultivo} />
@@ -232,6 +247,7 @@ export default function VistaEstructura({
           <Campo nombre="costoUnitario" etiqueta="Costo unitario USD" valor={editando?.costoUnitario == null ? "" : String(editando.costoUnitario)} />
           <Campo nombre="porcentaje" etiqueta="Porcentaje" valor={editando?.porcentaje == null ? "" : String(editando.porcentaje)} />
         </Formulario>
+        )}
         {editando ? (
           <form action={borrarLinea} style={{ marginTop: 12 }}>
             <input type="hidden" name="campanaId" value={campanaId} />
@@ -283,12 +299,7 @@ function Flete({
     cortoArsTn: Number.isFinite(cortoNumero) ? cortoNumero : null,
   });
   return (
-    <details className="mc-acc" open>
-      <summary>
-        <span>Flete corto y flete largo</span>
-        <span className="mc-num">{flete ? `${formatoHa(flete.usdHa)} USD/ha` : "s/d"}</span>
-      </summary>
-      <div className="mc-sub">
+    <div className="mc-sub">
         <p className="mc-note">
           {flete
             ? `Corto ${formatoNum(flete.usdTnCorto)} USD/tn y ${formatoHa(flete.usdHaCorto)} USD/ha. Largo ${formatoNum(flete.usdTnLargo)} USD/tn y ${formatoHa(flete.usdHaLargo)} USD/ha. Tipo de cambio ${formatoNum(tcNumero)}.`
@@ -327,8 +338,7 @@ function Flete({
             <input name="tc" value={tcValor} onChange={(evento) => setTcValor(evento.target.value)} />
           </label>
         </Formulario>
-      </div>
-    </details>
+    </div>
   );
 }
 
