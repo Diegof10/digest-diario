@@ -1,7 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { mensajeDeIngreso, validarIngreso, validarSolicitud } from "./acceso";
+import { destinoCampanaCreada } from "./navegacion";
 import { validarCosto, validarCultivo, type DestinoCosto } from "./operacion";
 import { asegurarPerfil } from "./perfil";
 import { validarEscenarioGuardado } from "./simulador";
@@ -82,7 +84,8 @@ export async function crearCampana(_prev: EstadoFormulario, form: FormData): Pro
     .select("id")
     .single();
   if (error || !data) return { mensaje: mensajeDeBase(error, "No se pudo guardar la campaña.") };
-  redirect(`/mi-campana/${data.id}`);
+  refrescarCampanas(data.id);
+  redirect(destinoCampanaCreada(data.id));
 }
 
 export async function editarCampana(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
@@ -118,6 +121,7 @@ export async function editarCampana(_prev: EstadoFormulario, form: FormData): Pr
     .eq("id", campanaId)
     .eq("user_id", userId);
   if (error) return { mensaje: mensajeDeBase(error, "No se pudo editar la campaña.") };
+  refrescarCampanas(campanaId);
   redirect(`/mi-campana/${campanaId}`);
 }
 
@@ -132,6 +136,7 @@ export async function cerrarCampana(_prev: EstadoFormulario, form: FormData): Pr
     .eq("user_id", userId)
     .is("deleted_at", null);
   if (error) return { mensaje: mensajeDeBase(error, "No se pudo cerrar la campaña.") };
+  refrescarCampanas(campanaId);
   redirect(`/mi-campana/${campanaId}`);
 }
 
@@ -143,6 +148,7 @@ export async function reabrirCampana(_prev: EstadoFormulario, form: FormData): P
   const { supabase } = await sesion();
   const { error } = await supabase.rpc("reabrir_campana", { p_campaign_id: campanaId, p_note: nota });
   if (error) return { mensaje: mensajeDeBase(error, "No se pudo reabrir la campaña.") };
+  refrescarCampanas(campanaId);
   redirect(`/mi-campana/${campanaId}`);
 }
 
@@ -502,6 +508,14 @@ function destinosDelFormulario(form: FormData): (DestinoCosto & { farmId: string
       produccionQq: Number(String(form.get(`qq-${id}`) ?? "")) || undefined,
       porcentaje: Number(String(form.get(`pct-${id}`) ?? "")) || undefined,
     }));
+}
+
+function refrescarCampanas(campanaId?: string) {
+  revalidatePath("/mi-campana", "layout");
+  revalidatePath("/mi-campana");
+  revalidatePath("/mi-campana/campanas");
+  revalidatePath("/mi-campana/nueva");
+  if (campanaId) revalidatePath(`/mi-campana/${campanaId}`);
 }
 
 function mensajeDeBase(error: { message: string; code?: string } | null, fallback: string) {

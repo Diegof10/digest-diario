@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { etiquetaPlan, type Plan } from "@/lib/mi-campana/acceso";
 import { cerrarSesion } from "@/lib/mi-campana/acciones";
+import { campanasDelSelector } from "@/lib/mi-campana/navegacion";
 import { accionPrimaria, idCampanaActiva, tituloSeccion } from "@/lib/mi-campana/presentacion";
 import { ICONO, Icono } from "./Iconos";
 import TemaToggle from "./TemaToggle";
@@ -24,7 +25,8 @@ export default function AppShell({
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const activa = idCampanaActiva(pathname) ?? campanas[0]?.id ?? null;
-  const nombreActiva = campanas.find((campana) => campana.id === activa)?.nombre ?? null;
+  const opciones = campanasDelSelector(campanas, idCampanaActiva(pathname));
+  const nombreActiva = opciones.find((campana) => campana.id === activa)?.nombre ?? null;
   const primaria = accionPrimaria(pathname);
   const cerrarMenu = () => setMenu(false);
   const enResumen = pathname === "/mi-campana" || /^\/mi-campana\/[^/]+$/.test(pathname);
@@ -67,7 +69,7 @@ export default function AppShell({
             }}
           >
             <option value="">{campanas.length === 0 ? "Sin campañas" : "Elegí una campaña"}</option>
-            {campanas.map((campana) => (
+            {opciones.map((campana) => (
               <option key={campana.id} value={campana.id}>
                 {campana.nombre}
               </option>
