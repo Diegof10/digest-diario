@@ -1,4 +1,4 @@
-import { fetchA3500, FUENTE_A3500 } from "@/lib/bcra";
+import { a3500Vigente, fetchA3500, FUENTE_A3500 } from "@/lib/bcra";
 import {
   blobVigente,
   claveMes,
@@ -16,6 +16,7 @@ import {
   vencimientoDe,
   type FilaA3,
 } from "@/lib/curva-calc";
+import { debeRefrescarAjustesA3, elegirFasCurva, FUENTE_FAS_BCR, FUENTE_FAS_MAGYP } from "@/lib/curva-actualizacion";
 import { readCurvaBlob, writeCurvaBlob } from "@/lib/curva-blob";
 import {
   GRANOS_CURVA,
@@ -46,7 +47,7 @@ const UA_NAVEGADOR =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 const FUENTE_PIZARRA = "Cámara Arbitral de Cereales de Rosario";
 const FUENTE_FOB = "Secretaría de Agricultura, FOB oficial";
-const FUENTE_FAS = "Bolsa de Comercio de Rosario, FAS teórico de exportación";
+const FUENTE_FAS = FUENTE_FAS_BCR;
 const FUENTE_CHICAGO = "USDA, liquidación del CBOT";
 const FUENTE_VENCIMIENTO =
   "Reglamento de los futuros de soja, maíz y trigo en dólares de A3: última rueda previa a las últimas cinco ruedas del mes. No incluye feriados puente ni cierres extraordinarios.";
@@ -311,6 +312,8 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
   const tablero = pizarraHtml ? parseCacPizarra(pizarraHtml) : null;
   const fas = bcrHtml ? parseBcrFas(bcrHtml) : null;
   if (bcrHtml && !fas) errores.push("FAS teórico: la planilla de la Bolsa no trae un número legible.");
+  const avisosFas: string[] = [];
+  let usoFasMagyp = false;
 
   const chicagoFecha = chicagoBuf.fecha;
   const chicagoFilas = chicagoBuf.filas;
@@ -381,11 +384,25 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
       bloque.errores.push(fob?.error ? `FOB: ${fob.error}` : "Sin FOB oficial.");
     }
 
-    const fasSpot = fas?.spot[g];
-    if (fas && fasSpot != null) {
-      bloque.fas = dato(fasSpot, fas.fecha, FUENTE_FAS, BCR_FAS_URL, "embarque spot, puerto de la Secretaría");
-    } else if (fas) {
-      bloque.errores.push("La planilla de FAS teórico no trae el spot de este grano.");
+    const fasSpot = fas?.spot[g] ?? null;
+    const magypFas = fob?.items.find((i) => i.grano === g)?.fasArs ?? null;
+    const mayoristaFas =
+      fob?.fecha != null
+        ? (fxHoy.find((c) => c.fecha === fob.fecha) ?? a3500Vigente(fxHoy, fob.fecha))
+        : null;
+    const elegido = elegirFasCurva({
+      hoy,
+      bcrFecha: fas?.fecha ?? null,
+      bcrValor: fasSpot,
+      magypFecha: fob?.fecha ?? null,
+      magypFasArs: magypFas,
+      mayorista: mayoristaFas ? { valor: mayoristaFas.valor, fecha: mayoristaFas.fecha } : null,
+    });
+    bloque.fas = elegido.dato;
+    if (elegido.usoMagyp) usoFasMagyp = true;
+    if (elegido.aviso && !avisosFas.includes(elegido.aviso)) avisosFas.push(elegido.aviso);
+    if (!elegido.dato) {
+      bloque.errores.push(fas ? "La planilla de FAS teórico no trae el spot de este grano." : "Sin FAS teórico.");
     }
 
     bloque.ajustesFecha = ajustesFecha;
@@ -435,9 +452,11 @@ export async function armarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
     armadoEn: ahora.toISOString(),
     origen: "vivo",
     granos,
-    fuentes: FUENTES_CURVA,
+    fuentes: { ...FUENTES_CURVA, fas: usoFasMagyp ? FUENTE_FAS_MAGYP : FUENTE_FAS },
     errores,
     chicagoError,
+    ultimoIntentoEn: ahora.toISOString(),
+    fasAviso: avisosFas[0] ?? null,
   };
 
   if (curvaTienePrecios(snap)) await writeCurvaBlob(snap).catch(() => undefined);
@@ -453,12 +472,42 @@ export function curvaTienePrecios(snap: CurvaSnapshot): boolean {
  * Si ese archivo no existe o tiene más de 18 horas, se vuelven a consultar las fuentes
  * y se guarda el resultado. No hay una copia congelada en el build.
  */
-export async function cargarCurva(): Promise<CurvaSnapshot> {
+function ajustesGuardados(snap: CurvaSnapshot): string | null {
+  const fechas = GRANOS_CURVA.map((g) => snap.granos[g].ajustesFecha).filter((f): f is string => Boolean(f));
+  return fechas.sort().at(-1) ?? null;
+}
+
+async function marcarIntento(guardado: CurvaSnapshot | null, ahora: Date): Promise<void> {
+  if (!guardado) return;
+  await writeCurvaBlob({ ...guardado, ultimoIntentoEn: ahora.toISOString() }).catch(() => undefined);
+}
+
+export async function cargarCurva(ahora = new Date()): Promise<CurvaSnapshot> {
   const guardado = await readCurvaBlob().catch(() => null);
-  if (guardado && curvaTienePrecios(guardado) && blobVigente(guardado.armadoEn) && !chicagoPendiente(guardado)) {
-    return { ...guardado, origen: "guardado", chicagoError: guardado.chicagoError ?? null };
+  const refrescarA3 =
+    Boolean(guardado && curvaTienePrecios(guardado)) &&
+    debeRefrescarAjustesA3({
+      ahora,
+      ajustesFecha: guardado ? ajustesGuardados(guardado) : null,
+      ultimoIntentoEn: guardado?.ultimoIntentoEn ?? guardado?.armadoEn ?? null,
+    });
+  if (refrescarA3) await marcarIntento(guardado, ahora);
+  if (
+    !refrescarA3 &&
+    guardado &&
+    curvaTienePrecios(guardado) &&
+    blobVigente(guardado.armadoEn, ahora.getTime()) &&
+    !chicagoPendiente(guardado)
+  ) {
+    return { ...guardado, origen: "guardado", chicagoError: guardado.chicagoError ?? null, fasAviso: guardado.fasAviso ?? null };
   }
-  if (guardado && curvaTienePrecios(guardado) && blobVigente(guardado.armadoEn) && chicagoPendiente(guardado)) {
+  if (
+    !refrescarA3 &&
+    guardado &&
+    curvaTienePrecios(guardado) &&
+    blobVigente(guardado.armadoEn, ahora.getTime()) &&
+    chicagoPendiente(guardado)
+  ) {
     const lectura = await leerChicago();
     const completo = aplicarChicago({ ...guardado, origen: "guardado" }, lectura);
     if (!lectura.error) await writeCurvaBlob(completo).catch(() => undefined);

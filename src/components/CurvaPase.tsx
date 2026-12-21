@@ -306,6 +306,9 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
           Se muestra el último guardado porque ahora no se pudieron leer las fuentes. Cada número conserva la fecha de su publicación.
         </p>
       ) : null}
+      {curva.fasAviso ? (
+        <p className="mb-2 rounded-sm bg-amber-50 px-2 py-1 text-[11px] text-amber-950">{curva.fasAviso}</p>
+      ) : null}
 
       <section className="rounded-sm bg-[#1f4a32] p-2.5 text-white sm:p-3">
         <div className="flex flex-wrap gap-2">
@@ -457,7 +460,10 @@ export default function CurvaPase({ curva }: { curva: CurvaSnapshot }) {
           <li>Pizarra: {curva.fuentes.pizarra}. El disponible en dólares usa el mayorista del mismo día.</li>
           <li>Dólar mayorista: {curva.fuentes.mayorista}.</li>
           <li>FOB: {curva.fuentes.fob}.</li>
-          <li>FAS teórico: {curva.fuentes.fas}. Es el embarque spot. Si la planilla no trae el número, se muestra «sin dato».</li>
+          <li>
+            FAS teórico: {datos.fas ? `${datos.fas.fuente}, dato del ${fechaCorta(datos.fas.fecha)}` : curva.fuentes.fas}.
+            {datos.fas?.nota ? ` ${datos.fas.nota}.` : ""} Si no hay número de la Bolsa ni respaldo de MAGyP, se muestra «sin dato».
+          </li>
           <li>Ajustes: {curva.fuentes.ajustes}.</li>
           <li>Chicago: {curva.fuentes.chicago}. Maíz: centavos × 0,393682. Soja y trigo: centavos × 0,367437.</li>
           <li>Vencimiento: {curva.fuentes.vencimiento}</li>

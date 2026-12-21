@@ -35,6 +35,10 @@
     {
       "path": "/api/cron/curva",
       "schedule": "45 22 * * 1-5"
+    },
+    {
+      "path": "/api/cron/curva",
+      "schedule": "45 23 * * 1-5"
     }
   ]
 }
