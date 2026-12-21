@@ -44,4 +44,4 @@ Observado el 21/12/2026.
    - No se abrieron las pantallas con sesión: este entorno no tiene la clave del productor.
 5. No apareció un bug de consola, de layout móvil ni de ruta rota en ese chequeo. No hubo que corregir código.
 
-El preview de este cambio se anota en el pull request cuando Vercel lo deja Ready.
+El preview del PR #27 quedó Ready: https://resumen-agrario-git-cursor-docs-verifica-2b096f-ferraridhf-2693.vercel.app. Desde esta máquina esa URL responde 302 hacia el inicio de sesión de Vercel, así que no se recorrieron sus pantallas. La verificación visual se hizo en producción.
