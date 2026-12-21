@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { armarCurva, curvaTienePrecios } from "@/lib/curva";
+import { writeCurvaCron } from "@/lib/curva-blob";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -7,7 +8,8 @@ export const fetchCache = "force-no-store";
 export const maxDuration = 60;
 
 /**
- * Lun–vie 11:30 ART (después de la pizarra) y 19:45 ART (después de Chicago y de A3).
+ * Lun–vie 11:30 ART (después de la pizarra), 19:45 ART (después de Chicago y de A3)
+ * y 20:45 ART de reintento si A3 todavía no había publicado.
  * Guarda la curva en Blob. Protegido con CRON_SECRET, igual que el resto.
  */
 export async function GET(req: NextRequest) {
@@ -22,6 +24,9 @@ export async function GET(req: NextRequest) {
   try {
     const curva = await armarCurva();
     const ok = curvaTienePrecios(curva);
+    await writeCurvaCron({ at: new Date().toISOString(), ok, ms: Date.now() - started, error: ok ? null : "sin precios" }).catch(
+      () => undefined,
+    );
     return NextResponse.json({
       ok,
       cron: true,
@@ -43,9 +48,8 @@ export async function GET(req: NextRequest) {
       ),
     });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : String(err), ms: Date.now() - started },
-      { status: 500 },
-    );
+    const error = err instanceof Error ? err.message : String(err);
+    await writeCurvaCron({ at: new Date().toISOString(), ok: false, ms: Date.now() - started, error }).catch(() => undefined);
+    return NextResponse.json({ ok: false, error, ms: Date.now() - started }, { status: 500 });
   }
 }

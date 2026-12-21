@@ -93,4 +93,8 @@ export interface CurvaSnapshot {
    * null cuando el informe llegó: un mes que no existe ahí es "sin contrato".
    */
   chicagoError: string | null;
+  /** Último intento de rearmar la curva, para el cooldown post-19:00 ART. */
+  ultimoIntentoEn?: string | null;
+  /** Aviso si el FAS mostrado no es el de la BCR al día. */
+  fasAviso?: string | null;
 }

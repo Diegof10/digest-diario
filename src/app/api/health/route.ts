@@ -6,17 +6,19 @@ import { readHomeBlob } from "@/lib/digest-blob";
 import { readNoticiasRun } from "@/lib/noticias-cron";
 import { readFiscalBlob } from "@/lib/fiscal-cron";
 import { readClimaBlob } from "@/lib/clima-cron";
+import { readCurvaCron } from "@/lib/curva-blob";
 import { blobConfigured, blobLastError, readCronLog, readSerie } from "@/lib/serie-blob";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [serie, cronRuns, noticiasCron, fiscalBlob, climaBlob, alertas, homeBlob] = await Promise.all([
+  const [serie, cronRuns, noticiasCron, fiscalBlob, climaBlob, curvaCron, alertas, homeBlob] = await Promise.all([
     readSerie(true).catch(() => null),
     readCronLog().catch(() => []),
     readNoticiasRun().catch(() => null),
     readFiscalBlob().catch(() => null),
     readClimaBlob().catch(() => null),
+    readCurvaCron().catch(() => null),
     leerAlertas().catch(() => []),
     readHomeBlob(true).catch(() => null),
   ]);
@@ -42,7 +44,7 @@ export async function GET() {
     alertas,
     resumenGuardadoAt: homeBlob?.savedAt ?? null,
     crons: (vercelJson.crons ?? []).map((c) => `${c.schedule} → ${c.path}`),
-    cronNote: "UTC: 0 10 * * * = 07:00 ART; 15 14 * * 1-5 = 11:15 ART; 30 21 * * 1-5 = 18:30 ART; fiscal 0 11 * * 1-5 = 08:00 ART; clima 50 9 * * * = 06:50 ART",
+    cronNote: "UTC: 0 10 * * * = 07:00 ART; 15 14 * * 1-5 = 11:15 ART; 30 21 * * 1-5 = 18:30 ART; fiscal 0 11 * * 1-5 = 08:00 ART; clima 50 9 * * * = 06:50 ART; curva 30 14 / 45 22 / 45 23 * * 1-5 = 11:30 / 19:45 / 20:45 ART",
     vercel: Boolean(process.env.VERCEL),
     cronSecretPresent: Boolean(process.env.CRON_SECRET),
     /** Últimas corridas autenticadas de /api/cron/digest (persistidas en Blob) */
@@ -68,6 +70,8 @@ export async function GET() {
       : null,
     /** Última corrida de /api/cron/clima (Open-Meteo / USDM / INMET) */
     climaCron: climaBlob ? { actualizadoAt: climaBlob.actualizadoAt, ultimaCorrida: climaBlob.ultimaCorrida } : null,
+    /** Última corrida de /api/cron/curva (ok o error) */
+    curvaCron,
     blob: {
       configured: blobConfigured(),
       storeIdPresent: Boolean(process.env.BLOB_STORE_ID),

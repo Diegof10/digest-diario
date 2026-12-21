@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   blobVigente,
@@ -18,6 +20,12 @@ import {
   vencimientoContrato,
   vencimientoDe,
 } from "./curva-calc";
+import {
+  COOLDOWN_CURVA_MS,
+  debeRefrescarAjustesA3,
+  elegirFasCurva,
+  FUENTE_FAS_MAGYP,
+} from "./curva-actualizacion";
 
 describe("archivo guardado", () => {
   it("sigue vigente dentro de las 18 horas y vence después", () => {
@@ -153,5 +161,109 @@ describe("lecturas", () => {
     assert.equal(fechaMasCercana("2025-12-09", ["2025-12-05", "2025-12-09", "2025-12-10"]), "2025-12-09");
     assert.equal(fechaMasCercana("2025-12-08", ["2025-12-05", "2025-12-11"]), "2025-12-05");
     assert.equal(fechaMasCercana("2025-12-09", ["2025-11-01"]), null);
+  });
+});
+
+describe("reconsulta de A3 después de las 19:00 ART", () => {
+  it("en día hábil después de las 19:00 vuelve a consultar si los ajustes no son de hoy", () => {
+    const ahora = new Date("2026-12-21T22:10:00.000Z"); // 19:10 ART, lunes
+    assert.equal(
+      debeRefrescarAjustesA3({ ahora, ajustesFecha: "2026-12-18", ultimoIntentoEn: "2026-12-21T14:30:00.000Z" }),
+      true,
+    );
+  });
+
+  it("no reconsulta antes de las 19:00, el fin de semana, ni si A3 ya es de hoy", () => {
+    assert.equal(
+      debeRefrescarAjustesA3({
+        ahora: new Date("2026-12-21T21:50:00.000Z"),
+        ajustesFecha: "2026-12-18",
+        ultimoIntentoEn: "2026-12-21T14:30:00.000Z",
+      }),
+      false,
+    );
+    assert.equal(
+      debeRefrescarAjustesA3({
+        ahora: new Date("2026-12-19T23:00:00.000Z"),
+        ajustesFecha: "2026-12-18",
+        ultimoIntentoEn: "2026-12-19T14:30:00.000Z",
+      }),
+      false,
+    );
+    assert.equal(
+      debeRefrescarAjustesA3({
+        ahora: new Date("2026-12-21T22:10:00.000Z"),
+        ajustesFecha: "2026-12-21",
+        ultimoIntentoEn: "2026-12-21T14:30:00.000Z",
+      }),
+      false,
+    );
+  });
+
+  it("respeta el cooldown de 15 minutos desde el último intento", () => {
+    const ahora = new Date("2026-12-21T22:20:00.000Z");
+    const reciente = new Date(ahora.getTime() - 10 * 60 * 1000).toISOString();
+    const vencido = new Date(ahora.getTime() - COOLDOWN_CURVA_MS - 1000).toISOString();
+    assert.equal(debeRefrescarAjustesA3({ ahora, ajustesFecha: "2026-12-18", ultimoIntentoEn: reciente }), false);
+    assert.equal(debeRefrescarAjustesA3({ ahora, ajustesFecha: "2026-12-18", ultimoIntentoEn: vencido }), true);
+  });
+});
+
+describe("FAS de respaldo MAGyP", () => {
+  it("usa la BCR si el dato no está más de un día hábil atrás", () => {
+    const elegido = elegirFasCurva({
+      hoy: "2026-12-21",
+      bcrFecha: "2026-12-18",
+      bcrValor: 180.5,
+      magypFecha: "2026-12-18",
+      magypFasArs: 280000,
+      mayorista: { valor: 1450, fecha: "2026-12-18" },
+    });
+    assert.equal(elegido.usoMagyp, false);
+    assert.equal(elegido.dato?.valor, 180.5);
+    assert.equal(elegido.dato?.fecha, "2026-12-18");
+    assert.equal(elegido.aviso, null);
+  });
+
+  it("pasa a MAGyP en USD/t si la BCR quedó más de un día hábil atrás", () => {
+    const elegido = elegirFasCurva({
+      hoy: "2026-12-21",
+      bcrFecha: "2026-12-16",
+      bcrValor: 175.19,
+      magypFecha: "2026-12-18",
+      magypFasArs: 290000,
+      mayorista: { valor: 1450, fecha: "2026-12-18" },
+    });
+    assert.equal(elegido.usoMagyp, true);
+    assert.equal(elegido.dato?.fuente, FUENTE_FAS_MAGYP);
+    assert.equal(elegido.dato?.fecha, "2026-12-18");
+    assert.equal(elegido.dato?.valor, usdPorTonelada(290000, 1450));
+    assert.match(elegido.aviso ?? "", /MAGyP/);
+  });
+
+  it("si la BCR está atrasada y no hay mayorista, conserva la BCR y avisa", () => {
+    const elegido = elegirFasCurva({
+      hoy: "2026-12-21",
+      bcrFecha: "2026-12-16",
+      bcrValor: 175.19,
+      magypFecha: "2026-12-18",
+      magypFasArs: 290000,
+      mayorista: null,
+    });
+    assert.equal(elegido.usoMagyp, false);
+    assert.equal(elegido.dato?.valor, 175.19);
+    assert.match(elegido.aviso ?? "", /atrasado/);
+  });
+});
+
+describe("registro del cron de curva", () => {
+  it("el cron guarda la corrida y /api/health la expone", () => {
+    const cron = readFileSync(join(process.cwd(), "src/app/api/cron/curva/route.ts"), "utf8");
+    const health = readFileSync(join(process.cwd(), "src/app/api/health/route.ts"), "utf8");
+    const vercel = readFileSync(join(process.cwd(), "vercel.json"), "utf8");
+    assert.match(cron, /writeCurvaCron/);
+    assert.match(health, /curvaCron/);
+    assert.match(health, /readCurvaCron/);
+    assert.match(vercel, /45 23 \* \* 1-5/);
   });
 });
