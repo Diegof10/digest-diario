@@ -217,7 +217,7 @@ describe("resultados", () => {
 describe("tarjetas de costos", () => {
   const tasa = { tasa: 1000, fecha: "2026-12-15", unidad: "ARS/USD" as const, fuente: FUENTE_A3500 };
 
-  it("suma directos manuales, la estructura del cultivo y el alquiler en dinero, en dólares", () => {
+  it("si hay estructura, los directos salen de los rubros y no suma costos directos viejos", () => {
     const totales = totalesTarjetasCostos({
       tasaA3500: tasa,
       estructuras: [
@@ -260,7 +260,7 @@ describe("tarjetas de costos", () => {
     assert.equal(totales.hectareas, 10);
     assert.equal(totales.indirectosUsd, 500);
     assert.equal(totales.alquilerUsd, 500);
-    assert.equal(totales.directosUsd, 100 + 20 + 1.5 * 40 * 10);
+    assert.equal(totales.directosUsd, 1.5 * 40 * 10);
     assert.deepEqual(textoTarjetaUsd(0, 10), { valor: "USD 0", detalle: "0 USD/ha" });
     assert.equal(textoTarjetaUsd(0, 0).detalle, "s/d");
   });

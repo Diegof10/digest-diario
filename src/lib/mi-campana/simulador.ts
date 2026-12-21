@@ -82,9 +82,12 @@ function clonarLote(lote: LoteSimulable): LoteSimulable {
 
 export function aplicarEstructuraLote(lote: LoteSimulable): LoteSimulable {
   const estructura = lote.estructura;
+  if (estructura?.lineas.length && (lote.rindeQqHa == null || lote.precio == null || !lote.monedaPrecio)) {
+    return { ...lote, directos: [] };
+  }
   if (!estructura || lote.rindeQqHa == null || lote.precio == null || !lote.monedaPrecio) return lote;
   const precioUsd = lote.monedaPrecio === "USD" ? lote.precio : lote.tasaPrecio ? lote.precio / lote.tasaPrecio.tasa : null;
-  if (precioUsd == null) return lote;
+  if (precioUsd == null) return estructura.lineas.length ? { ...lote, directos: [] } : lote;
   const flete = desgloseFlete({
     km: estructura.km,
     tramos: estructura.tramos,
@@ -102,10 +105,9 @@ export function aplicarEstructuraLote(lote: LoteSimulable): LoteSimulable {
   return {
     ...lote,
     comercializacionPorHa: calculo.comercialHa,
-    directos: [
-      ...lote.directos,
-      { importe: calculo.directosHa, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null },
-    ],
+    // Si el lote tiene estructura por rubro, los directos salen solo de esas líneas.
+    // Las filas viejas de costs direct no se suman ni quedan ocultas en el total.
+    directos: [{ importe: calculo.directosHa, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null }],
   };
 }
 

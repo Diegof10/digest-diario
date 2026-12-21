@@ -55,6 +55,7 @@ export default function VistaEstructura({
   largo,
   tc,
   cortoManual,
+  cerrada = false,
 }: {
   campanaId: string;
   cultivoInicial: CultivoClave;
@@ -64,10 +65,11 @@ export default function VistaEstructura({
   largo: number;
   tc: number;
   cortoManual: number | null;
+  cerrada?: boolean;
 }) {
   const [cultivo, setCultivo] = useState<CultivoClave>(cultivoInicial);
   const [editando, setEditando] = useState<LineaGuardada | null>(null);
-  const [nueva, setNueva] = useState(false);
+  const [nueva, setNueva] = useState<{ grupo: GrupoCosto; clasificacion: Clasificacion } | null>(null);
   const visibles = lineas.filter((linea) => linea.cultivo === cultivo);
   const referencia = REFERENCIA[cultivo];
   const flete = desgloseFlete({ km, tramos, largoArsTn: largo, tc, rindeQq: referencia.rindeQq, cortoArsTn: cortoManual });
@@ -129,14 +131,14 @@ export default function VistaEstructura({
         <article className="mc-kpi"><span>Indif. directos qq/ha</span><strong>{calculo.indiferenciaDirectoQq == null ? "s/d" : formatoHa(calculo.indiferenciaDirectoQq)}</strong></article>
         <article className="mc-kpi"><span>Indif. totales qq/ha</span><strong>{calculo.indiferenciaQq == null ? "s/d" : formatoHa(calculo.indiferenciaQq)}</strong></article>
       </div>
-      {visibles.length === 0 ? (
+      {visibles.length === 0 && !cerrada ? (
         <Formulario accion={cargarEjemplo} boton={`Cargar ejemplo de ${referencia.nombre}`}>
           <input type="hidden" name="campanaId" value={campanaId} />
           <input type="hidden" name="cultivo" value={cultivo} />
-          <p className="mc-note">Todavía no hay ítems para este cultivo.</p>
+          <p className="mc-note">Todavía no hay ítems para este cultivo. También podés agregar un costo en cada rubro.</p>
         </Formulario>
-      ) : (
-        <>
+      ) : null}
+      <>
           {GRUPOS.map((grupo) => {
             const delGrupo = visibles.filter((linea) => linea.grupo === grupo);
             const subtotal = delGrupo.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
@@ -146,13 +148,12 @@ export default function VistaEstructura({
                   {ETIQUETA_GRUPO[grupo]}
                   <b className="mc-num">{formatoHa(subtotal)} USD/ha</b>
                 </div>
-                {CLASIFICACIONES.map((clasificacion) => {
+                {CLASIFICACIONES.filter((clasificacion) => (grupo === "direct" ? clasificacion !== "flete" && clasificacion !== "gastos" : clasificacion === "flete" || clasificacion === "gastos")).map((clasificacion) => {
                   const items = delGrupo.filter((linea) => linea.clasificacion === clasificacion);
-                  if (items.length === 0) return null;
                   const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
                   const maximo = Math.max(...CLASIFICACIONES.map((clave) => delGrupo.filter((linea) => linea.clasificacion === clave).reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0)), 1);
                   return (
-                    <details key={clasificacion} className="mc-grupo" open={clasificacion === "agroquimicos" || items.length <= 2}>
+                    <details key={clasificacion} className="mc-grupo" open={items.length > 0 && (clasificacion === "agroquimicos" || items.length <= 2)}>
                       <summary>
                         <span className="mc-grupo-icon" style={{ background: `${COLOR_GRUPO[clasificacion]}1F`, color: COLOR_GRUPO[clasificacion] }}>
                           <Icono d={ICONO[ICONO_GRUPO[clasificacion]]} size={17} />
@@ -170,6 +171,14 @@ export default function VistaEstructura({
                       <div className="mc-grupo-bar">
                         <i style={{ width: `${(parcial / maximo) * 100}%`, background: COLOR_GRUPO[clasificacion] }} />
                       </div>
+                      {cerrada ? null : (
+                        <div className="mc-grupo-add">
+                          <button type="button" className="mc-btn" onClick={() => setNueva({ grupo, clasificacion })}>
+                            + Agregar en {ETIQUETA_CLASIFICACION[clasificacion]}
+                          </button>
+                        </div>
+                      )}
+                      {items.length === 0 ? <p className="mc-empty">Todavía no hay costos en este rubro.</p> : null}
                       {items.map((linea) => {
                         const usdHa = usd.get(linea.clave) ?? 0;
                         const dosis = linea.porcentaje != null ? `${formatoNum(linea.porcentaje)}%` : linea.dosis == null ? "s/d" : `${formatoNum(linea.dosis)} ${linea.unidad}/ha`;
@@ -187,7 +196,17 @@ export default function VistaEstructura({
                               <b className="mc-num">{formatoHa(usdHa)}</b>
                               <small>USD/ha · {calculo.totalHa ? formatoHa((usdHa / calculo.totalHa) * 100) : "s/d"} %</small>
                             </div>
-                            <button type="button" className="mc-btn mc-item-edit" onClick={() => setEditando(linea)}>Editar</button>
+                            {cerrada ? null : (
+                              <div className="mc-item-acciones">
+                                <button type="button" className="mc-btn mc-item-edit" onClick={() => setEditando(linea)}>Editar</button>
+                                <form action={borrarLinea}>
+                                  <input type="hidden" name="campanaId" value={campanaId} />
+                                  <input type="hidden" name="cultivo" value={cultivo} />
+                                  <input type="hidden" name="lineaId" value={linea.id} />
+                                  <button type="submit" className="mc-btn mc-item-edit">Borrar</button>
+                                </form>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -197,18 +216,16 @@ export default function VistaEstructura({
               </div>
             );
           })}
-          <button type="button" className="mc-btn" onClick={() => setNueva(true)}>Agregar ítem</button>
-        </>
-      )}
+      </>
       <Flete campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={km} largo={largo} tc={tc} cortoManual={cortoManual} rindeQq={referencia.rindeQq} />
-      <Drawer abierto={nueva || editando != null} titulo={editando ? "Editar ítem" : "Nuevo ítem"} onCerrar={() => { setNueva(false); setEditando(null); }}>
-        <Formulario accion={guardarLinea} boton="Guardar ítem">
+      <Drawer abierto={nueva != null || editando != null} titulo={editando ? "Editar ítem" : `Nuevo costo en ${ETIQUETA_CLASIFICACION[nueva?.clasificacion ?? "semilla"]}`} onCerrar={() => { setNueva(null); setEditando(null); }}>
+        <Formulario key={editando?.id ?? nueva?.clasificacion ?? "nuevo"} accion={guardarLinea} boton="Guardar ítem">
           <input type="hidden" name="campanaId" value={campanaId} />
           <input type="hidden" name="cultivo" value={cultivo} />
           <input type="hidden" name="lineaId" value={editando?.id ?? ""} />
           <Campo nombre="nombre" etiqueta="Nombre" valor={editando?.nombre} />
-          <Select nombre="grupo" etiqueta="Tipo de costo" valor={editando?.grupo ?? "direct"} opciones={[["direct", "Costos directos"], ["commercial", "Gastos de comercialización"]]} />
-          <Select nombre="clasificacion" etiqueta="Clasificación" valor={editando?.clasificacion ?? "semilla"} opciones={CLASIFICACIONES.map((clave) => [clave, ETIQUETA_CLASIFICACION[clave]])} />
+          <Select nombre="grupo" etiqueta="Tipo de costo" valor={editando?.grupo ?? nueva?.grupo ?? "direct"} opciones={[["direct", "Costos directos"], ["commercial", "Gastos de comercialización"]]} />
+          <Select nombre="clasificacion" etiqueta="Rubro" valor={editando?.clasificacion ?? nueva?.clasificacion ?? "semilla"} opciones={CLASIFICACIONES.map((clave) => [clave, ETIQUETA_CLASIFICACION[clave]])} />
           <Select nombre="modo" etiqueta="Cálculo" valor={editando?.modo ?? "quantity"} opciones={[["quantity", "Dosis por costo unitario"], ["income_percent", "Porcentaje del ingreso"], ["insured_percent", "Porcentaje del valor asegurado"], ["freight", "Flete corto + largo"]]} />
           <Campo nombre="unidad" etiqueta="Unidad" valor={editando?.unidad ?? "Lts"} />
           <Campo nombre="dosis" etiqueta="Dosis por ha" valor={editando?.dosis == null ? "" : String(editando.dosis)} />

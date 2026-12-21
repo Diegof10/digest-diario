@@ -78,7 +78,8 @@ export function tableroCampana(lotes: LoteSimulable[]): TableroResumen {
     return { ...SIN_DATO, campos, lotes: lotes.length, propiaHa, alquiladaHa };
   }
   const hectareas = lotes.reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
-  const calculo = armarResultados(lotes.map((lote) => aplicarEstructuraLote(lote)));
+  const usaRubros = lotes.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  const calculo = armarResultados(lotes.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote)));
   if (calculo.filas.length === 0 || calculo.avisos.length > 0 || calculo.filas.length !== lotes.length) {
     return {
       ...SIN_DATO,

@@ -345,6 +345,9 @@ export async function guardarCosto(_prev: EstadoFormulario, form: FormData): Pro
     tasa: String(form.get("tasa") ?? ""),
   });
   if (!validado.ok) return { mensaje: validado.mensaje };
+  if (validado.valor.clase === "direct") {
+    return { mensaje: "Los costos directos se cargan dentro de cada rubro del cultivo." };
+  }
   const { supabase } = await sesion();
   let tasaId: string | null = null;
   const tasa = validado.valor.tasa;
@@ -378,7 +381,7 @@ export async function guardarCosto(_prev: EstadoFormulario, form: FormData): Pro
     }
   }
   const primero = destinos[0];
-  const directo = validado.valor.clase === "direct";
+  const directo = false;
   const conversion = tasa
     ? {
         exchange_rate: tasa.tasa,

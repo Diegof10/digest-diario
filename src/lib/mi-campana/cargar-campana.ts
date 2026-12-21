@@ -194,16 +194,18 @@ export async function cargarLotesSimulables(id: string): Promise<{
           : null,
     };
   });
+  const usaRubros = lotesSimulables.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
   return {
     campana,
-    lotes: lotesSimulables,
+    lotes: usaRubros ? lotesSimulables.map((lote) => ({ ...lote, directos: [] })) : lotesSimulables,
     tasaGeneral,
     planesArs: (planes ?? []).some((plan) => plan.price_currency === "ARS"),
   };
 }
 
 export function lotesConEstructura(lotes: LoteSimulable[]): LoteResultado[] {
-  return lotes.map((lote) => aplicarEstructuraLote(lote));
+  const usaRubros = lotes.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  return lotes.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote));
 }
 
 function moneda(valor: string | null): Moneda | null {

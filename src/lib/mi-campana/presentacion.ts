@@ -32,7 +32,7 @@ export function accionPrimaria(pathname: string): { href: string; etiqueta: stri
   const cultivos = pathname.match(/^\/mi-campana\/([^/]+)\/cultivos\/?$/);
   if (cultivos) return { href: `/mi-campana/${cultivos[1]}/cultivos?panel=cultivo`, etiqueta: "+ Asignar cultivo" };
   const costos = pathname.match(/^\/mi-campana\/([^/]+)\/costos\/?$/);
-  if (costos) return { href: `/mi-campana/${costos[1]}/costos?panel=costo`, etiqueta: "+ Nuevo costo" };
+  if (costos) return { href: `/mi-campana/${costos[1]}/costos?panel=indirecto`, etiqueta: "+ Costo indirecto" };
   if (/\/resultados\/?$/.test(pathname) || /\/simulador\/?$/.test(pathname)) return null;
   const detalle = pathname.match(/^\/mi-campana\/([^/]+)\/?$/);
   if (detalle && !["campanas", "nueva", "ingresar"].includes(detalle[1])) {

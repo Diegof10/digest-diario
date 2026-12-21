@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import VistaCostos from "@/components/mi-campana/VistaCostos";
-import VistaEstructura, { type LineaGuardada } from "@/components/mi-campana/VistaEstructura";
+import { type LineaGuardada } from "@/components/mi-campana/VistaEstructura";
 import { FLETE_LARGO_DEFAULT, KM_CORTOS_DEFAULT, TC_REFERENCIA, type CultivoClave, type LineaEstructura, type TramoFlete } from "@/lib/mi-campana/estructura";
 import { textoTarjetaUsd, totalesTarjetasCostos } from "@/lib/mi-campana/operacion";
 import { FUENTE_A3500, type Moneda, type TasaCambio } from "@/lib/economics/types";
@@ -170,23 +170,21 @@ export default async function CostosPage({
   const tarjetaAlquiler = textoTarjetaUsd(totales.alquilerUsd, totales.hectareas);
   const tarjetaIndirectos = textoTarjetaUsd(totales.indirectosUsd, totales.hectareas);
   return (
-    <>
-      <VistaEstructura
-        campanaId={id}
-        cultivoInicial={cultivoInicial}
-        lineas={lineasVista}
-        tramos={tramos}
-        km={ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km)}
-        largo={ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn)}
-        tc={tc}
-        cortoManual={ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn)}
-      />
     <Suspense fallback={<p className="mc-note">Cargando costos…</p>}>
       <VistaCostos
         campanaId={id}
         cerrada={campana.status === "closed"}
+        estructura={{
+          cultivoInicial,
+          lineas: lineasVista,
+          tramos,
+          km: ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
+          largo: ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
+          tc,
+          cortoManual: ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
+        }}
         costos={(costos ?? [])
-          .filter((costo) => costo.cost_class === "direct" || costo.cost_class === "indirect")
+          .filter((costo) => costo.cost_class === "indirect")
           .map((costo) => ({
             id: costo.id,
             clase: costo.cost_class,
@@ -226,7 +224,6 @@ export default async function CostosPage({
         }}
       />
     </Suspense>
-    </>
   );
 }
 
