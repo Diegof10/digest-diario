@@ -20,14 +20,22 @@ export default function TableroResumen({
 }) {
   const pasos = armarPasosCascada({
     ingresos: tablero.numeros.ingresos,
+    comercializacion: tablero.numeros.comercializacion,
+    ingresoNeto: tablero.numeros.ingresoNeto,
     directos: tablero.numeros.directos,
     margen: tablero.numeros.margen,
-    extras: tablero.numeros.extras,
+    alquiler: tablero.numeros.alquiler,
+    margenNetoAlquiler: tablero.numeros.margenNetoAlquiler,
+    indirectos: tablero.numeros.indirectos,
     resultado: tablero.numeros.resultado,
     ingresosHa: tablero.ingresosHa,
+    comercializacionHa: tablero.comercializacionHa,
+    ingresoNetoHa: tablero.ingresoNetoHa,
     directosHa: tablero.directosHa,
     margenHa: tablero.margenHa,
-    extrasHa: tablero.extrasHa,
+    alquilerHa: tablero.alquilerHa,
+    margenNetoAlquilerHa: tablero.margenNetoAlquilerHa,
+    indirectosHa: tablero.indirectosHa,
     resultadoHa: tablero.resultadoHa,
     formato: (valor) => presentar(valor, 2),
   });
@@ -46,7 +54,7 @@ export default function TableroResumen({
           {
             etiqueta: "Resultado operativo",
             valor: tablero.resultado,
-            detalle: `${tablero.resultadoHa}${tablero.resultadoPct == null ? "" : ` · margen ${presentar(tablero.resultadoPct, 1)} % s/ ingresos`}`,
+            detalle: `${tablero.resultadoHa}${tablero.resultadoPct == null ? "" : ` · margen ${presentar(tablero.resultadoPct, 1)} % s/ ingresos`} · EBITDA operativo económico`,
             icono: "tendencia",
             hero: true,
             anillo: tablero.resultadoPct,

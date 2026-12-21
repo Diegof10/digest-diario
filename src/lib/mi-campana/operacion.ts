@@ -212,9 +212,11 @@ export type FilaResultado = {
   ingreso: number;
   directos: number;
   comercializacion: number;
+  ingresoNeto: number;
   alquiler: number;
   indirectos: number;
   margenBruto: number;
+  margenNetoAlquiler: number;
   resultado: number;
   rindeDirecto: number;
   rindeTotal: number;
@@ -261,9 +263,13 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
         directosPorHa: directos.usd / lote.hectareas,
         alquilerPorHa: alquilerHa.usdHa,
         indirectosPorHa: indirectos.usd / lote.hectareas,
+        comercializacionPorHa: lote.comercializacionPorHa ?? 0,
       };
       const resultado = resultadoDePlan(plan);
-      const directo = equilibrioDelPlan(plan, "directos");
+      const directo = equilibrioDelPlan(
+        { ...plan, directosPorHa: plan.directosPorHa + (plan.comercializacionPorHa ?? 0) },
+        "directos",
+      );
       const costoTotalPorHa =
         plan.directosPorHa + (lote.comercializacionPorHa ?? 0) + plan.alquilerPorHa + plan.indirectosPorHa;
       const rindeTotal = calculateBreakEvenYield(plan.directosPorHa, costoTotalPorHa, precioUsd, "totales");
@@ -276,10 +282,12 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
         ingreso: resultado.ingresoTotal,
         directos: directos.usd,
         comercializacion,
+        ingresoNeto: resultado.ingresoTotal - comercializacion,
         alquiler: resultado.alquiler,
         indirectos: resultado.indirectos,
         margenBruto: resultado.margenBruto,
-        resultado: resultado.resultadoOperativo - comercializacion,
+        margenNetoAlquiler: resultado.margenBruto - resultado.alquiler,
+        resultado: resultado.resultadoOperativo,
         rindeDirecto: directo.rindeQqHa,
         rindeTotal,
       });

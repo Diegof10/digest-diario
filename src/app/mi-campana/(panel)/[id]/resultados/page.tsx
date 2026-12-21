@@ -1,4 +1,4 @@
-import CascadaResultado, { armarPasosCascada } from "@/components/mi-campana/CascadaResultado";
+import CascadaResultado, { armarPasosCascada, NOTA_EBITDA } from "@/components/mi-campana/CascadaResultado";
 import KpiStrip from "@/components/mi-campana/KpiStrip";
 import TablaResultados from "@/components/mi-campana/TablaResultados";
 import { presentar } from "@/lib/economics/conversions";
@@ -22,21 +22,33 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
   const ingreso = calculo.filas.reduce((suma, fila) => suma + fila.ingreso, 0);
   const directos = calculo.filas.reduce((suma, fila) => suma + fila.directos, 0);
   const margen = calculo.filas.reduce((suma, fila) => suma + fila.margenBruto, 0);
-  const extras = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion + fila.alquiler + fila.indirectos, 0);
+  const comercializacion = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion, 0);
+  const ingresoNeto = calculo.filas.reduce((suma, fila) => suma + fila.ingresoNeto, 0);
+  const alquiler = calculo.filas.reduce((suma, fila) => suma + fila.alquiler, 0);
+  const margenNetoAlquiler = calculo.filas.reduce((suma, fila) => suma + fila.margenNetoAlquiler, 0);
+  const indirectos = calculo.filas.reduce((suma, fila) => suma + fila.indirectos, 0);
   const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
   const hay = calculo.filas.length > 0 && hectareas > 0;
   const ha = (valor: number) => (hay ? `${presentar(valor / hectareas, 2)} USD/ha` : "s/d");
   const pasos = hay
     ? armarPasosCascada({
         ingresos: ingreso,
+        comercializacion,
+        ingresoNeto,
         directos,
         margen,
-        extras,
+        alquiler,
+        margenNetoAlquiler,
+        indirectos,
         resultado,
         ingresosHa: ha(ingreso),
+        comercializacionHa: ha(comercializacion),
+        ingresoNetoHa: ha(ingresoNeto),
         directosHa: ha(directos),
         margenHa: ha(margen),
-        extrasHa: ha(extras),
+        alquilerHa: ha(alquiler),
+        margenNetoAlquilerHa: ha(margenNetoAlquiler),
+        indirectosHa: ha(indirectos),
         resultadoHa: ha(resultado),
         formato: (valor) => presentar(valor, 2),
       })
@@ -48,7 +60,7 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
           {
             etiqueta: "Resultado operativo",
             valor: hay ? `USD ${presentar(resultado, 2)}` : "s/d",
-            detalle: ha(resultado),
+            detalle: `${ha(resultado)} · EBITDA operativo económico`,
             icono: "tendencia",
             hero: true,
             anillo: hay && ingreso !== 0 ? (resultado / ingreso) * 100 : null,
@@ -65,7 +77,7 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
         ]}
       />
       <CascadaResultado pasos={pasos} />
-      <p className="mc-note">Moneda de la campaña: {campana.moneda}. El margen bruto es ingresos menos costos directos. El resultado operativo resta comercialización, alquiler e indirectos.</p>
+      <p className="mc-note">Moneda de la campaña: {campana.moneda}. El margen bruto es el ingreso neto menos los costos directos. {NOTA_EBITDA}</p>
       <TablaResultados filas={calculo.filas} avisos={avisos} />
       {calculo.porCultivo.length > 0 ? (
         <section className="mc-panel">

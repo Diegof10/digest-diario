@@ -1,9 +1,5 @@
 import { calculateBreakEvenPrice, calculateBreakEvenYield, calculateCostPerTon } from "./break-even";
-import {
-  calculateGrossMargin,
-  calculateOperatingResult,
-  calculateProfitabilityPercentage,
-} from "./profitability";
+import { calculateGrossMargin, calculateProfitabilityPercentage } from "./profitability";
 import { calculateRevenue } from "./revenue";
 import { type PlanCultivo, type ResultadoCultivo, exigirNoNegativo } from "./types";
 
@@ -21,13 +17,9 @@ function costosDelPlan(plan: PlanCultivo) {
 export function resultadoDePlan(plan: PlanCultivo): ResultadoCultivo {
   const ingreso = calculateRevenue(plan.hectareas, plan.rindeQqHa, plan.precioUsdT);
   const costos = costosDelPlan(plan);
-  const margenBruto = calculateGrossMargin(ingreso.ingresoTotal, costos.directos);
-  const resultadoOperativo = calculateOperatingResult(
-    ingreso.ingresoTotal,
-    costos.directos,
-    costos.alquiler,
-    costos.indirectos,
-  );
+  const comercializacion = (plan.comercializacionPorHa ?? 0) * plan.hectareas;
+  const margenBruto = calculateGrossMargin(ingreso.ingresoTotal - comercializacion, costos.directos);
+  const resultadoOperativo = margenBruto - costos.alquiler - costos.indirectos;
   const costosOperativos = costos.directos + costos.alquiler + costos.indirectos;
   const porHa = (total: number) => (plan.hectareas === 0 ? 0 : total / plan.hectareas);
   return {

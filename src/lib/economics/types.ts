@@ -58,6 +58,7 @@ export type PlanCultivo = {
   directosPorHa: number;
   alquilerPorHa: number;
   indirectosPorHa: number;
+  comercializacionPorHa?: number;
 };
 
 export type ResultadoCultivo = {

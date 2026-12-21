@@ -105,7 +105,7 @@ export default function VistaEstructura({
         </div>
       </div>
       <p className="mc-note">
-        Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. El margen bruto es el ingreso menos los costos directos. El resultado resta además la comercialización. En Resultados se usa el rinde y el precio de cada lote.
+        Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. El margen bruto es el ingreso neto, después de flete y comercialización, menos los costos directos. En Resultados se usa el rinde y el precio de cada lote.
       </p>
       <div className="mc-hero-costo">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>

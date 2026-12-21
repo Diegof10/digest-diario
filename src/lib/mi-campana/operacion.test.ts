@@ -116,7 +116,7 @@ describe("resultados", () => {
     assert.equal(FUENTE_A3500.includes("A3500"), true);
   });
 
-  it("con comercialización y sin alquiler ni indirectos, el resultado operativo difiere del margen bruto", () => {
+  it("con comercialización y sin alquiler ni indirectos, el margen bruto ya la descuenta y coincide con el resultado", () => {
     const calculo = armarResultados([
       {
         id: "l",
@@ -139,10 +139,11 @@ describe("resultados", () => {
     assert.equal(calculo.avisos.length, 0);
     assert.equal(fila.directos, 40000);
     assert.equal(fila.comercializacion, 5000);
-    assert.equal(fila.margenBruto, 100000);
+    assert.equal(fila.ingresoNeto, 135000);
+    assert.equal(fila.margenBruto, 95000);
     assert.equal(fila.resultado, 95000);
-    assert.equal(fila.margenBruto - fila.resultado, fila.comercializacion);
-    assert.ok(Math.abs(fila.rindeDirecto - (400 / 350) * 10) < 1e-9);
+    assert.equal(fila.margenBruto, fila.ingreso - fila.comercializacion - fila.directos);
+    assert.ok(Math.abs(fila.rindeDirecto - ((400 + 50) / 350) * 10) < 1e-9);
     assert.ok(Math.abs(fila.rindeTotal - ((400 + 50) / 350) * 10) < 1e-9);
   });
 
@@ -203,13 +204,15 @@ describe("resultados", () => {
     ]);
     const fila = calculo.filas[0];
     assert.equal(calculo.avisos.length, 0);
-    assert.equal(fila.margenBruto, 100000);
+    assert.equal(fila.ingresoNeto, 135000);
+    assert.equal(fila.margenBruto, 95000);
+    assert.equal(fila.margenNetoAlquiler, 87000);
     assert.equal(fila.comercializacion, 5000);
     assert.equal(fila.alquiler, 8000);
     assert.equal(fila.indirectos, 2000);
-    assert.equal(fila.resultado, fila.margenBruto - fila.comercializacion - fila.alquiler - fila.indirectos);
+    assert.equal(fila.resultado, fila.margenNetoAlquiler - fila.indirectos);
     assert.equal(fila.resultado, 85000);
-    assert.ok(Math.abs(fila.rindeDirecto - (400 / 350) * 10) < 1e-9);
+    assert.ok(Math.abs(fila.rindeDirecto - ((400 + 50) / 350) * 10) < 1e-9);
     assert.ok(Math.abs(fila.rindeTotal - ((400 + 50 + 80 + 20) / 350) * 10) < 1e-9);
   });
 });
