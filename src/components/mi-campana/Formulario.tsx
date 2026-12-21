@@ -7,10 +7,12 @@ export default function Formulario({
   accion,
   children,
   boton,
+  pendienteTexto = "Guardando…",
 }: {
   accion: (estado: EstadoFormulario, form: FormData) => Promise<EstadoFormulario>;
   children: React.ReactNode;
   boton: string;
+  pendienteTexto?: string;
 }) {
   const [estado, enviar, pendiente] = useActionState(accion, null);
   return (
@@ -18,7 +20,7 @@ export default function Formulario({
       {children}
       {estado?.mensaje ? <p className="mc-error">{estado.mensaje}</p> : null}
       <button type="submit" disabled={pendiente} className="mc-btn mc-btn-primary">
-        {pendiente ? "Guardando…" : boton}
+        {pendiente ? pendienteTexto : boton}
       </button>
     </form>
   );

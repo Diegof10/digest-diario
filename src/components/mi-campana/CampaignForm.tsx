@@ -13,7 +13,7 @@ export default function CampaignForm({
   valores?: { nombre: string; inicio: string; fin: string; moneda: "ARS" | "USD" };
 }) {
   return (
-    <Formulario accion={accion} boton="Guardar campaña">
+    <Formulario accion={accion} boton="Guardar campaña" pendienteTexto={campanaId ? "Guardando…" : "Creando campaña…"}>
       {campanaId ? <input type="hidden" name="campanaId" value={campanaId} /> : null}
       <Campo nombre="nombre" etiqueta="Nombre" requerido valor={valores?.nombre} />
       <Campo nombre="inicio" etiqueta="Fecha inicial" tipo="date" requerido valor={valores?.inicio} />

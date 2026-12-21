@@ -614,6 +614,34 @@ html[data-mc-theme="light"] .mc-root {
   font-size: 13px;
 }
 
+.mc-aviso {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--mc-hero-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mc-accent) 12%, var(--mc-surface));
+}
+
+.mc-aviso strong {
+  display: block;
+  font-size: 14px;
+}
+
+.mc-aviso p {
+  margin: 4px 0 0;
+  color: var(--mc-muted);
+  font-size: 13px;
+}
+
+.mc-aviso a {
+  color: var(--mc-accent-soft);
+  font-weight: 650;
+}
+
 .mc-drawer-back {
   position: fixed;
   inset: 0;
@@ -1238,6 +1266,9 @@ button.mc-chip {
 }
 
 @media (max-width: 800px) {
+  .mc-aviso {
+    flex-direction: column;
+  }
   .mc-kpis-hero,
   .mc-kpis-hero:has(.mc-kpi:nth-child(3):last-child) {
     grid-template-columns: 1fr 1fr;
