@@ -1,0 +1,624 @@
+import ExcelJS from "exceljs";
+import { ETIQUETA_CLASIFICACION, REFERENCIA, tarifaCortoUsada, type CultivoClave } from "@/lib/mi-campana/estructura";
+import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
+import { armarResultados } from "@/lib/mi-campana/operacion";
+import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
+
+const VERDE = "FF14532D";
+const PIZARRA = "FF1E293B";
+const BLANCO = "FFFFFFFF";
+const ZEBRA = "FFF8FAFC";
+const SUB = "FFF1F5F9";
+const CLAVE = "FFDCFCE7";
+const FUENTE = "Calibri";
+
+const HOJA_RESUMEN = "Resumen y Resultado";
+const HOJA_LOTES = "Lotes y Producción";
+const HOJA_ESTRUCTURA = "Estructura de Costos";
+const HOJA_COMERCIAL = "Comercialización y Fletes";
+const HOJA_INDIRECTOS = "Costos Indirectos";
+const HOJA_PARAMETROS = "Parámetros";
+
+function estiloBase(celda: ExcelJS.Cell) {
+  celda.font = { name: FUENTE, size: 10, color: { argb: PIZARRA } };
+  celda.alignment = { vertical: "middle", wrapText: true };
+}
+
+function encabezado(fila: ExcelJS.Row, color = VERDE) {
+  fila.height = 22;
+  fila.eachCell((celda) => {
+    celda.font = { name: FUENTE, size: 10, bold: true, color: { argb: BLANCO } };
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
+    celda.alignment = { vertical: "middle", wrapText: true };
+  });
+}
+
+function formula(celda: ExcelJS.Cell, expresion: string, formato?: string) {
+  celda.value = { formula: expresion };
+  if (formato) celda.numFmt = formato;
+  estiloBase(celda);
+}
+
+function valor(celda: ExcelJS.Cell, dato: string | number | null, formato?: string) {
+  celda.value = dato == null || dato === "" ? null : dato;
+  if (formato) celda.numFmt = formato;
+  estiloBase(celda);
+}
+
+function prepararHoja(hoja: ExcelJS.Worksheet, anchos: number[]) {
+  hoja.views = [{ state: "frozen", ySplit: 2 }];
+  hoja.pageSetup = {
+    orientation: "landscape",
+    fitToPage: true,
+    fitToWidth: 1,
+    fitToHeight: 0,
+    paperSize: 9,
+  };
+  hoja.properties.defaultRowHeight = 18;
+  anchos.forEach((ancho, i) => {
+    hoja.getColumn(i + 1).width = ancho;
+  });
+}
+
+function horaArt(fecha: Date): string {
+  return new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Cordoba",
+    dateStyle: "short",
+    timeStyle: "short",
+  }).format(fecha);
+}
+
+function estadoTexto(estado: DatosExportacion["campana"]["estado"]) {
+  if (estado === "closed") return "Cerrada";
+  if (estado === "active") return "Activa";
+  return "Borrador";
+}
+
+function nombreCultivo(clave: CultivoClave): string {
+  return REFERENCIA[clave].nombre.replace(" Enlist", "");
+}
+
+export async function generarExcelCampana(datos: DatosExportacion): Promise<Buffer> {
+  const libro = new ExcelJS.Workbook();
+  libro.creator = "Mi Campaña";
+  libro.created = datos.exportadoEn;
+  libro.calcProperties.fullCalcOnLoad = true;
+
+  const parametros = libro.addWorksheet(HOJA_PARAMETROS);
+  const lotes = libro.addWorksheet(HOJA_LOTES);
+  const estructura = libro.addWorksheet(HOJA_ESTRUCTURA);
+  const comercial = libro.addWorksheet(HOJA_COMERCIAL);
+  const indirectos = libro.addWorksheet(HOJA_INDIRECTOS);
+  const resumen = libro.addWorksheet(HOJA_RESUMEN);
+
+  armarParametros(parametros, datos);
+  const rangoLotes = armarLotes(lotes, datos);
+  const refsEstructura = armarEstructura(estructura, datos, rangoLotes);
+  const refsComercial = armarComercial(comercial, datos, rangoLotes);
+  const refsIndirectos = armarIndirectos(indirectos, datos, rangoLotes);
+  armarResumen(resumen, datos, rangoLotes, refsEstructura, refsComercial, refsIndirectos);
+
+  const buffer = await libro.xlsx.writeBuffer();
+  return Buffer.from(buffer);
+}
+
+function armarParametros(hoja: ExcelJS.Worksheet, datos: DatosExportacion) {
+  prepararHoja(hoja, [36, 28, 42]);
+  hoja.getCell("A1").value = "Parámetros de la campaña";
+  hoja.getCell("A1").font = { name: FUENTE, size: 14, bold: true, color: { argb: VERDE } };
+  hoja.getRow(2).values = ["Dato", "Valor", "Nota"];
+  encabezado(hoja.getRow(2), PIZARRA);
+  valor(hoja.getCell("A3"), "Campaña");
+  valor(hoja.getCell("B3"), datos.campana.nombre);
+  valor(hoja.getCell("A4"), "Inicio");
+  valor(hoja.getCell("B4"), datos.campana.inicio);
+  valor(hoja.getCell("A5"), "Fin");
+  valor(hoja.getCell("B5"), datos.campana.fin);
+  valor(hoja.getCell("A6"), "Estado");
+  valor(hoja.getCell("B6"), estadoTexto(datos.campana.estado));
+  valor(hoja.getCell("A7"), "Moneda base");
+  valor(hoja.getCell("B7"), datos.campana.moneda);
+  valor(hoja.getCell("A8"), "A3500 (ARS/USD)");
+  valor(hoja.getCell("B8"), datos.tasa?.tasa ?? null, "#,##0.00");
+  valor(hoja.getCell("C8"), datos.tasa ? `${datos.tasa.fuente} · ${datos.tasa.fecha}` : "Sin cotización guardada");
+  valor(hoja.getCell("A9"), "Exportado");
+  valor(hoja.getCell("B9"), horaArt(datos.exportadoEn));
+  valor(hoja.getCell("C9"), "Hora de Argentina");
+}
+
+type RangoLotes = { primera: number; ultima: number; total: number };
+
+function armarLotes(hoja: ExcelJS.Worksheet, datos: DatosExportacion): RangoLotes {
+  prepararHoja(hoja, [22, 18, 14, 10, 12, 12, 12, 12, 12, 12, 10, 12, 16, 12, 12, 12, 12, 14, 14, 12, 16]);
+  hoja.getCell("A1").value = "Lotes y producción";
+  hoja.getCell("A1").font = { name: FUENTE, size: 14, bold: true, color: { argb: VERDE } };
+  const headers = [
+    "Lote",
+    "Campo",
+    "Cultivo",
+    "Ha",
+    "Tenencia",
+    "Rinde qq/ha",
+    "Rinde tn/ha",
+    "Prod. qq",
+    "Prod. tn",
+    "Precio",
+    "Moneda",
+    "Precio USD/t",
+    "Ingreso USD",
+    "Alquiler qq/ha",
+    "Precio alquiler",
+    "Moneda precio",
+    "A3500 alquiler",
+    "Unidad alquiler",
+    "Importe alquiler",
+    "Moneda importe",
+    "Costo alquiler USD",
+  ];
+  hoja.getRow(2).values = headers;
+  encabezado(hoja.getRow(2));
+
+  const primera = 3;
+  datos.lotes.forEach((lote, i) => {
+    const fila = primera + i;
+    const row = hoja.getRow(fila);
+    if (i % 2 === 1) row.eachCell({ includeEmpty: true }, (celda) => {
+      celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: ZEBRA } };
+    });
+    valor(hoja.getCell(`A${fila}`), lote.nombre);
+    valor(hoja.getCell(`B${fila}`), lote.campo);
+    valor(hoja.getCell(`C${fila}`), lote.cultivoClave ? nombreCultivo(lote.cultivoClave) : lote.cultivo);
+    valor(hoja.getCell(`D${fila}`), lote.hectareas, "#,##0.00");
+    valor(hoja.getCell(`E${fila}`), lote.tenencia === "rented" ? "Alquilado" : "Propio");
+    valor(hoja.getCell(`F${fila}`), lote.rindeQqHa, "#,##0.00");
+    formula(hoja.getCell(`G${fila}`), `IF(F${fila}="","",F${fila}/10)`, "#,##0.00");
+    formula(hoja.getCell(`H${fila}`), `IF(OR(D${fila}="",F${fila}=""),"",D${fila}*F${fila})`, "#,##0.00");
+    formula(hoja.getCell(`I${fila}`), `IF(H${fila}="","",H${fila}/10)`, "#,##0.00");
+    valor(hoja.getCell(`J${fila}`), lote.precio, "#,##0.00");
+    valor(hoja.getCell(`K${fila}`), lote.monedaPrecio);
+    formula(
+      hoja.getCell(`L${fila}`),
+      `IF(J${fila}="","",IF(K${fila}="USD",J${fila},IF(Parametros!$B$8="", "", J${fila}/Parametros!$B$8)))`,
+      '"USD "#,##0.00',
+    );
+    formula(hoja.getCell(`M${fila}`), `IF(OR(I${fila}="",L${fila}=""),"",I${fila}*L${fila})`, '"USD "#,##0.00');
+    valor(hoja.getCell(`N${fila}`), lote.tenencia === "rented" ? lote.alquilerQqHa : null, "#,##0.00");
+    valor(hoja.getCell(`O${fila}`), lote.tenencia === "rented" ? lote.alquilerPrecio : null, "#,##0.00");
+    valor(hoja.getCell(`P${fila}`), lote.tenencia === "rented" ? lote.alquilerMonedaPrecio : null);
+    valor(hoja.getCell(`Q${fila}`), lote.tenencia === "rented" ? lote.alquilerTasa : null, "#,##0.00");
+    valor(hoja.getCell(`R${fila}`), lote.tenencia === "rented" ? lote.alquilerUnidad : null);
+    valor(hoja.getCell(`S${fila}`), lote.tenencia === "rented" ? lote.alquilerImporte : null, "#,##0.00");
+    valor(hoja.getCell(`T${fila}`), lote.tenencia === "rented" ? lote.alquilerMoneda : null);
+    formula(hoja.getCell(`U${fila}`), formulaAlquiler(fila), '"USD "#,##0.00');
+    row.height = 18;
+  });
+
+  const ultima = datos.lotes.length === 0 ? primera : primera + datos.lotes.length - 1;
+  const total = ultima + 1;
+  valor(hoja.getCell(`A${total}`), "Total");
+  hoja.getCell(`A${total}`).font = { name: FUENTE, size: 10, bold: true };
+  if (datos.lotes.length === 0) {
+    valor(hoja.getCell(`D${total}`), 0, "#,##0.00");
+    valor(hoja.getCell(`I${total}`), 0, "#,##0.00");
+    valor(hoja.getCell(`M${total}`), 0, '"USD "#,##0.00');
+    valor(hoja.getCell(`U${total}`), 0, '"USD "#,##0.00');
+  } else {
+    formula(hoja.getCell(`D${total}`), `SUM(D${primera}:D${ultima})`, "#,##0.00");
+    formula(hoja.getCell(`H${total}`), `SUM(H${primera}:H${ultima})`, "#,##0.00");
+    formula(hoja.getCell(`I${total}`), `SUM(I${primera}:I${ultima})`, "#,##0.00");
+    formula(hoja.getCell(`M${total}`), `SUM(M${primera}:M${ultima})`, '"USD "#,##0.00');
+    formula(hoja.getCell(`U${total}`), `SUM(U${primera}:U${ultima})`, '"USD "#,##0.00');
+    formula(hoja.getCell(`F${total}`), `IF(D${total}=0,"",H${total}/D${total})`, "#,##0.00");
+    formula(hoja.getCell(`L${total}`), `IF(I${total}=0,"",M${total}/I${total})`, '"USD "#,##0.00');
+  }
+  hoja.getRow(total).eachCell((celda) => {
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUB } };
+    celda.font = { name: FUENTE, size: 10, bold: true };
+  });
+  return { primera, ultima, total };
+}
+
+function formulaAlquiler(fila: number): string {
+  return [
+    `IF(E${fila}="Propio",0,`,
+    `IF(R${fila}="per_qq_ha",IF(OR(N${fila}="",O${fila}="",D${fila}=""),"",N${fila}*D${fila}*IF(P${fila}="USD",O${fila},IF(Q${fila}="","",O${fila}/Q${fila}))/10),`,
+    `IF(R${fila}="per_ha",IF(OR(S${fila}="",D${fila}=""),"",D${fila}*IF(T${fila}="USD",S${fila},IF(Q${fila}="","",S${fila}/Q${fila}))),`,
+    `IF(R${fila}="total",IF(S${fila}="","",IF(T${fila}="USD",S${fila},IF(Q${fila}="","",S${fila}/Q${fila}))),0))))`,
+  ].join("");
+}
+
+type RefsHoja = { totalCelda: string };
+
+function armarEstructura(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango: RangoLotes): RefsHoja {
+  prepararHoja(hoja, [14, 16, 28, 14, 12, 14, 14, 16, 16]);
+  hoja.getCell("A1").value = "Estructura de costos directos";
+  hoja.getCell("A1").font = { name: FUENTE, size: 14, bold: true, color: { argb: VERDE } };
+  hoja.getRow(2).values = ["Cultivo", "Rubro", "Ítem", "Modo", "Dosis", "Costo unit. USD", "%", "USD/ha", "Total USD"];
+  encabezado(hoja.getRow(2));
+
+  let fila = 3;
+  const filasTotal: number[] = [];
+  for (const estructura of datos.estructuras) {
+    const directas = estructura.lineas.filter((linea) => linea.grupo === "direct");
+    const inicio = fila;
+    for (const linea of directas) {
+      valor(hoja.getCell(`A${fila}`), nombreCultivo(estructura.cultivo));
+      valor(hoja.getCell(`B${fila}`), ETIQUETA_CLASIFICACION[linea.clasificacion] ?? linea.clasificacion);
+      valor(hoja.getCell(`C${fila}`), linea.nombre);
+      valor(hoja.getCell(`D${fila}`), linea.modo);
+      valor(hoja.getCell(`E${fila}`), linea.dosis, "#,##0.00");
+      valor(hoja.getCell(`F${fila}`), linea.costoUnitario, '"USD "#,##0.00');
+      valor(hoja.getCell(`G${fila}`), linea.porcentaje, "0.0%");
+      if (linea.porcentaje != null) hoja.getCell(`G${fila}`).value = linea.porcentaje / 100;
+      if (linea.modo === "quantity") {
+        formula(hoja.getCell(`H${fila}`), `IF(OR(E${fila}="",F${fila}=""),"",E${fila}*F${fila})`, '"USD "#,##0.00');
+        formula(
+          hoja.getCell(`I${fila}`),
+          `IF(H${fila}="","",H${fila}*SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$D$3:$D$${rango.ultima}))`,
+          '"USD "#,##0.00',
+        );
+      } else if (linea.modo === "income_percent" || linea.modo === "insured_percent") {
+        formula(
+          hoja.getCell(`H${fila}`),
+          `IF(G${fila}="","",G${fila}*IFERROR(SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima})/SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$D$3:$D$${rango.ultima}),0))`,
+          '"USD "#,##0.00',
+        );
+        formula(
+          hoja.getCell(`I${fila}`),
+          `IF(G${fila}="","",G${fila}*SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima}))`,
+          '"USD "#,##0.00',
+        );
+      } else {
+        valor(hoja.getCell(`H${fila}`), null);
+        valor(hoja.getCell(`I${fila}`), null);
+      }
+      fila += 1;
+    }
+    if (directas.length > 0) {
+      valor(hoja.getCell(`C${fila}`), `Subtotal ${nombreCultivo(estructura.cultivo)}`);
+      formula(hoja.getCell(`I${fila}`), `SUM(I${inicio}:I${fila - 1})`, '"USD "#,##0.00');
+      hoja.getRow(fila).eachCell((celda) => {
+        celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUB } };
+        celda.font = { name: FUENTE, bold: true, size: 10 };
+      });
+      filasTotal.push(fila);
+      fila += 1;
+    }
+  }
+  valor(hoja.getCell(`C${fila}`), "Total directos");
+  if (filasTotal.length === 0) valor(hoja.getCell(`I${fila}`), 0, '"USD "#,##0.00');
+  else formula(hoja.getCell(`I${fila}`), filasTotal.map((n) => `I${n}`).join("+"), '"USD "#,##0.00');
+  hoja.getRow(fila).eachCell((celda) => {
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
+    celda.font = { name: FUENTE, bold: true, size: 10 };
+  });
+  return { totalCelda: `'${HOJA_ESTRUCTURA}'!I${fila}` };
+}
+
+function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango: RangoLotes): RefsHoja {
+  prepararHoja(hoja, [14, 28, 12, 14, 14, 12, 14, 16, 16]);
+  hoja.getCell("A1").value = "Comercialización y fletes";
+  hoja.getCell("A1").font = { name: FUENTE, size: 14, bold: true, color: { argb: VERDE } };
+  hoja.getRow(2).values = ["Cultivo", "Concepto", "Km corto", "Tarifa corto ARS/tn", "Flete largo ARS/tn", "A3500", "USD/tn", "Base", "Total USD"];
+  encabezado(hoja.getRow(2));
+
+  let fila = 3;
+  const filasTotal: number[] = [];
+  for (const estructura of datos.estructuras) {
+    const tarifa = tarifaCortoUsada(estructura.km, estructura.tramos, estructura.cortoArsTn);
+    valor(hoja.getCell(`A${fila}`), nombreCultivo(estructura.cultivo));
+    valor(hoja.getCell(`B${fila}`), "Flete corto");
+    valor(hoja.getCell(`C${fila}`), estructura.km, "#,##0.00");
+    valor(hoja.getCell(`D${fila}`), tarifa, "#,##0.00");
+    valor(hoja.getCell(`F${fila}`), estructura.tc, "#,##0.00");
+    formula(hoja.getCell(`G${fila}`), `IF(OR(D${fila}="",F${fila}=""),"",D${fila}/F${fila})`, '"USD "#,##0.00');
+    formula(
+      hoja.getCell(`H${fila}`),
+      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$I$3:$I$${rango.ultima})`,
+      "#,##0.00",
+    );
+    formula(hoja.getCell(`I${fila}`), `IF(OR(G${fila}="",H${fila}=""),"",G${fila}*H${fila})`, '"USD "#,##0.00');
+    filasTotal.push(fila);
+    fila += 1;
+
+    valor(hoja.getCell(`A${fila}`), nombreCultivo(estructura.cultivo));
+    valor(hoja.getCell(`B${fila}`), "Flete largo");
+    valor(hoja.getCell(`E${fila}`), estructura.largo, "#,##0.00");
+    valor(hoja.getCell(`F${fila}`), estructura.tc, "#,##0.00");
+    formula(hoja.getCell(`G${fila}`), `IF(OR(E${fila}="",F${fila}=""),"",E${fila}/F${fila})`, '"USD "#,##0.00');
+    formula(
+      hoja.getCell(`H${fila}`),
+      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$I$3:$I$${rango.ultima})`,
+      "#,##0.00",
+    );
+    formula(hoja.getCell(`I${fila}`), `IF(OR(G${fila}="",H${fila}=""),"",G${fila}*H${fila})`, '"USD "#,##0.00');
+    filasTotal.push(fila);
+    fila += 1;
+
+    for (const linea of estructura.lineas.filter((item) => item.grupo === "commercial" && item.modo !== "freight")) {
+      valor(hoja.getCell(`A${fila}`), nombreCultivo(estructura.cultivo));
+      valor(hoja.getCell(`B${fila}`), linea.nombre);
+      if (linea.porcentaje != null) {
+        hoja.getCell(`G${fila}`).value = linea.porcentaje / 100;
+        hoja.getCell(`G${fila}`).numFmt = "0.0%";
+      }
+      formula(
+        hoja.getCell(`H${fila}`),
+        `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima})`,
+        '"USD "#,##0.00',
+      );
+      formula(hoja.getCell(`I${fila}`), `IF(G${fila}="","",G${fila}*H${fila})`, '"USD "#,##0.00');
+      filasTotal.push(fila);
+      fila += 1;
+    }
+  }
+  valor(hoja.getCell(`B${fila}`), "Total comercialización");
+  if (filasTotal.length === 0) valor(hoja.getCell(`I${fila}`), 0, '"USD "#,##0.00');
+  else formula(hoja.getCell(`I${fila}`), filasTotal.map((n) => `I${n}`).join("+"), '"USD "#,##0.00');
+  hoja.getRow(fila).eachCell((celda) => {
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
+    celda.font = { name: FUENTE, bold: true, size: 10 };
+  });
+  return { totalCelda: `'${HOJA_COMERCIAL}'!I${fila}` };
+}
+
+function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango: RangoLotes): RefsHoja {
+  prepararHoja(hoja, [28, 10, 14, 12, 16, 16, 14, 14, 16]);
+  hoja.getCell("A1").value = "Costos indirectos";
+  hoja.getCell("A1").font = { name: FUENTE, size: 14, bold: true, color: { argb: VERDE } };
+  hoja.getRow(2).values = ["Ítem", "Moneda", "Monto original", "A3500", "Monto USD", "Método", "Base ha", "Lote", "Asignado USD"];
+  encabezado(hoja.getRow(2));
+
+  let fila = 3;
+  const filasAsignado: number[] = [];
+  for (const costo of datos.indirectos) {
+    const inicio = fila;
+    valor(hoja.getCell(`A${fila}`), costo.descripcion);
+    valor(hoja.getCell(`B${fila}`), costo.moneda);
+    valor(hoja.getCell(`C${fila}`), costo.importe, "#,##0.00");
+    valor(hoja.getCell(`D${fila}`), costo.moneda === "ARS" ? costo.tasa ?? datos.tasa?.tasa ?? null : null, "#,##0.00");
+    formula(
+      hoja.getCell(`E${fila}`),
+      `IF(B${fila}="USD",C${fila},IF(D${fila}="","",C${fila}/D${fila}))`,
+      '"USD "#,##0.00',
+    );
+    valor(hoja.getCell(`F${fila}`), costo.metodo);
+    valor(hoja.getCell(`G${fila}`), costo.hectareasImputadas, "#,##0.00");
+    fila += 1;
+    for (const asignacion of costo.asignaciones) {
+      const lote = datos.lotes.find((item) => item.id === asignacion.loteId);
+      valor(hoja.getCell(`A${fila}`), costo.descripcion);
+      valor(hoja.getCell(`H${fila}`), lote?.nombre ?? asignacion.loteId);
+      const filaLote = datos.lotes.findIndex((item) => item.id === asignacion.loteId);
+      const refHa = filaLote >= 0 ? `'${HOJA_LOTES}'!D${rango.primera + filaLote}` : "0";
+      const refQq = filaLote >= 0 ? `'${HOJA_LOTES}'!H${rango.primera + filaLote}` : "0";
+      if (costo.metodo === "manual_percent") {
+        valor(hoja.getCell(`G${fila}`), asignacion.porcentaje, "0.0%");
+        if (asignacion.porcentaje != null) hoja.getCell(`G${fila}`).value = asignacion.porcentaje / 100;
+        formula(hoja.getCell(`I${fila}`), `IF(OR(E${inicio}="",G${fila}=""),"",E${inicio}*G${fila})`, '"USD "#,##0.00');
+      } else if (costo.metodo === "per_production") {
+        const sumaQq = costo.asignaciones
+          .map((item) => {
+            const idx = datos.lotes.findIndex((loteItem) => loteItem.id === item.loteId);
+            return idx >= 0 ? `'${HOJA_LOTES}'!H${rango.primera + idx}` : "0";
+          })
+          .join(",");
+        formula(
+          hoja.getCell(`I${fila}`),
+          `IF(OR(E${inicio}="",${refQq}=""),"",E${inicio}*${refQq}/SUM(${sumaQq}))`,
+          '"USD "#,##0.00',
+        );
+      } else if (costo.metodo === "direct") {
+        formula(hoja.getCell(`I${fila}`), `E${inicio}`, '"USD "#,##0.00');
+      } else {
+        formula(
+          hoja.getCell(`I${fila}`),
+          `IF(OR(E${inicio}="",G${inicio}="",${refHa}=""),"",E${inicio}*${refHa}/G${inicio})`,
+          '"USD "#,##0.00',
+        );
+      }
+      filasAsignado.push(fila);
+      fila += 1;
+    }
+  }
+  valor(hoja.getCell(`A${fila}`), "Total indirectos asignados");
+  if (filasAsignado.length === 0) valor(hoja.getCell(`I${fila}`), 0, '"USD "#,##0.00');
+  else formula(hoja.getCell(`I${fila}`), `SUM(${filasAsignado.map((n) => `I${n}`).join(",")})`, '"USD "#,##0.00');
+  hoja.getRow(fila).eachCell((celda) => {
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
+    celda.font = { name: FUENTE, bold: true, size: 10 };
+  });
+  const totalAsignado = fila;
+  fila += 1;
+  valor(hoja.getCell(`A${fila}`), "Otros / no asignado");
+  formula(
+    hoja.getCell(`I${fila}`),
+    `SUMIF(H3:H${Math.max(3, totalAsignado - 1)},"",E3:E${Math.max(3, totalAsignado - 1)})-I${totalAsignado}`,
+    '"USD "#,##0.00',
+  );
+  return { totalCelda: `'${HOJA_INDIRECTOS}'!I${totalAsignado}` };
+}
+
+function armarResumen(
+  hoja: ExcelJS.Worksheet,
+  datos: DatosExportacion,
+  rango: RangoLotes,
+  estructura: RefsHoja,
+  comercial: RefsHoja,
+  indirectos: RefsHoja,
+) {
+  prepararHoja(hoja, [42, 18, 16, 14, 16, 16, 16]);
+  hoja.mergeCells("A1:D1");
+  hoja.getCell("A1").value = "Mi Campaña · Resumen y resultado";
+  hoja.getCell("A1").font = { name: FUENTE, size: 16, bold: true, color: { argb: BLANCO } };
+  hoja.getCell("A1").fill = { type: "pattern", pattern: "solid", fgColor: { argb: VERDE } };
+  hoja.getRow(1).height = 26;
+
+  valor(hoja.getCell("A2"), "Campaña");
+  formula(hoja.getCell("B2"), "Parametros!B3");
+  valor(hoja.getCell("C2"), "Estado");
+  formula(hoja.getCell("D2"), "Parametros!B6");
+  valor(hoja.getCell("A3"), "Ciclo");
+  formula(hoja.getCell("B3"), 'Parametros!B4&" al "&Parametros!B5');
+  valor(hoja.getCell("C3"), "A3500");
+  formula(hoja.getCell("D3"), "Parametros!B8", "#,##0.00");
+  valor(hoja.getCell("A4"), "Superficie total (ha)");
+  formula(hoja.getCell("B4"), `'${HOJA_LOTES}'!D${rango.total}`, "#,##0.00");
+  valor(hoja.getCell("C4"), "Exportado");
+  formula(hoja.getCell("D4"), "Parametros!B9");
+
+  hoja.getRow(6).values = ["KPI", "Total", "USD/ha"];
+  encabezado(hoja.getRow(6), PIZARRA);
+  const kpis: Array<[string, string, string]> = [
+    ["Superficie total (ha)", "B4", ""],
+    ["Producción total (tn)", `'${HOJA_LOTES}'!I${rango.total}`, ""],
+    ["Ingreso bruto", `'${HOJA_LOTES}'!M${rango.total}`, "B4"],
+    ["Costos totales", "B20", "B4"],
+    ["Margen bruto neto de alquiler", "B18", "B4"],
+    ["Resultado operativo EBITDA", "B22", "B4"],
+    ["Margen operativo %", "B23", ""],
+  ];
+  kpis.forEach((kpi, i) => {
+    const fila = 7 + i;
+    valor(hoja.getCell(`A${fila}`), kpi[0]);
+    formula(hoja.getCell(`B${fila}`), kpi[1], kpi[0].includes("%") ? "0.0%" : kpi[0].includes("ha") || kpi[0].includes("tn") ? "#,##0.00" : '"USD "#,##0.00');
+    if (kpi[2]) formula(hoja.getCell(`C${fila}`), `IF(${kpi[2]}=0,"",B${fila}/${kpi[2]})`, '"USD "#,##0.00');
+  });
+
+  hoja.getRow(15).values = ["Cascada CREA 5.3", "USD", "USD/ha", "% s/ ingreso bruto"];
+  encabezado(hoja.getRow(15));
+  const filasCascada = [
+    { fila: 16, nombre: "Ingreso bruto", formulaUsd: `'${HOJA_LOTES}'!M${rango.total}` },
+    { fila: 17, nombre: "(-) Flete y comercialización", formulaUsd: comercial.totalCelda },
+    { fila: 18, nombre: "(=) Ingreso neto (VNR)", formulaUsd: "B16-B17" },
+    { fila: 19, nombre: "(-) Costos directos", formulaUsd: estructura.totalCelda },
+    { fila: 20, nombre: "(=) Margen bruto (antes de alquiler)", formulaUsd: "B18-B19" },
+    { fila: 21, nombre: "(-) Alquiler", formulaUsd: `'${HOJA_LOTES}'!U${rango.total}` },
+    { fila: 22, nombre: "(=) Margen bruto neto de alquiler", formulaUsd: "B20-B21" },
+    { fila: 23, nombre: "(-) Costos indirectos", formulaUsd: indirectos.totalCelda },
+    { fila: 24, nombre: "(=) Resultado operativo (EBITDA económico)", formulaUsd: "B22-B23" },
+  ];
+  filasCascada.forEach((paso) => {
+    valor(hoja.getCell(`A${paso.fila}`), paso.nombre);
+    formula(hoja.getCell(`B${paso.fila}`), paso.formulaUsd, '"USD "#,##0.00');
+    formula(hoja.getCell(`C${paso.fila}`), `IF($B$4=0,"",B${paso.fila}/$B$4)`, '"USD "#,##0.00');
+    formula(hoja.getCell(`D${paso.fila}`), `IF($B$16=0,"",B${paso.fila}/$B$16)`, "0.0%");
+    if (paso.nombre.startsWith("(=")) {
+      hoja.getRow(paso.fila).eachCell((celda) => {
+        celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
+        celda.font = { name: FUENTE, bold: true, size: 10 };
+      });
+    }
+  });
+
+  // Fix KPI links now that cascade rows are known.
+  formula(hoja.getCell("B9"), "B16", '"USD "#,##0.00');
+  formula(hoja.getCell("C9"), 'IF(B4=0,"",B9/B4)', '"USD "#,##0.00');
+  formula(hoja.getCell("B10"), `${comercial.totalCelda}+${estructura.totalCelda}+'${HOJA_LOTES}'!U${rango.total}+${indirectos.totalCelda}`, '"USD "#,##0.00');
+  formula(hoja.getCell("C10"), 'IF(B4=0,"",B10/B4)', '"USD "#,##0.00');
+  formula(hoja.getCell("B11"), "B22", '"USD "#,##0.00');
+  formula(hoja.getCell("C11"), 'IF(B4=0,"",B11/B4)', '"USD "#,##0.00');
+  formula(hoja.getCell("B12"), "B24", '"USD "#,##0.00');
+  formula(hoja.getCell("C12"), 'IF(B4=0,"",B12/B4)', '"USD "#,##0.00');
+  formula(hoja.getCell("B13"), 'IF(B16=0,"",B24/B16)', "0.0%");
+
+  hoja.getCell("A26").value =
+    "Antes de amortizaciones, intereses e impuestos; no es caja. Cascada CREA 5.3: ingreso bruto, comercialización, VNR, directos, margen bruto, alquiler, margen neto de alquiler, indirectos y resultado operativo.";
+  hoja.getCell("A26").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
+  hoja.mergeCells("A26:D26");
+
+  hoja.getRow(28).values = ["Cultivo", "Ha", "Ingreso USD"];
+  encabezado(hoja.getRow(28), PIZARRA);
+  const cultivos = [...new Set(datos.lotes.map((lote) => (lote.cultivoClave ? nombreCultivo(lote.cultivoClave) : lote.cultivo)).filter(Boolean))] as string[];
+  cultivos.forEach((cultivo, i) => {
+    const fila = 29 + i;
+    valor(hoja.getCell(`A${fila}`), cultivo);
+    formula(
+      hoja.getCell(`B${fila}`),
+      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$D$3:$D$${rango.ultima})`,
+      "#,##0.00",
+    );
+    formula(
+      hoja.getCell(`C${fila}`),
+      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima})`,
+      '"USD "#,##0.00',
+    );
+  });
+}
+
+export function lotesParaMotor(datos: DatosExportacion): LoteSimulable[] {
+  return datos.lotes.map((lote) => {
+    const estructura = lote.cultivoClave ? datos.estructuras.find((item) => item.cultivo === lote.cultivoClave) : undefined;
+    const base: LoteSimulable = {
+      id: lote.id,
+      nombre: lote.nombre,
+      campo: lote.campo,
+      hectareas: lote.hectareas,
+      cultivo: lote.cultivo,
+      tenencia: lote.tenencia,
+      rindeQqHa: lote.rindeQqHa,
+      precio: lote.precio,
+      monedaPrecio: lote.monedaPrecio,
+      tasaPrecio: lote.monedaPrecio === "ARS" ? datos.tasa : null,
+      directos: [],
+      indirectos: [],
+      alquiler:
+        lote.tenencia === "rented"
+          ? {
+              unidad: lote.alquilerUnidad,
+              importe: lote.alquilerImporte,
+              moneda: lote.alquilerMoneda,
+              qqHa: lote.alquilerQqHa,
+              precio: lote.alquilerPrecio,
+              monedaPrecio: lote.alquilerMonedaPrecio,
+              fecha: lote.alquilerFecha,
+              grano: lote.cultivo,
+              tasa:
+                lote.alquilerTasa && lote.alquilerFecha
+                  ? { tasa: lote.alquilerTasa, fecha: lote.alquilerFecha, unidad: "ARS/USD", fuente: "BCRA A3500 · tipo de cambio de referencia" }
+                  : null,
+            }
+          : null,
+      planId: null,
+      estructura: estructura
+        ? {
+            cultivo: estructura.cultivo,
+            lineas: estructura.lineas,
+            km: estructura.km,
+            largo: estructura.largo,
+            tc: estructura.tc,
+            tramos: estructura.tramos,
+            cortoArsTn: estructura.cortoArsTn,
+          }
+        : null,
+    };
+    const aplicado = aplicarEstructuraLote(base);
+    const indirectosLote = datos.indirectos.flatMap((costo) => {
+      const asignacion = costo.asignaciones.find((item) => item.loteId === lote.id);
+      if (!asignacion) return [];
+      const usd =
+        costo.moneda === "USD"
+          ? costo.importe
+          : costo.tasa
+            ? costo.importe / costo.tasa
+            : datos.tasa
+              ? costo.importe / datos.tasa.tasa
+              : null;
+      if (usd == null) return [];
+      let parte = usd;
+      if (costo.metodo === "per_hectare" && costo.hectareasImputadas && lote.hectareas) {
+        parte = usd * (lote.hectareas / costo.hectareasImputadas);
+      } else if (costo.metodo === "manual_percent" && asignacion.porcentaje != null) {
+        parte = usd * (asignacion.porcentaje / 100);
+      }
+      return [{ importe: parte, moneda: "USD" as const, tasa: null, fecha: null }];
+    });
+    return { ...aplicado, indirectos: indirectosLote };
+  });
+}
+
+export function totalesMotor(datos: DatosExportacion) {
+  return armarResultados(lotesParaMotor(datos));
+}
+
+export { HOJA_RESUMEN, HOJA_LOTES, HOJA_ESTRUCTURA, HOJA_COMERCIAL, HOJA_INDIRECTOS, HOJA_PARAMETROS };
