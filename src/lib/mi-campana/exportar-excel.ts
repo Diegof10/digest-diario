@@ -19,6 +19,11 @@ const HOJA_COMERCIAL = "Comercialización y Fletes";
 const HOJA_INDIRECTOS = "Costos Indirectos";
 const HOJA_PARAMETROS = "Parámetros";
 
+/** Cita siempre el nombre real de la hoja: espacios, tildes y apóstrofos. */
+export function sheetRef(nombreHoja: string, celdaORango: string): string {
+  return `'${nombreHoja.replace(/'/g, "''")}'!${celdaORango}`;
+}
+
 function estiloBase(celda: ExcelJS.Cell) {
   celda.font = { name: FUENTE, size: 10, color: { argb: PIZARRA } };
   celda.alignment = { vertical: "middle", wrapText: true };
@@ -171,14 +176,15 @@ function armarLotes(hoja: ExcelJS.Worksheet, datos: DatosExportacion): RangoLote
     valor(hoja.getCell(`D${fila}`), lote.hectareas, "#,##0.00");
     valor(hoja.getCell(`E${fila}`), lote.tenencia === "rented" ? "Alquilado" : "Propio");
     valor(hoja.getCell(`F${fila}`), lote.rindeQqHa, "#,##0.00");
-    formula(hoja.getCell(`G${fila}`), `IF(F${fila}="","",F${fila}/10)`, "#,##0.00");
+    formula(hoja.getCell(`G${fila}`), `IF(F${fila}="","",IFERROR(F${fila}/10,0))`, "#,##0.00");
     formula(hoja.getCell(`H${fila}`), `IF(OR(D${fila}="",F${fila}=""),"",D${fila}*F${fila})`, "#,##0.00");
-    formula(hoja.getCell(`I${fila}`), `IF(H${fila}="","",H${fila}/10)`, "#,##0.00");
+    formula(hoja.getCell(`I${fila}`), `IF(H${fila}="","",IFERROR(H${fila}/10,0))`, "#,##0.00");
     valor(hoja.getCell(`J${fila}`), lote.precio, "#,##0.00");
     valor(hoja.getCell(`K${fila}`), lote.monedaPrecio);
+    const a3500 = sheetRef(HOJA_PARAMETROS, "$B$8");
     formula(
       hoja.getCell(`L${fila}`),
-      `IF(J${fila}="","",IF(K${fila}="USD",J${fila},IF(Parametros!$B$8="", "", J${fila}/Parametros!$B$8)))`,
+      `IF(J${fila}="","",IF(K${fila}="USD",J${fila},IF(OR(${a3500}="",${a3500}=0),"",IFERROR(J${fila}/${a3500},0))))`,
       '"USD "#,##0.00',
     );
     formula(hoja.getCell(`M${fila}`), `IF(OR(I${fila}="",L${fila}=""),"",I${fila}*L${fila})`, '"USD "#,##0.00');
@@ -208,8 +214,8 @@ function armarLotes(hoja: ExcelJS.Worksheet, datos: DatosExportacion): RangoLote
     formula(hoja.getCell(`I${total}`), `SUM(I${primera}:I${ultima})`, "#,##0.00");
     formula(hoja.getCell(`M${total}`), `SUM(M${primera}:M${ultima})`, '"USD "#,##0.00');
     formula(hoja.getCell(`U${total}`), `SUM(U${primera}:U${ultima})`, '"USD "#,##0.00');
-    formula(hoja.getCell(`F${total}`), `IF(D${total}=0,"",H${total}/D${total})`, "#,##0.00");
-    formula(hoja.getCell(`L${total}`), `IF(I${total}=0,"",M${total}/I${total})`, '"USD "#,##0.00');
+    formula(hoja.getCell(`F${total}`), `IF(D${total}=0,"",IFERROR(H${total}/D${total},0))`, "#,##0.00");
+    formula(hoja.getCell(`L${total}`), `IF(I${total}=0,"",IFERROR(M${total}/I${total},0))`, '"USD "#,##0.00');
   }
   hoja.getRow(total).eachCell((celda) => {
     celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SUB } };
@@ -219,11 +225,13 @@ function armarLotes(hoja: ExcelJS.Worksheet, datos: DatosExportacion): RangoLote
 }
 
 function formulaAlquiler(fila: number): string {
+  const aUsd = (moneda: string, importe: string) =>
+    `IF(${moneda}="USD",${importe},IF(OR(Q${fila}="",Q${fila}=0),"",IFERROR(${importe}/Q${fila},0)))`;
   return [
     `IF(E${fila}="Propio",0,`,
-    `IF(R${fila}="per_qq_ha",IF(OR(N${fila}="",O${fila}="",D${fila}=""),"",N${fila}*D${fila}*IF(P${fila}="USD",O${fila},IF(Q${fila}="","",O${fila}/Q${fila}))/10),`,
-    `IF(R${fila}="per_ha",IF(OR(S${fila}="",D${fila}=""),"",D${fila}*IF(T${fila}="USD",S${fila},IF(Q${fila}="","",S${fila}/Q${fila}))),`,
-    `IF(R${fila}="total",IF(S${fila}="","",IF(T${fila}="USD",S${fila},IF(Q${fila}="","",S${fila}/Q${fila}))),0))))`,
+    `IF(R${fila}="per_qq_ha",IF(OR(N${fila}="",O${fila}="",D${fila}=""),"",IFERROR(N${fila}*D${fila}*${aUsd(`P${fila}`, `O${fila}`)}/10,0)),`,
+    `IF(R${fila}="per_ha",IF(OR(S${fila}="",D${fila}=""),"",IFERROR(D${fila}*${aUsd(`T${fila}`, `S${fila}`)},0)),`,
+    `IF(R${fila}="total",IF(S${fila}="","",${aUsd(`T${fila}`, `S${fila}`)}),0))))`,
   ].join("");
 }
 
@@ -250,22 +258,25 @@ function armarEstructura(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
       valor(hoja.getCell(`F${fila}`), linea.costoUnitario, '"USD "#,##0.00');
       valor(hoja.getCell(`G${fila}`), linea.porcentaje, "0.0%");
       if (linea.porcentaje != null) hoja.getCell(`G${fila}`).value = linea.porcentaje / 100;
+      const cultivosLotes = sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`);
+      const haLotes = sheetRef(HOJA_LOTES, `$D$3:$D$${rango.ultima}`);
+      const ingresoLotes = sheetRef(HOJA_LOTES, `$M$3:$M$${rango.ultima}`);
       if (linea.modo === "quantity") {
         formula(hoja.getCell(`H${fila}`), `IF(OR(E${fila}="",F${fila}=""),"",E${fila}*F${fila})`, '"USD "#,##0.00');
         formula(
           hoja.getCell(`I${fila}`),
-          `IF(H${fila}="","",H${fila}*SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$D$3:$D$${rango.ultima}))`,
+          `IF(H${fila}="","",H${fila}*SUMIF(${cultivosLotes},A${fila},${haLotes}))`,
           '"USD "#,##0.00',
         );
       } else if (linea.modo === "income_percent" || linea.modo === "insured_percent") {
         formula(
           hoja.getCell(`H${fila}`),
-          `IF(G${fila}="","",G${fila}*IFERROR(SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima})/SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$D$3:$D$${rango.ultima}),0))`,
+          `IF(G${fila}="","",G${fila}*IFERROR(SUMIF(${cultivosLotes},A${fila},${ingresoLotes})/SUMIF(${cultivosLotes},A${fila},${haLotes}),0))`,
           '"USD "#,##0.00',
         );
         formula(
           hoja.getCell(`I${fila}`),
-          `IF(G${fila}="","",G${fila}*SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima}))`,
+          `IF(G${fila}="","",G${fila}*SUMIF(${cultivosLotes},A${fila},${ingresoLotes}))`,
           '"USD "#,##0.00',
         );
       } else {
@@ -292,7 +303,7 @@ function armarEstructura(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
     celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
     celda.font = { name: FUENTE, bold: true, size: 10 };
   });
-  return { totalCelda: `'${HOJA_ESTRUCTURA}'!I${fila}` };
+  return { totalCelda: sheetRef(HOJA_ESTRUCTURA, `I${fila}`) };
 }
 
 function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango: RangoLotes): RefsHoja {
@@ -311,10 +322,14 @@ function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango:
     valor(hoja.getCell(`C${fila}`), estructura.km, "#,##0.00");
     valor(hoja.getCell(`D${fila}`), tarifa, "#,##0.00");
     valor(hoja.getCell(`F${fila}`), estructura.tc, "#,##0.00");
-    formula(hoja.getCell(`G${fila}`), `IF(OR(D${fila}="",F${fila}=""),"",D${fila}/F${fila})`, '"USD "#,##0.00');
+    formula(
+      hoja.getCell(`G${fila}`),
+      `IF(OR(D${fila}="",F${fila}="",F${fila}=0),"",IFERROR(D${fila}/F${fila},0))`,
+      '"USD "#,##0.00',
+    );
     formula(
       hoja.getCell(`H${fila}`),
-      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$I$3:$I$${rango.ultima})`,
+      `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$I$3:$I$${rango.ultima}`)})`,
       "#,##0.00",
     );
     formula(hoja.getCell(`I${fila}`), `IF(OR(G${fila}="",H${fila}=""),"",G${fila}*H${fila})`, '"USD "#,##0.00');
@@ -325,10 +340,14 @@ function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango:
     valor(hoja.getCell(`B${fila}`), "Flete largo");
     valor(hoja.getCell(`E${fila}`), estructura.largo, "#,##0.00");
     valor(hoja.getCell(`F${fila}`), estructura.tc, "#,##0.00");
-    formula(hoja.getCell(`G${fila}`), `IF(OR(E${fila}="",F${fila}=""),"",E${fila}/F${fila})`, '"USD "#,##0.00');
+    formula(
+      hoja.getCell(`G${fila}`),
+      `IF(OR(E${fila}="",F${fila}="",F${fila}=0),"",IFERROR(E${fila}/F${fila},0))`,
+      '"USD "#,##0.00',
+    );
     formula(
       hoja.getCell(`H${fila}`),
-      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$I$3:$I$${rango.ultima})`,
+      `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$I$3:$I$${rango.ultima}`)})`,
       "#,##0.00",
     );
     formula(hoja.getCell(`I${fila}`), `IF(OR(G${fila}="",H${fila}=""),"",G${fila}*H${fila})`, '"USD "#,##0.00');
@@ -344,7 +363,7 @@ function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango:
       }
       formula(
         hoja.getCell(`H${fila}`),
-        `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima})`,
+        `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$M$3:$M$${rango.ultima}`)})`,
         '"USD "#,##0.00',
       );
       formula(hoja.getCell(`I${fila}`), `IF(G${fila}="","",G${fila}*H${fila})`, '"USD "#,##0.00');
@@ -359,7 +378,7 @@ function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango:
     celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
     celda.font = { name: FUENTE, bold: true, size: 10 };
   });
-  return { totalCelda: `'${HOJA_COMERCIAL}'!I${fila}` };
+  return { totalCelda: sheetRef(HOJA_COMERCIAL, `I${fila}`) };
 }
 
 function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango: RangoLotes): RefsHoja {
@@ -379,7 +398,7 @@ function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
     valor(hoja.getCell(`D${fila}`), costo.moneda === "ARS" ? costo.tasa ?? datos.tasa?.tasa ?? null : null, "#,##0.00");
     formula(
       hoja.getCell(`E${fila}`),
-      `IF(B${fila}="USD",C${fila},IF(D${fila}="","",C${fila}/D${fila}))`,
+      `IF(B${fila}="USD",C${fila},IF(OR(D${fila}="",D${fila}=0),"",IFERROR(C${fila}/D${fila},0)))`,
       '"USD "#,##0.00',
     );
     valor(hoja.getCell(`F${fila}`), costo.metodo);
@@ -390,22 +409,23 @@ function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
       valor(hoja.getCell(`A${fila}`), costo.descripcion);
       valor(hoja.getCell(`H${fila}`), lote?.nombre ?? asignacion.loteId);
       const filaLote = datos.lotes.findIndex((item) => item.id === asignacion.loteId);
-      const refHa = filaLote >= 0 ? `'${HOJA_LOTES}'!D${rango.primera + filaLote}` : "0";
-      const refQq = filaLote >= 0 ? `'${HOJA_LOTES}'!H${rango.primera + filaLote}` : "0";
+      const refHa = filaLote >= 0 ? sheetRef(HOJA_LOTES, `D${rango.primera + filaLote}`) : "0";
+      const refQq = filaLote >= 0 ? sheetRef(HOJA_LOTES, `H${rango.primera + filaLote}`) : "0";
       if (costo.metodo === "manual_percent") {
         valor(hoja.getCell(`G${fila}`), asignacion.porcentaje, "0.0%");
         if (asignacion.porcentaje != null) hoja.getCell(`G${fila}`).value = asignacion.porcentaje / 100;
         formula(hoja.getCell(`I${fila}`), `IF(OR(E${inicio}="",G${fila}=""),"",E${inicio}*G${fila})`, '"USD "#,##0.00');
       } else if (costo.metodo === "per_production") {
-        const sumaQq = costo.asignaciones
-          .map((item) => {
-            const idx = datos.lotes.findIndex((loteItem) => loteItem.id === item.loteId);
-            return idx >= 0 ? `'${HOJA_LOTES}'!H${rango.primera + idx}` : "0";
-          })
-          .join(",");
+        const sumaQq =
+          costo.asignaciones
+            .map((item) => {
+              const idx = datos.lotes.findIndex((loteItem) => loteItem.id === item.loteId);
+              return idx >= 0 ? sheetRef(HOJA_LOTES, `H${rango.primera + idx}`) : "0";
+            })
+            .join(",") || "0";
         formula(
           hoja.getCell(`I${fila}`),
-          `IF(OR(E${inicio}="",${refQq}=""),"",E${inicio}*${refQq}/SUM(${sumaQq}))`,
+          `IF(OR(E${inicio}="",${refQq}="",SUM(${sumaQq})=0),"",IFERROR(E${inicio}*${refQq}/SUM(${sumaQq}),0))`,
           '"USD "#,##0.00',
         );
       } else if (costo.metodo === "direct") {
@@ -413,7 +433,7 @@ function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
       } else {
         formula(
           hoja.getCell(`I${fila}`),
-          `IF(OR(E${inicio}="",G${inicio}="",${refHa}=""),"",E${inicio}*${refHa}/G${inicio})`,
+          `IF(OR(E${inicio}="",G${inicio}="",G${inicio}=0,${refHa}=""),"",IFERROR(E${inicio}*${refHa}/G${inicio},0))`,
           '"USD "#,##0.00',
         );
       }
@@ -431,12 +451,17 @@ function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
   const totalAsignado = fila;
   fila += 1;
   valor(hoja.getCell(`A${fila}`), "Otros / no asignado");
-  formula(
-    hoja.getCell(`I${fila}`),
-    `SUMIF(H3:H${Math.max(3, totalAsignado - 1)},"",E3:E${Math.max(3, totalAsignado - 1)})-I${totalAsignado}`,
-    '"USD "#,##0.00',
-  );
-  return { totalCelda: `'${HOJA_INDIRECTOS}'!I${totalAsignado}` };
+  if (datos.indirectos.length === 0) {
+    valor(hoja.getCell(`I${fila}`), 0, '"USD "#,##0.00');
+  } else {
+    const ultimaDato = Math.max(3, totalAsignado - 1);
+    formula(
+      hoja.getCell(`I${fila}`),
+      `SUMIF(H3:H${ultimaDato},"",E3:E${ultimaDato})-I${totalAsignado}`,
+      '"USD "#,##0.00',
+    );
+  }
+  return { totalCelda: sheetRef(HOJA_INDIRECTOS, `I${totalAsignado}`) };
 }
 
 function armarResumen(
@@ -455,24 +480,24 @@ function armarResumen(
   hoja.getRow(1).height = 26;
 
   valor(hoja.getCell("A2"), "Campaña");
-  formula(hoja.getCell("B2"), "Parametros!B3");
+  formula(hoja.getCell("B2"), sheetRef(HOJA_PARAMETROS, "B3"));
   valor(hoja.getCell("C2"), "Estado");
-  formula(hoja.getCell("D2"), "Parametros!B6");
+  formula(hoja.getCell("D2"), sheetRef(HOJA_PARAMETROS, "B6"));
   valor(hoja.getCell("A3"), "Ciclo");
-  formula(hoja.getCell("B3"), 'Parametros!B4&" al "&Parametros!B5');
+  formula(hoja.getCell("B3"), `${sheetRef(HOJA_PARAMETROS, "B4")}&" al "&${sheetRef(HOJA_PARAMETROS, "B5")}`);
   valor(hoja.getCell("C3"), "A3500");
-  formula(hoja.getCell("D3"), "Parametros!B8", "#,##0.00");
+  formula(hoja.getCell("D3"), sheetRef(HOJA_PARAMETROS, "B8"), "#,##0.00");
   valor(hoja.getCell("A4"), "Superficie total (ha)");
-  formula(hoja.getCell("B4"), `'${HOJA_LOTES}'!D${rango.total}`, "#,##0.00");
+  formula(hoja.getCell("B4"), sheetRef(HOJA_LOTES, `D${rango.total}`), "#,##0.00");
   valor(hoja.getCell("C4"), "Exportado");
-  formula(hoja.getCell("D4"), "Parametros!B9");
+  formula(hoja.getCell("D4"), sheetRef(HOJA_PARAMETROS, "B9"));
 
   hoja.getRow(6).values = ["KPI", "Total", "USD/ha"];
   encabezado(hoja.getRow(6), PIZARRA);
   const kpis: Array<[string, string, string]> = [
     ["Superficie total (ha)", "B4", ""],
-    ["Producción total (tn)", `'${HOJA_LOTES}'!I${rango.total}`, ""],
-    ["Ingreso bruto", `'${HOJA_LOTES}'!M${rango.total}`, "B4"],
+    ["Producción total (tn)", sheetRef(HOJA_LOTES, `I${rango.total}`), ""],
+    ["Ingreso bruto", sheetRef(HOJA_LOTES, `M${rango.total}`), "B4"],
     ["Costos totales", "B20", "B4"],
     ["Margen bruto neto de alquiler", "B18", "B4"],
     ["Resultado operativo EBITDA", "B22", "B4"],
@@ -482,18 +507,18 @@ function armarResumen(
     const fila = 7 + i;
     valor(hoja.getCell(`A${fila}`), kpi[0]);
     formula(hoja.getCell(`B${fila}`), kpi[1], kpi[0].includes("%") ? "0.0%" : kpi[0].includes("ha") || kpi[0].includes("tn") ? "#,##0.00" : '"USD "#,##0.00');
-    if (kpi[2]) formula(hoja.getCell(`C${fila}`), `IF(${kpi[2]}=0,"",B${fila}/${kpi[2]})`, '"USD "#,##0.00');
+    if (kpi[2]) formula(hoja.getCell(`C${fila}`), `IF(${kpi[2]}=0,"",IFERROR(B${fila}/${kpi[2]},0))`, '"USD "#,##0.00');
   });
 
   hoja.getRow(15).values = ["Cascada CREA 5.3", "USD", "USD/ha", "% s/ ingreso bruto"];
   encabezado(hoja.getRow(15));
   const filasCascada = [
-    { fila: 16, nombre: "Ingreso bruto", formulaUsd: `'${HOJA_LOTES}'!M${rango.total}` },
+    { fila: 16, nombre: "Ingreso bruto", formulaUsd: sheetRef(HOJA_LOTES, `M${rango.total}`) },
     { fila: 17, nombre: "(-) Flete y comercialización", formulaUsd: comercial.totalCelda },
     { fila: 18, nombre: "(=) Ingreso neto (VNR)", formulaUsd: "B16-B17" },
     { fila: 19, nombre: "(-) Costos directos", formulaUsd: estructura.totalCelda },
     { fila: 20, nombre: "(=) Margen bruto (antes de alquiler)", formulaUsd: "B18-B19" },
-    { fila: 21, nombre: "(-) Alquiler", formulaUsd: `'${HOJA_LOTES}'!U${rango.total}` },
+    { fila: 21, nombre: "(-) Alquiler", formulaUsd: sheetRef(HOJA_LOTES, `U${rango.total}`) },
     { fila: 22, nombre: "(=) Margen bruto neto de alquiler", formulaUsd: "B20-B21" },
     { fila: 23, nombre: "(-) Costos indirectos", formulaUsd: indirectos.totalCelda },
     { fila: 24, nombre: "(=) Resultado operativo (EBITDA económico)", formulaUsd: "B22-B23" },
@@ -501,8 +526,8 @@ function armarResumen(
   filasCascada.forEach((paso) => {
     valor(hoja.getCell(`A${paso.fila}`), paso.nombre);
     formula(hoja.getCell(`B${paso.fila}`), paso.formulaUsd, '"USD "#,##0.00');
-    formula(hoja.getCell(`C${paso.fila}`), `IF($B$4=0,"",B${paso.fila}/$B$4)`, '"USD "#,##0.00');
-    formula(hoja.getCell(`D${paso.fila}`), `IF($B$16=0,"",B${paso.fila}/$B$16)`, "0.0%");
+    formula(hoja.getCell(`C${paso.fila}`), `IF($B$4=0,"",IFERROR(B${paso.fila}/$B$4,0))`, '"USD "#,##0.00');
+    formula(hoja.getCell(`D${paso.fila}`), `IF($B$16=0,"",IFERROR(B${paso.fila}/$B$16,0))`, "0.0%");
     if (paso.nombre.startsWith("(=")) {
       hoja.getRow(paso.fila).eachCell((celda) => {
         celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: CLAVE } };
@@ -513,14 +538,14 @@ function armarResumen(
 
   // Fix KPI links now that cascade rows are known.
   formula(hoja.getCell("B9"), "B16", '"USD "#,##0.00');
-  formula(hoja.getCell("C9"), 'IF(B4=0,"",B9/B4)', '"USD "#,##0.00');
-  formula(hoja.getCell("B10"), `${comercial.totalCelda}+${estructura.totalCelda}+'${HOJA_LOTES}'!U${rango.total}+${indirectos.totalCelda}`, '"USD "#,##0.00');
-  formula(hoja.getCell("C10"), 'IF(B4=0,"",B10/B4)', '"USD "#,##0.00');
+  formula(hoja.getCell("C9"), 'IF(B4=0,"",IFERROR(B9/B4,0))', '"USD "#,##0.00');
+  formula(hoja.getCell("B10"), `${comercial.totalCelda}+${estructura.totalCelda}+${sheetRef(HOJA_LOTES, `U${rango.total}`)}+${indirectos.totalCelda}`, '"USD "#,##0.00');
+  formula(hoja.getCell("C10"), 'IF(B4=0,"",IFERROR(B10/B4,0))', '"USD "#,##0.00');
   formula(hoja.getCell("B11"), "B22", '"USD "#,##0.00');
-  formula(hoja.getCell("C11"), 'IF(B4=0,"",B11/B4)', '"USD "#,##0.00');
+  formula(hoja.getCell("C11"), 'IF(B4=0,"",IFERROR(B11/B4,0))', '"USD "#,##0.00');
   formula(hoja.getCell("B12"), "B24", '"USD "#,##0.00');
-  formula(hoja.getCell("C12"), 'IF(B4=0,"",B12/B4)', '"USD "#,##0.00');
-  formula(hoja.getCell("B13"), 'IF(B16=0,"",B24/B16)', "0.0%");
+  formula(hoja.getCell("C12"), 'IF(B4=0,"",IFERROR(B12/B4,0))', '"USD "#,##0.00');
+  formula(hoja.getCell("B13"), 'IF(B16=0,"",IFERROR(B24/B16,0))', "0.0%");
 
   hoja.getCell("A26").value =
     "Antes de amortizaciones, intereses e impuestos; no es caja. Cascada CREA 5.3: ingreso bruto, comercialización, VNR, directos, margen bruto, alquiler, margen neto de alquiler, indirectos y resultado operativo.";
@@ -535,12 +560,12 @@ function armarResumen(
     valor(hoja.getCell(`A${fila}`), cultivo);
     formula(
       hoja.getCell(`B${fila}`),
-      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$D$3:$D$${rango.ultima})`,
+      `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$D$3:$D$${rango.ultima}`)})`,
       "#,##0.00",
     );
     formula(
       hoja.getCell(`C${fila}`),
-      `SUMIF('${HOJA_LOTES}'!$C$3:$C$${rango.ultima},A${fila},'${HOJA_LOTES}'!$M$3:$M$${rango.ultima})`,
+      `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$M$3:$M$${rango.ultima}`)})`,
       '"USD "#,##0.00',
     );
   });
