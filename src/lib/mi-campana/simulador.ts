@@ -132,6 +132,10 @@ export function aplicarAjuste(lote: LoteSimulable, ajuste: AjusteEscenario): Lot
           ...conEstructura.alquiler,
           importe: conEstructura.alquiler.importe == null ? null : conEstructura.alquiler.importe * costos,
           qqHa: conEstructura.alquiler.qqHa,
+          precio:
+            conEstructura.alquiler.unidad === "per_qq_ha" && conEstructura.alquiler.precio != null
+              ? conEstructura.alquiler.precio * precio
+              : conEstructura.alquiler.precio,
         }
       : null,
   };
@@ -240,4 +244,113 @@ export function validarEscenarioGuardado(input: {
 
 export function cultivoDeLote(nombre: string | null): CultivoClave | null {
   return nombre ? claveCultivo(nombre) : null;
+}
+
+export const PASOS_SENSIBILIDAD = [-20, -15, -10, -5, 0, 5, 10, 15, 20] as const;
+
+export type MetricaSensibilidad = "resultado_ha" | "margen_ha" | "margen_pct";
+
+export type AlcanceSimulacion =
+  | { tipo: "campana" }
+  | { tipo: "cultivo"; cultivo: string }
+  | { tipo: "lote"; loteId: string };
+
+export type CeldaSensibilidad = {
+  rindePct: number;
+  precioPct: number;
+  valor: number | null;
+  resultado: number;
+  resultadoHa: number | null;
+  margenBruto: number;
+  margenHa: number | null;
+  ingreso: number;
+  hectareas: number;
+  margenPct: number | null;
+};
+
+export type MatrizSensibilidad = {
+  pasos: readonly number[];
+  celdas: CeldaSensibilidad[][];
+  base: CeldaSensibilidad;
+  minimo: CeldaSensibilidad;
+  maximo: CeldaSensibilidad;
+  lectura: {
+    deltaPrecioHa: number | null;
+    deltaRindeHa: number | null;
+    masMueve: "precio" | "rinde" | "igual" | null;
+  };
+};
+
+export function margenOperativoPct(resultado: number, ingreso: number): number | null {
+  return ingreso > 0 ? (resultado / ingreso) * 100 : null;
+}
+
+export function filtrarLotes(lotes: LoteSimulable[], alcance: AlcanceSimulacion): LoteSimulable[] {
+  if (alcance.tipo === "lote") return lotes.filter((lote) => lote.id === alcance.loteId);
+  if (alcance.tipo === "cultivo") {
+    return lotes.filter((lote) => (lote.cultivo ?? "") === alcance.cultivo || cultivoDeLote(lote.cultivo) === cultivoDeLote(alcance.cultivo));
+  }
+  return lotes;
+}
+
+function valorMetrica(celda: Omit<CeldaSensibilidad, "valor" | "rindePct" | "precioPct">, metrica: MetricaSensibilidad): number | null {
+  if (metrica === "margen_pct") return celda.margenPct;
+  if (metrica === "margen_ha") return celda.margenHa;
+  return celda.resultadoHa;
+}
+
+function celdaDe(lotes: LoteSimulable[], rindePct: number, precioPct: number, costosPct: number, metrica: MetricaSensibilidad): CeldaSensibilidad {
+  const calculo = simularCampana(lotes, { rindePct, precioPct, costosPct });
+  const hectareas = calculo.totales.hectareas;
+  const base = {
+    resultado: calculo.totales.resultado,
+    resultadoHa: calculo.totales.resultadoHa,
+    margenBruto: calculo.totales.margenBruto,
+    margenHa: hectareas > 0 ? calculo.totales.margenBruto / hectareas : null,
+    ingreso: calculo.totales.ingreso,
+    hectareas,
+    margenPct: margenOperativoPct(calculo.totales.resultado, calculo.totales.ingreso),
+  };
+  return { rindePct, precioPct, valor: valorMetrica(base, metrica), ...base };
+}
+
+export function matrizSensibilidad(
+  lotes: LoteSimulable[],
+  opts: { costosPct?: number; metrica?: MetricaSensibilidad; alcance?: AlcanceSimulacion } = {},
+): MatrizSensibilidad {
+  const costosPct = opts.costosPct ?? 0;
+  const metrica = opts.metrica ?? "resultado_ha";
+  const alcance = opts.alcance ?? { tipo: "campana" };
+  const filtrados = filtrarLotes(lotes, alcance);
+  const celdas = PASOS_SENSIBILIDAD.map((rindePct) =>
+    PASOS_SENSIBILIDAD.map((precioPct) => celdaDe(filtrados, rindePct, precioPct, costosPct, metrica)),
+  );
+  const planas = celdas.flat().filter((celda) => celda.valor != null);
+  const base = celdas[4][4];
+  const minimo = planas.reduce((peor, celda) => ((celda.valor ?? 0) < (peor.valor ?? 0) ? celda : peor), planas[0] ?? base);
+  const maximo = planas.reduce((mejor, celda) => ((celda.valor ?? 0) > (mejor.valor ?? 0) ? celda : mejor), planas[0] ?? base);
+  const precioMas = celdas[4][6];
+  const rindeMas = celdas[6][4];
+  const deltaPrecioHa =
+    base.valor == null || precioMas.valor == null ? null : precioMas.valor - base.valor;
+  const deltaRindeHa = base.valor == null || rindeMas.valor == null ? null : rindeMas.valor - base.valor;
+  let masMueve: MatrizSensibilidad["lectura"]["masMueve"] = null;
+  if (deltaPrecioHa != null && deltaRindeHa != null) {
+    if (Math.abs(deltaPrecioHa) > Math.abs(deltaRindeHa)) masMueve = "precio";
+    else if (Math.abs(deltaRindeHa) > Math.abs(deltaPrecioHa)) masMueve = "rinde";
+    else masMueve = "igual";
+  }
+  return {
+    pasos: PASOS_SENSIBILIDAD,
+    celdas,
+    base,
+    minimo,
+    maximo,
+    lectura: { deltaPrecioHa, deltaRindeHa, masMueve },
+  };
+}
+
+export function etiquetaPaso(pct: number): string {
+  if (pct === 0) return "Base";
+  return `${pct > 0 ? "+" : ""}${pct}%`;
 }

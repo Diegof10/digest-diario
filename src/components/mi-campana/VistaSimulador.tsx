@@ -5,15 +5,24 @@ import { presentar } from "@/lib/economics/conversions";
 import { guardarEscenario } from "@/lib/mi-campana/acciones";
 import {
   AJUSTE_BASE,
-  compararEscenarios,
+  etiquetaPaso,
+  filtrarLotes,
+  matrizSensibilidad,
+  simularCampana,
   validarAjuste,
   type AjusteEscenario,
+  type AlcanceSimulacion,
+  type CeldaSensibilidad,
   type LoteSimulable,
+  type MetricaSensibilidad,
 } from "@/lib/mi-campana/simulador";
-import Drawer from "./Drawer";
 import Formulario from "./Formulario";
-import KpiStrip from "./KpiStrip";
-import TablaCampana from "./TablaCampana";
+
+const METRICAS: { id: MetricaSensibilidad; etiqueta: string }[] = [
+  { id: "resultado_ha", etiqueta: "Resultado operativo (USD/ha)" },
+  { id: "margen_ha", etiqueta: "Margen bruto (USD/ha)" },
+  { id: "margen_pct", etiqueta: "Margen (%)" },
+];
 
 export default function VistaSimulador({
   campanaId,
@@ -28,168 +37,146 @@ export default function VistaSimulador({
   avisoPesos: string | null;
   guardados: { id: string; nombre: string; planId: string; rinde: number | null; precio: number | null; moneda: string | null }[];
 }) {
+  const cultivos = useMemo(() => [...new Set(lotes.map((lote) => lote.cultivo).filter((nombre): nombre is string => Boolean(nombre)))], [lotes]);
+  const [alcance, setAlcance] = useState<AlcanceSimulacion>({ tipo: "campana" });
+  const [metrica, setMetrica] = useState<MetricaSensibilidad>("resultado_ha");
+  const [costosPct, setCostosPct] = useState(0);
+  const [celda, setCelda] = useState<CeldaSensibilidad | null>(null);
   const [ajuste, setAjuste] = useState<AjusteEscenario>(AJUSTE_BASE);
   const [borrador, setBorrador] = useState({ rindePct: "0", precioPct: "0", costosPct: "0" });
-  const [panel, setPanel] = useState(false);
-  const [loteId, setLoteId] = useState(lotes[0]?.id ?? "");
-  const comparacion = useMemo(() => compararEscenarios(lotes, ajuste), [lotes, ajuste]);
-  const base = comparacion.find((item) => item.clave === "base");
-  const simulado = comparacion.find((item) => item.clave === "simulado");
-  const lote = lotes.find((item) => item.id === loteId) ?? lotes[0];
+  const matriz = useMemo(() => matrizSensibilidad(lotes, { costosPct, metrica, alcance }), [lotes, costosPct, metrica, alcance]);
+  const filtrados = useMemo(() => filtrarLotes(lotes, alcance), [lotes, alcance]);
+  const activa = celda ?? matriz.base;
+  const loteGuardar = filtrados.find((lote) => lote.planId) ?? lotes.find((lote) => lote.planId);
   const error = validarAjuste(borrador);
+  const puntual = useMemo(() => simularCampana(filtrados, ajuste), [filtrados, ajuste]);
+  const sinAjuste = ajuste.rindePct === 0 && ajuste.precioPct === 0 && ajuste.costosPct === 0;
 
   return (
-    <>
-      <KpiStrip
-        items={[
-          { etiqueta: "Resultado base", valor: base ? `USD ${presentar(base.totales.resultado, 2)}` : "s/d", detalle: base?.totales.resultadoHa == null ? "s/d" : `${presentar(base.totales.resultadoHa, 2)} USD/ha`, icono: "tendencia", hero: true, anillo: base && base.totales.ingreso !== 0 ? (base.totales.resultado / base.totales.ingreso) * 100 : null },
-          { etiqueta: "Resultado simulado", valor: simulado ? `USD ${presentar(simulado.totales.resultado, 2)}` : "s/d", detalle: simulado?.totales.resultadoHa == null ? "s/d" : `${presentar(simulado.totales.resultadoHa, 2)} USD/ha`, icono: "simulador" },
-          { etiqueta: "Diferencia", valor: simulado ? `USD ${presentar(simulado.diferenciaAbsoluta, 2)}` : "s/d", icono: "resultados" },
-          { etiqueta: "Variación", valor: simulado?.diferenciaPorcentual == null ? "s/d" : `${presentar(simulado.diferenciaPorcentual, 2)} %`, icono: "resultados" },
-        ]}
-      />
+    <div className="mc-sim">
       {avisoPesos ? <p className="mc-note">{avisoPesos}</p> : null}
-      <div className="mc-split">
-        <section className="mc-panel">
-          <div className="mc-panel-head">
-            <h2>Lotes</h2>
-          </div>
-          {lotes.length === 0 ? (
-            <p className="mc-empty">No hay lotes para simular.</p>
-          ) : (
-            <TablaCampana>
-          <table className="mc-table">
-              <thead>
-                <tr>
-                  <th>Lote</th>
-                  <th>Cultivo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lotes.map((fila) => (
-                  <tr key={fila.id}>
-                    <td>
-                      <button type="button" className="mc-btn mc-btn-ghost" onClick={() => setLoteId(fila.id)}>
-                        {fila.nombre}
-                      </button>
-                      <div className="mc-note">{fila.campo}</div>
-                    </td>
-                    <td>{fila.cultivo ?? "s/d"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TablaCampana>
-          )}
-        </section>
-        <section className="mc-panel">
-          <div className="mc-panel-head">
-            <h2>Escenarios</h2>
-            <button type="button" className="mc-btn mc-btn-primary" onClick={() => setPanel(true)}>
-              Ajustar simulación
+      <section className="mc-sim-controles">
+        <div>
+          <span className="mc-sim-kicker">Alcance</span>
+          <div className="mc-sim-chips">
+            <button type="button" className={alcance.tipo === "campana" ? "on" : undefined} onClick={() => setAlcance({ tipo: "campana" })}>
+              Campaña completa
             </button>
+            {cultivos.map((cultivo) => (
+              <button
+                key={cultivo}
+                type="button"
+                className={alcance.tipo === "cultivo" && alcance.cultivo === cultivo ? "on" : undefined}
+                onClick={() => setAlcance({ tipo: "cultivo", cultivo })}
+              >
+                {cultivo}
+              </button>
+            ))}
+            {lotes.map((lote) => (
+              <button
+                key={lote.id}
+                type="button"
+                className={alcance.tipo === "lote" && alcance.loteId === lote.id ? "on" : undefined}
+                onClick={() => setAlcance({ tipo: "lote", loteId: lote.id })}
+              >
+                {lote.nombre}
+              </button>
+            ))}
           </div>
-          <TablaCampana>
-          <table className="mc-table">
-            <thead>
-              <tr>
-                <th>Indicador</th>
-                {comparacion.map((escenario) => (
-                  <th key={escenario.clave} className="num">
-                    {escenario.nombre}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <Fila etiqueta="Rinde" valores={comparacion.map((escenario) => `${presentar(escenario.ajuste.rindePct, 1)} %`)} />
-              <Fila etiqueta="Precio" valores={comparacion.map((escenario) => `${presentar(escenario.ajuste.precioPct, 1)} %`)} />
-              <Fila etiqueta="Costos" valores={comparacion.map((escenario) => `${presentar(escenario.ajuste.costosPct, 1)} %`)} />
-              <Fila etiqueta="Margen bruto USD" valores={comparacion.map((escenario) => presentar(escenario.totales.margenBruto, 2))} />
-              <Fila etiqueta="Resultado USD" valores={comparacion.map((escenario) => presentar(escenario.totales.resultado, 2))} />
-              <Fila
-                etiqueta="Resultado USD/ha"
-                valores={comparacion.map((escenario) => (escenario.totales.resultadoHa == null ? "s/d" : presentar(escenario.totales.resultadoHa, 2)))}
-              />
-              <Fila etiqueta="Diferencia USD" valores={comparacion.map((escenario) => presentar(escenario.diferenciaAbsoluta, 2))} />
-              <Fila
-                etiqueta="Variación"
-                valores={comparacion.map((escenario) => (escenario.diferenciaPorcentual == null ? "s/d" : `${presentar(escenario.diferenciaPorcentual, 2)} %`))}
-              />
-            </tbody>
-          </table>
-          </TablaCampana>
-          <p className="mc-note" style={{ padding: "0 14px 12px" }}>
-            El margen bruto es el ingreso neto, después de flete y comercialización, menos los costos directos. El resultado operativo es EBITDA operativo económico y no es flujo de caja. La simulación no cambia el presupuesto original.
-          </p>
-        </section>
-      </div>
-      {lote ? (
-        <section className="mc-panel">
-          <div className="mc-panel-head">
-            <h2>
-              {lote.nombre} · {lote.cultivo ?? "sin cultivo"}
-            </h2>
+        </div>
+        <div>
+          <span className="mc-sim-kicker">Métrica</span>
+          <div className="mc-sim-seg" role="radiogroup" aria-label="Métrica">
+            {METRICAS.map((item) => (
+              <button key={item.id} type="button" role="radio" aria-checked={metrica === item.id} className={metrica === item.id ? "on" : undefined} onClick={() => setMetrica(item.id)}>
+                {item.etiqueta}
+              </button>
+            ))}
           </div>
-          <TablaCampana>
-          <table className="mc-table">
-            <thead>
-              <tr>
-                <th>Escenario</th>
-                <th className="num">Rinde qq/ha</th>
-                <th className="num">Margen bruto</th>
-                <th className="num">Resultado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparacion.map((escenario) => {
-                const fila = escenario.filas.find((item) => item.id === lote.id);
-                return (
-                  <tr key={escenario.clave}>
-                    <td>{escenario.nombre}</td>
-                    <td className="num">{lote.rindeQqHa == null ? "s/d" : presentar(lote.rindeQqHa * (1 + escenario.ajuste.rindePct / 100), 2)}</td>
-                    <td className="num">{fila ? presentar(fila.margenBruto, 2) : "s/d"}</td>
-                    <td className="num">{fila ? presentar(fila.resultado, 2) : "s/d"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          </TablaCampana>
-        </section>
-      ) : null}
+        </div>
+        <div>
+          <span className="mc-sim-kicker">Costos</span>
+          <div className="mc-sim-seg">
+            {[-10, 0, 10].map((pct) => (
+              <button key={pct} type="button" className={costosPct === pct ? "on" : undefined} onClick={() => setCostosPct(pct)}>
+                {pct === 0 ? "Base 0 %" : `${pct > 0 ? "+" : ""}${pct} %`}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mc-sim-kpis">
+        <KpiSim titulo="Base" subtitulo="planteo actual" celda={matriz.base} metrica={metrica} />
+        <KpiSim titulo="Mínimo en la grilla" subtitulo={combo(matriz.minimo)} celda={matriz.minimo} metrica={metrica} />
+        <KpiSim titulo="Máximo en la grilla" subtitulo={combo(matriz.maximo)} celda={matriz.maximo} metrica={metrica} />
+      </section>
+
       <section className="mc-panel">
         <div className="mc-panel-head">
-          <h2>Escenarios guardados</h2>
+          <h2>Mapa de calor · Rinde \\ Precio</h2>
         </div>
-        {guardados.length === 0 ? (
-          <p className="mc-empty">Todavía no hay escenarios guardados.</p>
-        ) : (
-          <TablaCampana>
-          <table className="mc-table">
+        <div className="mc-heat-wrap">
+          <table className="mc-heat">
             <thead>
               <tr>
-                <th>Nombre</th>
-                <th className="num">Rinde</th>
-                <th className="num">Precio</th>
-                <th>Moneda</th>
+                <th className="mc-heat-corner">Rinde \\ Precio</th>
+                {matriz.pasos.map((precio) => (
+                  <th key={precio}>{etiquetaPaso(precio)}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {guardados.map((escenario) => (
-                <tr key={escenario.id}>
-                  <td>{escenario.nombre}</td>
-                  <td className="num">{escenario.rinde == null ? "s/d" : presentar(escenario.rinde, 2)}</td>
-                  <td className="num">{escenario.precio == null ? "s/d" : presentar(escenario.precio, 2)}</td>
-                  <td>{escenario.moneda ?? "s/d"}</td>
+              {matriz.celdas.map((fila) => (
+                <tr key={fila[0].rindePct}>
+                  <th>{etiquetaPaso(fila[0].rindePct)}</th>
+                  {fila.map((item) => {
+                    const base = item.rindePct === 0 && item.precioPct === 0;
+                    return (
+                      <td key={`${item.rindePct}-${item.precioPct}`}>
+                        <button
+                          type="button"
+                          className={`mc-heat-celda${base ? " base" : ""}${item.valor != null && item.valor < 0 ? " neg" : ""}`}
+                          style={{ background: colorCelda(item.valor, matriz.minimo.valor, matriz.maximo.valor) }}
+                          onMouseEnter={() => setCelda(item)}
+                          onFocus={() => setCelda(item)}
+                          onClick={() => setCelda(item)}
+                        >
+                          {formatoMetrica(item.valor, metrica)}
+                        </button>
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
           </table>
-          </TablaCampana>
-        )}
+        </div>
+        <div className="mc-heat-detalle">
+          <strong>{combo(activa)}</strong>
+          <span>{formatoMetrica(activa.valor, metrica)}</span>
+          <span>
+            vs Base {deltaTexto(activa, matriz.base, metrica)}
+          </span>
+          {alcance.tipo !== "campana" ? <span>{lecturaLote(filtrados, activa)}</span> : null}
+        </div>
+        <p className="mc-heat-leyenda">
+          <span className="peor">menor margen</span> · <span className="medio">medio</span> · <span className="mejor">mayor margen</span>
+          {" · "}La celda Base queda enmarcada. Resultado operativo = EBITDA económico, antes de amortizaciones, intereses e impuestos; no es caja.
+        </p>
       </section>
-      <Drawer abierto={panel} titulo="Ajustar simulación" onCerrar={() => setPanel(false)}>
+
+      <p className="mc-sim-lectura">
+        Δ precio +10 %: {formatoDelta(matriz.lectura.deltaPrecioHa, metrica)} · Δ rinde +10 %: {formatoDelta(matriz.lectura.deltaRindeHa, metrica)} ·{" "}
+        {matriz.lectura.masMueve === "precio"
+          ? "Lo que más mueve el resultado es el precio"
+          : matriz.lectura.masMueve === "rinde"
+            ? "Lo que más mueve el resultado es el rinde"
+            : "El precio y el rinde mueven el resultado por igual"}
+      </p>
+
+      <details className="mc-panel mc-sim-extra">
+        <summary>Simulación puntual y escenarios guardados</summary>
         <form
           className="mc-form"
           onSubmit={(evento) => {
@@ -197,7 +184,6 @@ export default function VistaSimulador({
             const validado = validarAjuste(borrador);
             if (!validado.ok) return;
             setAjuste(validado.valor);
-            setPanel(false);
           }}
         >
           <label>
@@ -217,41 +203,127 @@ export default function VistaSimulador({
             Aplicar
           </button>
         </form>
-        {lote?.planId && !cerrada ? (
+        {sinAjuste ? (
+          <p className="mc-note">Sin ajuste aplicado.</p>
+        ) : (
+          <p className="mc-note">
+            Resultado simulado: USD {presentar(puntual.totales.resultado, 2)}
+            {puntual.totales.resultadoHa == null ? "" : ` · ${presentar(puntual.totales.resultadoHa, 2)} USD/ha`}
+          </p>
+        )}
+        {loteGuardar?.planId && !cerrada ? (
           <Formulario accion={guardarEscenario} boton="Guardar escenario">
             <input type="hidden" name="campanaId" value={campanaId} />
-            <input type="hidden" name="planId" value={lote.planId} />
-            <input type="hidden" name="moneda" value={lote.monedaPrecio ?? "USD"} />
+            <input type="hidden" name="planId" value={loteGuardar.planId} />
+            <input type="hidden" name="moneda" value={loteGuardar.monedaPrecio ?? "USD"} />
             <label>
               Nombre
-              <input name="nombre" defaultValue={`Simulado ${lote.nombre}`} />
+              <input name="nombre" defaultValue={`Simulado ${loteGuardar.nombre}`} />
             </label>
             <label>
               Rinde qq/ha
-              <input name="rinde" defaultValue={lote.rindeQqHa == null ? "" : String(lote.rindeQqHa * (1 + ajuste.rindePct / 100))} />
+              <input name="rinde" defaultValue={loteGuardar.rindeQqHa == null ? "" : String(loteGuardar.rindeQqHa * (1 + ajuste.rindePct / 100))} />
             </label>
             <label>
               Precio
-              <input name="precio" defaultValue={lote.precio == null ? "" : String(lote.precio * (1 + ajuste.precioPct / 100))} />
+              <input name="precio" defaultValue={loteGuardar.precio == null ? "" : String(loteGuardar.precio * (1 + ajuste.precioPct / 100))} />
             </label>
           </Formulario>
         ) : (
           <p className="mc-note">{cerrada ? "La campaña está cerrada. Los escenarios no se guardan." : "Asigná un cultivo para guardar el escenario."}</p>
         )}
-      </Drawer>
-    </>
+        {guardados.length === 0 ? (
+          <p className="mc-empty">Todavía no hay escenarios guardados.</p>
+        ) : (
+          <ul className="mc-sim-guardados">
+            {guardados.map((escenario) => (
+              <li key={escenario.id}>
+                {escenario.nombre}: rinde {escenario.rinde == null ? "s/d" : presentar(escenario.rinde, 2)} · precio{" "}
+                {escenario.precio == null ? "s/d" : presentar(escenario.precio, 2)} {escenario.moneda ?? ""}
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
+    </div>
   );
 }
 
-function Fila({ etiqueta, valores }: { etiqueta: string; valores: string[] }) {
+function KpiSim({
+  titulo,
+  subtitulo,
+  celda,
+  metrica,
+}: {
+  titulo: string;
+  subtitulo: string;
+  celda: CeldaSensibilidad;
+  metrica: MetricaSensibilidad;
+}) {
   return (
-    <tr>
-      <td>{etiqueta}</td>
-      {valores.map((valor, indice) => (
-        <td key={`${etiqueta}-${indice}`} className="num">
-          {valor}
-        </td>
-      ))}
-    </tr>
+    <article className="mc-sim-kpi">
+      <span>{titulo}</span>
+      <strong>{formatoMetrica(celda.valor, metrica)}</strong>
+      <em>{metrica === "margen_pct" ? subtitulo : `${subtitulo} · USD ${presentar(celda.resultado, 2)}`}</em>
+    </article>
   );
+}
+
+function combo(celda: CeldaSensibilidad) {
+  return `Rinde ${etiquetaPaso(celda.rindePct)} · Precio ${etiquetaPaso(celda.precioPct)}`;
+}
+
+function formatoMetrica(valor: number | null, metrica: MetricaSensibilidad) {
+  if (valor == null) return "s/d";
+  if (metrica === "margen_pct") return `${presentar(valor, 1)} %`;
+  return presentar(valor, 2);
+}
+
+function formatoDelta(valor: number | null, metrica: MetricaSensibilidad) {
+  if (valor == null) return "s/d";
+  const signo = valor > 0 ? "+" : "";
+  return `${signo}${formatoMetrica(valor, metrica)}${metrica === "margen_pct" ? "" : " USD/ha"}`;
+}
+
+function deltaTexto(celda: CeldaSensibilidad, base: CeldaSensibilidad, metrica: MetricaSensibilidad) {
+  if (celda.valor == null || base.valor == null) return "s/d";
+  const delta = celda.valor - base.valor;
+  const total = celda.resultado - base.resultado;
+  if (metrica === "margen_pct") return `${delta > 0 ? "+" : ""}${presentar(delta, 1)} pp · USD ${presentar(total, 2)}`;
+  return `${delta > 0 ? "+" : ""}${presentar(delta, 2)} USD/ha · USD ${presentar(total, 2)}`;
+}
+
+function lecturaLote(lotes: LoteSimulable[], celda: CeldaSensibilidad) {
+  const lote = lotes[0];
+  if (!lote || lotes.length !== 1) {
+    const rindes = lotes.map((item) => item.rindeQqHa).filter((valor): valor is number => valor != null);
+    const precios = lotes.map((item) => item.precio).filter((valor): valor is number => valor != null);
+    if (rindes.length === 0 || precios.length === 0) return "";
+    const rinde = (rindes.reduce((s, v) => s + v, 0) / rindes.length) * (1 + celda.rindePct / 100);
+    const precio = (precios.reduce((s, v) => s + v, 0) / precios.length) * (1 + celda.precioPct / 100);
+    return `Rinde simulado ${presentar(rinde, 2)} qq/ha · Precio simulado ${presentar(precio, 2)}`;
+  }
+  const rinde = lote.rindeQqHa == null ? null : lote.rindeQqHa * (1 + celda.rindePct / 100);
+  const precio = lote.precio == null ? null : lote.precio * (1 + celda.precioPct / 100);
+  return `Rinde simulado ${rinde == null ? "s/d" : presentar(rinde, 2)} qq/ha · Precio simulado ${precio == null ? "s/d" : presentar(precio, 2)}`;
+}
+
+function colorCelda(valor: number | null, minimo: number | null, maximo: number | null) {
+  if (valor == null || minimo == null || maximo == null) return "#E2E8F0";
+  if (valor < 0) return "#F8696B";
+  if (maximo === minimo) return "#FFEB84";
+  const t = (valor - minimo) / (maximo - minimo);
+  if (t < 0.5) return mezclar("#F8696B", "#FFEB84", t * 2);
+  return mezclar("#FFEB84", "#63BE7B", (t - 0.5) * 2);
+}
+
+function mezclar(a: string, b: string, t: number) {
+  const pa = hex(a);
+  const pb = hex(b);
+  const c = pa.map((canal, i) => Math.round(canal + (pb[i] - canal) * t));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+}
+
+function hex(valor: string) {
+  return [1, 3, 5].map((i) => Number.parseInt(valor.slice(i, i + 2), 16));
 }
