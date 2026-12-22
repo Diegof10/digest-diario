@@ -4,6 +4,9 @@ import { plantilla } from "./estructura";
 import {
   AJUSTE_BASE,
   compararEscenarios,
+  margenOperativoPct,
+  matrizSensibilidad,
+  PASOS_SENSIBILIDAD,
   simularCampana,
   validarAjuste,
   validarEscenarioGuardado,
@@ -94,6 +97,49 @@ describe("simulador", () => {
     const conViejo = simularCampana([conEstructura], AJUSTE_BASE);
     assert.equal(conViejo.filas[0].directos, sinViejo.filas[0].directos);
     assert.equal(conViejo.filas[0].margenBruto, sinViejo.filas[0].margenBruto);
+  });
+
+  it("el alquiler en qq/ha acompaña el precio simulado", () => {
+    const alquilado: LoteSimulable = {
+      ...lote,
+      tenencia: "rented",
+      alquiler: {
+        unidad: "per_qq_ha",
+        importe: null,
+        moneda: null,
+        qqHa: 10,
+        precio: 350,
+        monedaPrecio: "USD",
+        fecha: "2026-12-18",
+        grano: "Soja",
+        tasa: null,
+      },
+    };
+    const base = simularCampana([alquilado], AJUSTE_BASE);
+    const masPrecio = simularCampana([alquilado], { rindePct: 0, precioPct: 10, costosPct: 0 });
+    assert.equal(Math.round(base.filas[0].alquiler), 35000);
+    assert.equal(Math.round(masPrecio.filas[0].alquiler), 38500);
+    assert.equal(alquilado.alquiler?.precio, 350);
+  });
+
+  it("arma la matriz 9x9, el margen porcentual y el filtro por cultivo y lote", () => {
+    const maiz: LoteSimulable = { ...lote, id: "l2", nombre: "Lote 2", cultivo: "Maíz", rindeQqHa: 80, precio: 180 };
+    const matriz = matrizSensibilidad([lote, maiz]);
+    assert.deepEqual([...PASOS_SENSIBILIDAD], [-20, -15, -10, -5, 0, 5, 10, 15, 20]);
+    assert.equal(matriz.celdas.length, 9);
+    assert.equal(matriz.celdas.flat().length, 81);
+    assert.equal(matriz.base.rindePct, 0);
+    assert.equal(matriz.base.precioPct, 0);
+    assert.equal(matriz.base.valor, matriz.base.resultadoHa);
+    assert.equal(matriz.minimo.valor, Math.min(...matriz.celdas.flat().map((celda) => celda.valor ?? 0)));
+    assert.equal(matriz.maximo.valor, Math.max(...matriz.celdas.flat().map((celda) => celda.valor ?? 0)));
+    const pct = matrizSensibilidad([lote], { metrica: "margen_pct" });
+    assert.equal(pct.base.valor, margenOperativoPct(pct.base.resultado, pct.base.ingreso));
+    const soloSoja = matrizSensibilidad([lote, maiz], { alcance: { tipo: "cultivo", cultivo: "Soja" } });
+    const soloLote = matrizSensibilidad([lote, maiz], { alcance: { tipo: "lote", loteId: "l1" } });
+    assert.equal(soloSoja.base.hectareas, 100);
+    assert.equal(soloLote.base.resultado, simularCampana([lote], AJUSTE_BASE).totales.resultado);
+    assert.notEqual(soloSoja.base.resultado, matriz.base.resultado);
   });
 
   it("rechaza un ajuste que deja el rinde en cero y un escenario sin nombre", () => {
