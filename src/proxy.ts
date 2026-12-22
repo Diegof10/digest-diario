@@ -6,5 +6,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/mi-campana/:path*", "/auth/:path*"],
+  matcher: ["/mi-campana/:path*", "/auth/:path*", "/api/mi-campana/:path*"],
 };
