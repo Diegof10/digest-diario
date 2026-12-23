@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  outputFileTracingIncludes: {
+    "/api/mi-campana/[id]/exportar-pdf": ["./src/lib/mi-campana/fonts/**/*"],
+  },
 };
 
 export default nextConfig;

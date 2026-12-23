@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/auditoria.test.ts src/lib/clima-vivo.test.ts src/lib/curva.test.ts src/lib/digest.test.ts src/lib/economics/economics.test.ts src/lib/mi-campana/validar.test.ts src/lib/mi-campana/acceso.test.ts src/lib/mi-campana/presentacion.test.ts src/lib/mi-campana/navegacion.test.ts src/lib/mi-campana/operacion.test.ts src/lib/mi-campana/estructura.test.ts src/lib/mi-campana/costos-rubro.test.ts src/lib/mi-campana/indirectos-modelo.test.ts src/lib/mi-campana/simulador.test.ts src/lib/mi-campana/funcional.test.ts src/lib/mi-campana/seguridad.test.ts src/lib/mi-campana/resumen.test.ts src/lib/mi-campana/exportar-excel.test.ts src/lib/mi-campana/estructura-por-lote.test.ts",
+    "test": "tsx --test src/lib/auditoria.test.ts src/lib/clima-vivo.test.ts src/lib/curva.test.ts src/lib/digest.test.ts src/lib/economics/economics.test.ts src/lib/mi-campana/validar.test.ts src/lib/mi-campana/acceso.test.ts src/lib/mi-campana/presentacion.test.ts src/lib/mi-campana/navegacion.test.ts src/lib/mi-campana/operacion.test.ts src/lib/mi-campana/estructura.test.ts src/lib/mi-campana/costos-rubro.test.ts src/lib/mi-campana/indirectos-modelo.test.ts src/lib/mi-campana/simulador.test.ts src/lib/mi-campana/funcional.test.ts src/lib/mi-campana/seguridad.test.ts src/lib/mi-campana/resumen.test.ts src/lib/mi-campana/exportar-excel.test.ts src/lib/mi-campana/estructura-por-lote.test.ts src/lib/mi-campana/exportar-pdf.test.ts",
     "noticias:status": "node scripts/refresh-noticias.mjs",
     "noticias:empty": "node scripts/refresh-noticias.mjs --empty",
     "noticias:refresh": "node scripts/refresh-noticias.mjs --from",
@@ -15,11 +15,13 @@
     "fiscal:bo-test": "npx -y tsx scripts/test-fiscal-bo.mts"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "@vercel/blob": "^2.8.0",
     "exceljs": "^4.4.0",
     "next": "16.3.4",
+    "pdf-lib": "^1.17.1",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
