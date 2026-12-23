@@ -1,7 +1,7 @@
-fecha: 2026-12-22 ART
+fecha: 2026-12-23 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición, 22/12 6:35 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre lun 21/12): soja 474,6 US$/t (−0,3%) · maíz 175,5 (−0,7%) · trigo 204,3 (−0,3%)
-FX (DolarAPI; oficial act. 21/12 15:55 ART, resto act. 21/12 23:35 ART): oficial 1.655 · blue 1.705 · MEP 1.672,6 · CCL 1.762,4 · riesgo país 785 (21/12, ArgentinaDatos)
-Mercados (cierre lun 21/12): S&P +0,7% · Nasdaq +0,5% · Dow +0,5% · UST 10a 5,01% · WTI 82,5 (+0,7%) y Brent 89,6 (−1,2%) vs cierre 21/12, a las 6:35 ART
-Nota: Tormentas fuertes con granizo y acumulados de hasta 100 mm golpearon el norte bonaerense y sur de Santa Fe, demorando cosecha de trigo y siembra tardía; el lunes se registraron DJVE por 3,20 Mt (955.000 t trigo, 948.000 t maíz y 603.053 t harina de soja) y el riesgo país bajó a 785 puntos.
+CBOT (Yahoo, futuro 1ª posición, 23/12 6:35 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre mar 22/12): soja 466,7 US$/t (+0,2%) · maíz 174,5 (+0,1%) · trigo 200,7 (−0,2%)
+FX (DolarAPI; oficial act. 22/12 15:55 ART, resto act. 22/12 21:21 ART): oficial 1.655 · blue 1.705 · MEP 1.673,7 · CCL 1.757,6 · riesgo país 793 (22/12, ArgentinaDatos)
+Mercados (cierre mar 22/12): S&P −0,4% · Nasdaq −1,1% · Dow 0,0% · UST 10a 5,01% · WTI 82,0 (−2,8%) y Brent 88,6 (−5,6%) vs cierre 22/12, a las 6:35 ART
+Nota: El temporal con granizo dejó hasta 24.000 ha afectadas en la zona núcleo (La Nación, 22/12), mientras el petróleo retrocede (WTI −2,8%, Brent −5,6%) y las exportaciones agroindustriales acumularon US$54.092 M entre enero y noviembre.
