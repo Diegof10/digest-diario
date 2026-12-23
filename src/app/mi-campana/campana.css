@@ -1286,6 +1286,77 @@ button.mc-chip {
   gap: 12px;
 }
 
+.mc-sim-alcance,
+.mc-sim-campo {
+  display: grid;
+  gap: 6px;
+}
+
+.mc-sim-subtitulo {
+  margin: 0;
+  padding: 0 14px 10px;
+  font-weight: 700;
+}
+
+.mc-arbol {
+  display: grid;
+  gap: 12px;
+}
+
+.mc-arbol-campo {
+  padding: 12px 14px;
+}
+
+.mc-arbol-campo summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.mc-arbol-campo summary .mc-btn {
+  margin-left: auto;
+}
+
+.mc-estado-wrap {
+  overflow-x: auto;
+}
+
+.mc-estado {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-estado th,
+.mc-estado td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--mc-border);
+}
+
+.mc-estado th.num,
+.mc-estado td.num {
+  text-align: right;
+}
+
+.mc-estado tr.det td:first-child {
+  padding-left: 28px;
+  color: var(--mc-muted);
+}
+
+.mc-estado tr.sub td {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--mc-accent) 10%, var(--mc-surface));
+  border-top: 1px solid var(--mc-border);
+  border-bottom: 1px solid var(--mc-border);
+}
+
+.mc-margen-celda {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
 .mc-sim-chips,
 .mc-sim-seg {
   display: flex;

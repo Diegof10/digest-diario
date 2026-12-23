@@ -5,11 +5,11 @@ import {
   KM_CORTOS_DEFAULT,
   TC_REFERENCIA,
   type CultivoClave,
-  type LineaEstructura,
   type TramoFlete,
 } from "@/lib/mi-campana/estructura";
 import type { LoteResultado } from "@/lib/mi-campana/operacion";
-import { aplicarEstructuraLote, cultivoDeLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
+import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
+import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
 import { esUuid } from "@/lib/mi-campana/validar";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
@@ -87,13 +87,13 @@ export async function cargarLotesSimulables(id: string): Promise<{
     .order("effective_date", { ascending: false });
   const { data: lineasCosto } = await supabase
     .from("campaign_cost_lines")
-    .select("crop_key, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
+    .select("crop_key, campaign_field_id, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
     .eq("campaign_id", id)
     .eq("user_id", userId)
     .is("deleted_at", null);
   const { data: ajustesFlete } = await supabase
     .from("campaign_freight_settings")
-    .select("crop_key, short_km, long_ars_tn, fx_override, short_ars_tn")
+    .select("crop_key, campaign_field_id, short_km, long_ars_tn, fx_override, short_ars_tn")
     .eq("campaign_id", id)
     .eq("user_id", userId)
     .is("deleted_at", null);
@@ -116,31 +116,42 @@ export async function cargarLotesSimulables(id: string): Promise<{
     hasta: tramo.km_to == null ? Number(tramo.km_from) : Number(tramo.km_to),
     tarifa: Number(tramo.rate_ars_tn),
   }));
-  const porCultivo = new Map<CultivoClave, LineaEstructura[]>();
-  for (const linea of lineasCosto ?? []) {
-    const clave = linea.crop_key as CultivoClave;
-    const lista = porCultivo.get(clave) ?? [];
-    lista.push({
-      clave: `${linea.crop_key}-${linea.sort_order}-${linea.name}`,
-      grupo: linea.group_kind === "commercial" ? "commercial" : "direct",
-      clasificacion: linea.classification,
-      nombre: linea.name,
-      modo: linea.mode,
-      unidad: linea.input_unit,
-      dosis: linea.dose_per_ha == null ? null : Number(linea.dose_per_ha),
-      costoUnitario: linea.unit_cost_usd == null ? null : Number(linea.unit_cost_usd),
-      porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
-      orden: linea.sort_order,
-    });
-    porCultivo.set(clave, lista);
-  }
+  const lineas: LineaConLote[] = (lineasCosto ?? []).map((linea) => ({
+    clave: `${linea.crop_key}-${linea.campaign_field_id ?? "cultivo"}-${linea.sort_order}-${linea.name}`,
+    cultivo: linea.crop_key as CultivoClave,
+    loteId: linea.campaign_field_id,
+    grupo: linea.group_kind === "commercial" ? "commercial" : "direct",
+    clasificacion: linea.classification,
+    nombre: linea.name,
+    modo: linea.mode,
+    unidad: linea.input_unit,
+    dosis: linea.dose_per_ha == null ? null : Number(linea.dose_per_ha),
+    costoUnitario: linea.unit_cost_usd == null ? null : Number(linea.unit_cost_usd),
+    porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
+    orden: linea.sort_order,
+  }));
+  const fletes: FleteConLote[] = (ajustesFlete ?? []).map((ajuste) => ({
+    cultivo: ajuste.crop_key as CultivoClave,
+    loteId: ajuste.campaign_field_id,
+    km: ajuste.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
+    largo: ajuste.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
+    tc: ajuste.fx_override != null ? Number(ajuste.fx_override) : tasaGeneral?.tasa ?? TC_REFERENCIA,
+    cortoArsTn: ajuste.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
+  }));
   const lotesSimulables: LoteSimulable[] = (lotes ?? []).map((lote) => {
     const plan = (planes ?? []).find((item) => item.campaign_field_id === lote.id);
     const partes = (asignaciones ?? []).filter((fila) => fila.campaign_field_id === lote.id);
     const cultivo = plan ? nombresCultivo.get(plan.crop_id) ?? null : null;
-    const clave = cultivoDeLote(cultivo);
-    const lineas = clave ? porCultivo.get(clave) : undefined;
-    const ajuste = clave ? (ajustesFlete ?? []).find((item) => item.crop_key === clave) : undefined;
+    const estructura = estructuraParaLote({
+      loteId: lote.id,
+      cultivoNombre: cultivo,
+      lineas,
+      fletes,
+      tramos,
+      kmDefault: KM_CORTOS_DEFAULT,
+      largoDefault: FLETE_LARGO_DEFAULT,
+      tcDefault: tasaGeneral?.tasa ?? TC_REFERENCIA,
+    });
     const fechaAlquiler = lote.rent_price_date;
     const tasaAlquiler = fechaAlquiler && porFecha.has(fechaAlquiler) ? tasaEn(fechaAlquiler, porFecha.get(fechaAlquiler)!) : null;
     const base: LoteResultado = {
@@ -180,18 +191,17 @@ export async function cargarLotesSimulables(id: string): Promise<{
     return {
       ...base,
       planId: plan?.id ?? null,
-      estructura:
-        clave && lineas?.length
-          ? {
-              cultivo: clave,
-              lineas,
-              km: ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
-              largo: ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
-              tc: ajuste?.fx_override != null ? Number(ajuste.fx_override) : tasaGeneral?.tasa ?? TC_REFERENCIA,
-              tramos,
-              cortoArsTn: ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
-            }
-          : null,
+      estructura: estructura
+        ? {
+            cultivo: estructura.cultivo,
+            lineas: estructura.lineas,
+            km: estructura.km,
+            largo: estructura.largo,
+            tc: estructura.tc,
+            tramos: estructura.tramos,
+            cortoArsTn: estructura.cortoArsTn,
+          }
+        : null,
     };
   });
   const usaRubros = lotesSimulables.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);

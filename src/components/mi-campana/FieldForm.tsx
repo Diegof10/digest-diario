@@ -28,15 +28,17 @@ export default function FieldForm({
   establecimientos,
   cultivos,
   inicial,
+  campoPreferido,
 }: {
   campanaId: string;
   establecimientos: { id: string; farmId: string; nombre: string }[];
   cultivos: { id: string; nombre: string }[];
   inicial?: LoteInicial;
+  campoPreferido?: string;
 }) {
-  const primero = establecimientos[0];
+  const preferido = establecimientos.find((item) => item.id === campoPreferido) ?? establecimientos[0];
   const [elegido, setElegido] = useState(
-    inicial ? `${inicial.campaignFarmId}|${inicial.farmId}` : primero ? `${primero.id}|${primero.farmId}` : "",
+    inicial ? `${inicial.campaignFarmId}|${inicial.farmId}` : preferido ? `${preferido.id}|${preferido.farmId}` : "",
   );
   const [tenencia, setTenencia] = useState<"own" | "rented">(inicial?.tenencia ?? "own");
   const [campaignFarmId, farmId] = elegido.split("|");

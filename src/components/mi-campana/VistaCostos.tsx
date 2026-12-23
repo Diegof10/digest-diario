@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { editarCosto, guardarCosto } from "@/lib/mi-campana/acciones";
-import type { CultivoClave, TramoFlete } from "@/lib/mi-campana/estructura";
+import type { TramoFlete } from "@/lib/mi-campana/estructura";
 import { lotesParaImpuestoInmobiliario, modelosIndirectosPendientes, type ModeloIndirecto } from "@/lib/mi-campana/indirectos-modelo";
 import { formatoHa } from "@/lib/mi-campana/presentacion";
 import AccionesFila from "./AccionesFila";
@@ -11,7 +11,7 @@ import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import KpiStrip from "./KpiStrip";
 import TablaCampana from "./TablaCampana";
-import VistaEstructura, { type LineaGuardada } from "./VistaEstructura";
+import VistaEstructura, { type LoteEstructuraVista } from "./VistaEstructura";
 
 type Lote = { id: string; farmId: string; nombre: string; campo: string; hectareas: number | null; tenencia: string; produccionQq: number | null; alquiler: string };
 type Costo = { id: string; clase: string; descripcion: string; importe: number; moneda: string; unidad: string; metodo: string };
@@ -31,14 +31,9 @@ export default function VistaCostos({
   lotes: Lote[];
   contratos: { nombre: string; detalle: string }[];
   estructura: {
-    cultivoInicial: CultivoClave;
-    lineas: LineaGuardada[];
+    loteInicial: string;
+    lotes: LoteEstructuraVista[];
     tramos: TramoFlete[];
-    km: number;
-    largo: number;
-    tc: number;
-    cortoManual: number | null;
-    fletes: Record<CultivoClave, { km: number; largo: number; tc: number; cortoManual: number | null }>;
   };
   tarjetas: {
     directos: string;
@@ -87,14 +82,9 @@ export default function VistaCostos({
       {claseActiva === "direct" ? (
         <VistaEstructura
           campanaId={campanaId}
-          cultivoInicial={estructura.cultivoInicial}
-          lineas={estructura.lineas}
+          loteInicial={estructura.loteInicial}
+          lotes={estructura.lotes}
           tramos={estructura.tramos}
-          km={estructura.km}
-          largo={estructura.largo}
-          tc={estructura.tc}
-          cortoManual={estructura.cortoManual}
-          fletes={estructura.fletes}
           cerrada={cerrada}
         />
       ) : claseActiva === "rent" ? (

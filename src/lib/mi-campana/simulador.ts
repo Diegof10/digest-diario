@@ -285,6 +285,15 @@ export function margenOperativoPct(resultado: number, ingreso: number): number |
   return ingreso > 0 ? (resultado / ingreso) * 100 : null;
 }
 
+export function etiquetaAlcance(alcance: AlcanceSimulacion, lotes: LoteSimulable[]): string {
+  if (alcance.tipo === "campana") return "Campaña completa";
+  if (alcance.tipo === "cultivo") return `Cultivo: ${alcance.cultivo}`;
+  const lote = lotes.find((item) => item.id === alcance.loteId);
+  if (!lote) return "Lote";
+  const campo = lote.campo.trim();
+  return campo ? `Lote: ${lote.nombre} · ${campo}` : `Lote: ${lote.nombre}`;
+}
+
 export function filtrarLotes(lotes: LoteSimulable[], alcance: AlcanceSimulacion): LoteSimulable[] {
   if (alcance.tipo === "lote") return lotes.filter((lote) => lote.id === alcance.loteId);
   if (alcance.tipo === "cultivo") {

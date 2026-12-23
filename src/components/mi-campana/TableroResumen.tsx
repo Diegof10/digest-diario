@@ -21,23 +21,10 @@ export default function TableroResumen({
   const pasos = armarPasosCascada({
     ingresos: tablero.numeros.ingresos,
     comercializacion: tablero.numeros.comercializacion,
-    ingresoNeto: tablero.numeros.ingresoNeto,
     directos: tablero.numeros.directos,
-    margen: tablero.numeros.margen,
     alquiler: tablero.numeros.alquiler,
-    margenNetoAlquiler: tablero.numeros.margenNetoAlquiler,
     indirectos: tablero.numeros.indirectos,
-    resultado: tablero.numeros.resultado,
-    ingresosHa: tablero.ingresosHa,
-    comercializacionHa: tablero.comercializacionHa,
-    ingresoNetoHa: tablero.ingresoNetoHa,
-    directosHa: tablero.directosHa,
-    margenHa: tablero.margenHa,
-    alquilerHa: tablero.alquilerHa,
-    margenNetoAlquilerHa: tablero.margenNetoAlquilerHa,
-    indirectosHa: tablero.indirectosHa,
-    resultadoHa: tablero.resultadoHa,
-    formato: (valor) => presentar(valor, 2),
+    hectareas: tablero.numeros.hectareas ?? 0,
   });
   const haCultivo = tablero.porCultivo.reduce((suma, fila) => suma + fila.hectareas, 0);
   return (
@@ -60,7 +47,7 @@ export default function TableroResumen({
             anillo: tablero.resultadoPct,
           },
           {
-            etiqueta: "Margen bruto",
+            etiqueta: "Resultado bruto",
             valor: tablero.margen,
             detalle: `${tablero.margenHa}${tablero.margenPct == null ? "" : ` · ${presentar(tablero.margenPct, 1)} % s/ ingresos`}`,
             icono: "resultados",
@@ -71,10 +58,10 @@ export default function TableroResumen({
         ]}
       />
       <div className="mc-grid-2">
-        <CascadaResultado pasos={pasos} />
+        <CascadaResultado filas={pasos} />
         <section className="mc-panel">
           <div className="mc-panel-head">
-            <h2>Margen bruto por cultivo</h2>
+            <h2>Resultado bruto por cultivo</h2>
             <span className="mc-panel-meta">{tablero.hectareas} ha</span>
           </div>
           <div style={{ padding: "14px 16px" }}>

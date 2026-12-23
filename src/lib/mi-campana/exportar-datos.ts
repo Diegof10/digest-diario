@@ -8,6 +8,7 @@ import {
   type LineaEstructura,
   type TramoFlete,
 } from "@/lib/mi-campana/estructura";
+import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
 import type { CampanaCargada } from "@/lib/mi-campana/cargar-campana";
 import { esUuid } from "@/lib/mi-campana/validar";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -46,6 +47,9 @@ export type IndirectoExportacion = {
 };
 
 export type EstructuraExportacion = {
+  loteId: string;
+  loteNombre: string;
+  campo: string;
   cultivo: CultivoClave;
   lineas: LineaEstructura[];
   km: number;
@@ -117,14 +121,14 @@ export async function cargarDatosExportacion(
     .order("effective_date", { ascending: false });
   const { data: lineas } = await supabase
     .from("campaign_cost_lines")
-    .select("crop_key, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
+    .select("crop_key, campaign_field_id, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
     .eq("campaign_id", campanaId)
     .eq("user_id", userId)
     .is("deleted_at", null)
     .order("sort_order");
   const { data: ajustes } = await supabase
     .from("campaign_freight_settings")
-    .select("crop_key, short_km, long_ars_tn, fx_override, short_ars_tn")
+    .select("crop_key, campaign_field_id, short_km, long_ars_tn, fx_override, short_ars_tn")
     .eq("campaign_id", campanaId)
     .eq("user_id", userId)
     .is("deleted_at", null);
@@ -187,36 +191,53 @@ export async function cargarDatosExportacion(
     };
   });
 
-  const porCultivo = new Map<CultivoClave, LineaEstructura[]>();
-  for (const linea of lineas ?? []) {
-    const clave = linea.crop_key as CultivoClave;
-    const lista = porCultivo.get(clave) ?? [];
-    lista.push({
-      clave: `${linea.crop_key}-${linea.sort_order}-${linea.name}`,
-      grupo: linea.group_kind === "commercial" ? "commercial" : "direct",
-      clasificacion: linea.classification,
-      nombre: linea.name,
-      modo: linea.mode,
-      unidad: linea.input_unit,
-      dosis: linea.dose_per_ha == null ? null : Number(linea.dose_per_ha),
-      costoUnitario: linea.unit_cost_usd == null ? null : Number(linea.unit_cost_usd),
-      porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
-      orden: linea.sort_order,
-    });
-    porCultivo.set(clave, lista);
-  }
+  const lineasLote: LineaConLote[] = (lineas ?? []).map((linea) => ({
+    clave: `${linea.crop_key}-${linea.campaign_field_id ?? "cultivo"}-${linea.sort_order}-${linea.name}`,
+    cultivo: linea.crop_key as CultivoClave,
+    loteId: linea.campaign_field_id,
+    grupo: linea.group_kind === "commercial" ? "commercial" : "direct",
+    clasificacion: linea.classification,
+    nombre: linea.name,
+    modo: linea.mode,
+    unidad: linea.input_unit,
+    dosis: linea.dose_per_ha == null ? null : Number(linea.dose_per_ha),
+    costoUnitario: linea.unit_cost_usd == null ? null : Number(linea.unit_cost_usd),
+    porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
+    orden: linea.sort_order,
+  }));
+  const fletes: FleteConLote[] = (ajustes ?? []).map((ajuste) => ({
+    cultivo: ajuste.crop_key as CultivoClave,
+    loteId: ajuste.campaign_field_id,
+    km: ajuste.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
+    largo: ajuste.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
+    tc: ajuste.fx_override != null ? Number(ajuste.fx_override) : tasa?.tasa ?? TC_REFERENCIA,
+    cortoArsTn: ajuste.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
+  }));
 
-  const estructuras: EstructuraExportacion[] = [...porCultivo.entries()].map(([cultivo, lineasCultivo]) => {
-    const ajuste = (ajustes ?? []).find((item) => item.crop_key === cultivo);
-    return {
-      cultivo,
-      lineas: lineasCultivo,
-      km: ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
-      largo: ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
-      tc: ajuste?.fx_override != null ? Number(ajuste.fx_override) : tasa?.tasa ?? TC_REFERENCIA,
-      cortoArsTn: ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
+  const estructuras: EstructuraExportacion[] = lotesExport.flatMap((lote) => {
+    const resuelta = estructuraParaLote({
+      loteId: lote.id,
+      cultivoNombre: lote.cultivo,
+      lineas: lineasLote,
+      fletes,
       tramos,
-    };
+      kmDefault: KM_CORTOS_DEFAULT,
+      largoDefault: FLETE_LARGO_DEFAULT,
+      tcDefault: tasa?.tasa ?? TC_REFERENCIA,
+    });
+    if (!resuelta) return [];
+    return [{
+      loteId: lote.id,
+      loteNombre: lote.nombre,
+      campo: lote.campo,
+      cultivo: resuelta.cultivo,
+      lineas: resuelta.lineas,
+      km: resuelta.km,
+      largo: resuelta.largo,
+      tc: resuelta.tc,
+      cortoArsTn: resuelta.cortoArsTn,
+      tramos: resuelta.tramos,
+    }];
   });
 
   const indirectos: IndirectoExportacion[] = (costos ?? [])

@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import VistaCostos from "@/components/mi-campana/VistaCostos";
-import { type LineaGuardada } from "@/components/mi-campana/VistaEstructura";
-import { FLETE_LARGO_DEFAULT, KM_CORTOS_DEFAULT, TC_REFERENCIA, type CultivoClave, type LineaEstructura, type TramoFlete } from "@/lib/mi-campana/estructura";
+import { type LineaGuardada, type LoteEstructuraVista } from "@/components/mi-campana/VistaEstructura";
+import { FLETE_LARGO_DEFAULT, KM_CORTOS_DEFAULT, TC_REFERENCIA, claveCultivo, type CultivoClave, type TramoFlete } from "@/lib/mi-campana/estructura";
+import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
 import { textoTarjetaUsd, totalesTarjetasCostos } from "@/lib/mi-campana/operacion";
 import { FUENTE_A3500, type Moneda, type TasaCambio } from "@/lib/economics/types";
 import { esUuid } from "@/lib/mi-campana/validar";
@@ -13,12 +14,11 @@ export default async function CostosPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ cultivo?: string }>;
+  searchParams: Promise<{ lote?: string }>;
 }) {
   const { id } = await params;
   if (!esUuid(id)) notFound();
   const consulta = await searchParams;
-  const cultivoInicial: CultivoClave = consulta.cultivo === "soja" || consulta.cultivo === "trigo" ? consulta.cultivo : "maiz";
   const supabase = await crearClienteServidor();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/mi-campana/ingresar");
@@ -45,14 +45,14 @@ export default async function CostosPage({
   const nombres = new Map((campos ?? []).map((campo) => [campo.id, campo.name]));
   const { data: lineas } = await supabase
     .from("campaign_cost_lines")
-    .select("id, crop_key, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
+    .select("id, crop_key, campaign_field_id, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
     .eq("campaign_id", id)
     .eq("user_id", auth.user.id)
     .is("deleted_at", null)
     .order("sort_order");
   const { data: ajustes } = await supabase
     .from("campaign_freight_settings")
-    .select("crop_key, short_km, long_ars_tn, fx_override, short_ars_tn")
+    .select("crop_key, campaign_field_id, short_km, long_ars_tn, fx_override, short_ars_tn")
     .eq("campaign_id", id)
     .eq("user_id", auth.user.id)
     .is("deleted_at", null);
@@ -74,11 +74,9 @@ export default async function CostosPage({
     .select("cost_id, allocated_hectares, campaign_field_id")
     .eq("campaign_id", id)
     .is("deleted_at", null);
-  const ajuste = (ajustes ?? []).find((item) => item.crop_key === cultivoInicial);
   const tasaUltima: TasaCambio | null = tasas?.[0]
     ? { tasa: Number(tasas[0].rate), fecha: tasas[0].effective_date, unidad: "ARS/USD", fuente: FUENTE_A3500 }
     : null;
-  const tc = ajuste?.fx_override != null ? Number(ajuste.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA;
   const porFecha = new Map((tasas ?? []).map((tasa) => [tasa.effective_date, Number(tasa.rate)]));
   const nombresCultivo = new Map((cultivos ?? []).map((cultivo) => [cultivo.id, cultivo.name]));
   const hectareasCampo = new Map((lotes ?? []).map((lote) => [lote.id, lote.hectares == null ? null : Number(lote.hectares)]));
@@ -87,10 +85,11 @@ export default async function CostosPage({
     hasta: tramo.km_to == null ? Number(tramo.km_from) : Number(tramo.km_to),
     tarifa: Number(tramo.rate_ars_tn),
   }));
-  const lineasVista: LineaGuardada[] = (lineas ?? []).map((linea) => ({
+  const lineasLote: LineaConLote[] = (lineas ?? []).map((linea) => ({
     id: linea.id,
-    cultivo: linea.crop_key as CultivoClave,
     clave: linea.id,
+    cultivo: linea.crop_key as CultivoClave,
+    loteId: linea.campaign_field_id,
     grupo: linea.group_kind === "commercial" ? "commercial" : "direct",
     clasificacion: linea.classification,
     nombre: linea.name,
@@ -101,23 +100,65 @@ export default async function CostosPage({
     porcentaje: linea.percent_rate == null ? null : Number(linea.percent_rate),
     orden: linea.sort_order,
   }));
-  const estructuras = (["maiz", "soja", "trigo"] as const)
-    .map((clave) => {
-      const delCultivo = lineasVista.filter((linea) => linea.cultivo === clave);
-      if (delCultivo.length === 0) return null;
-      const propio = (ajustes ?? []).find((item) => item.crop_key === clave);
-      const tipoCambio = propio?.fx_override != null ? Number(propio.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA;
-      return {
-        cultivo: clave,
-        lineas: delCultivo as LineaEstructura[],
-        km: propio?.short_km == null ? KM_CORTOS_DEFAULT : Number(propio.short_km),
-        largo: propio?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(propio.long_ars_tn),
-        tc: tipoCambio,
-        tramos,
-        cortoArsTn: propio?.short_ars_tn == null ? null : Number(propio.short_ars_tn),
-      };
-    })
-    .filter((item) => item != null);
+  const fletes: FleteConLote[] = (ajustes ?? []).map((ajuste) => ({
+    cultivo: ajuste.crop_key as CultivoClave,
+    loteId: ajuste.campaign_field_id,
+    km: ajuste.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
+    largo: ajuste.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
+    tc: ajuste.fx_override != null ? Number(ajuste.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA,
+    cortoArsTn: ajuste.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
+  }));
+  const lotesEstructura: LoteEstructuraVista[] = (lotes ?? []).map((lote) => {
+    const plan = (planes ?? []).find((item) => item.campaign_field_id === lote.id);
+    const cultivoNombre = plan ? nombresCultivo.get(plan.crop_id) ?? null : null;
+    const resuelta = estructuraParaLote({
+      loteId: lote.id,
+      cultivoNombre,
+      lineas: lineasLote,
+      fletes,
+      tramos,
+      kmDefault: KM_CORTOS_DEFAULT,
+      largoDefault: FLETE_LARGO_DEFAULT,
+      tcDefault: tasaUltima?.tasa ?? TC_REFERENCIA,
+    });
+    const precioT = plan?.expected_price == null ? null : Number(plan.expected_price);
+    const moneda = plan?.price_currency === "ARS" || plan?.price_currency === "USD" ? plan.price_currency : null;
+    const precioUsdT = precioT == null || !moneda ? null : moneda === "USD" ? precioT : tasaUltima ? precioT / tasaUltima.tasa : null;
+    return {
+      id: lote.id,
+      nombre: lote.name,
+      campo: nombres.get(lote.campaign_farm_id) ?? "",
+      cultivo: cultivoNombre,
+      cultivoClave: cultivoNombre ? claveCultivo(cultivoNombre) : null,
+      rindeQqHa: plan?.expected_yield == null ? null : Number(plan.expected_yield),
+      precioQq: precioUsdT == null ? null : precioUsdT / 10,
+      monedaPrecio: precioUsdT == null ? moneda : "USD",
+      lineas: (resuelta?.lineas ?? []).map((linea) => ({
+        ...(linea as LineaGuardada),
+        id: (linea as LineaConLote).id ?? linea.clave,
+        cultivo: resuelta?.cultivo ?? "maiz",
+        loteId: lote.id,
+      })),
+      km: resuelta?.km ?? KM_CORTOS_DEFAULT,
+      largo: resuelta?.largo ?? FLETE_LARGO_DEFAULT,
+      tc: resuelta?.tc ?? tasaUltima?.tasa ?? TC_REFERENCIA,
+      cortoManual: resuelta?.cortoArsTn ?? null,
+    };
+  });
+  const estructuras = lotesEstructura.flatMap((lote) => {
+    if (!lote.cultivoClave || lote.lineas.length === 0) return [];
+    return [{
+      loteId: lote.id,
+      cultivo: lote.cultivoClave,
+      lineas: lote.lineas,
+      km: lote.km,
+      largo: lote.largo,
+      tc: lote.tc,
+      tramos,
+      cortoArsTn: lote.cortoManual,
+    }];
+  });
+  const loteInicial = lotesEstructura.some((lote) => lote.id === consulta.lote) ? consulta.lote! : lotesEstructura[0]?.id ?? "";
   const totales = totalesTarjetasCostos({
     tasaA3500: tasaUltima,
     estructuras,
@@ -138,6 +179,7 @@ export default async function CostosPage({
       const tasaFecha = fecha && porFecha.has(fecha) ? porFecha.get(fecha)! : null;
       const dinero = lote.rent_unit === "per_ha" || lote.rent_unit === "total";
       return {
+        id: lote.id,
         hectareas: lote.hectares == null ? null : Number(lote.hectares),
         tenencia: lote.tenure_type === "rented" ? ("rented" as const) : ("own" as const),
         cultivo: plan ? nombresCultivo.get(plan.crop_id) ?? null : null,
@@ -175,27 +217,9 @@ export default async function CostosPage({
         campanaId={id}
         cerrada={campana.status === "closed"}
         estructura={{
-          cultivoInicial,
-          lineas: lineasVista,
+          loteInicial,
+          lotes: lotesEstructura,
           tramos,
-          km: ajuste?.short_km == null ? KM_CORTOS_DEFAULT : Number(ajuste.short_km),
-          largo: ajuste?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(ajuste.long_ars_tn),
-          tc,
-          cortoManual: ajuste?.short_ars_tn == null ? null : Number(ajuste.short_ars_tn),
-          fletes: Object.fromEntries(
-            (["maiz", "soja", "trigo"] as const).map((clave) => {
-              const propio = (ajustes ?? []).find((item) => item.crop_key === clave);
-              return [
-                clave,
-                {
-                  km: propio?.short_km == null ? KM_CORTOS_DEFAULT : Number(propio.short_km),
-                  largo: propio?.long_ars_tn == null ? FLETE_LARGO_DEFAULT : Number(propio.long_ars_tn),
-                  tc: propio?.fx_override != null ? Number(propio.fx_override) : tasaUltima?.tasa ?? TC_REFERENCIA,
-                  cortoManual: propio?.short_ars_tn == null ? null : Number(propio.short_ars_tn),
-                },
-              ];
-            }),
-          ) as Record<CultivoClave, { km: number; largo: number; tc: number; cortoManual: number | null }>,
         }}
         costos={(costos ?? [])
           .filter((costo) => costo.cost_class === "indirect")

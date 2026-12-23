@@ -5,6 +5,7 @@ import { presentar } from "@/lib/economics/conversions";
 import { guardarEscenario } from "@/lib/mi-campana/acciones";
 import {
   AJUSTE_BASE,
+  etiquetaAlcance,
   etiquetaPaso,
   filtrarLotes,
   matrizSensibilidad,
@@ -38,6 +39,14 @@ export default function VistaSimulador({
   guardados: { id: string; nombre: string; planId: string; rinde: number | null; precio: number | null; moneda: string | null }[];
 }) {
   const cultivos = useMemo(() => [...new Set(lotes.map((lote) => lote.cultivo).filter((nombre): nombre is string => Boolean(nombre)))], [lotes]);
+  const lotesPorCampo = useMemo(() => {
+    const grupos = new Map<string, LoteSimulable[]>();
+    for (const lote of lotes) {
+      const campo = lote.campo.trim() || "Sin campo";
+      grupos.set(campo, [...(grupos.get(campo) ?? []), lote]);
+    }
+    return [...grupos.entries()];
+  }, [lotes]);
   const [alcance, setAlcance] = useState<AlcanceSimulacion>({ tipo: "campana" });
   const [metrica, setMetrica] = useState<MetricaSensibilidad>("resultado_ha");
   const [costosPct, setCostosPct] = useState(0);
@@ -56,33 +65,52 @@ export default function VistaSimulador({
     <div className="mc-sim">
       {avisoPesos ? <p className="mc-note">{avisoPesos}</p> : null}
       <section className="mc-sim-controles">
-        <div>
+        <div className="mc-sim-alcance">
           <span className="mc-sim-kicker">Alcance</span>
           <div className="mc-sim-chips">
             <button type="button" className={alcance.tipo === "campana" ? "on" : undefined} onClick={() => setAlcance({ tipo: "campana" })}>
               Campaña completa
             </button>
-            {cultivos.map((cultivo) => (
-              <button
-                key={cultivo}
-                type="button"
-                className={alcance.tipo === "cultivo" && alcance.cultivo === cultivo ? "on" : undefined}
-                onClick={() => setAlcance({ tipo: "cultivo", cultivo })}
-              >
-                {cultivo}
-              </button>
-            ))}
-            {lotes.map((lote) => (
-              <button
-                key={lote.id}
-                type="button"
-                className={alcance.tipo === "lote" && alcance.loteId === lote.id ? "on" : undefined}
-                onClick={() => setAlcance({ tipo: "lote", loteId: lote.id })}
-              >
-                {lote.nombre}
-              </button>
-            ))}
           </div>
+          {cultivos.length > 0 ? (
+            <div>
+              <span className="mc-sim-kicker">Cultivos</span>
+              <div className="mc-sim-chips">
+                {cultivos.map((cultivo) => (
+                  <button
+                    key={cultivo}
+                    type="button"
+                    className={alcance.tipo === "cultivo" && alcance.cultivo === cultivo ? "on" : undefined}
+                    onClick={() => setAlcance({ tipo: "cultivo", cultivo })}
+                  >
+                    {cultivo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {lotesPorCampo.length > 0 ? (
+            <div>
+              <span className="mc-sim-kicker">Por lote</span>
+              {lotesPorCampo.map(([campo, delCampo]) => (
+                <div key={campo} className="mc-sim-campo">
+                  <span className="mc-note">{campo}</span>
+                  <div className="mc-sim-chips">
+                    {delCampo.map((lote) => (
+                      <button
+                        key={lote.id}
+                        type="button"
+                        className={alcance.tipo === "lote" && alcance.loteId === lote.id ? "on" : undefined}
+                        onClick={() => setAlcance({ tipo: "lote", loteId: lote.id })}
+                      >
+                        {lote.campo ? `${lote.campo} · ${lote.nombre}` : lote.nombre}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
         </div>
         <div>
           <span className="mc-sim-kicker">Métrica</span>
@@ -116,6 +144,7 @@ export default function VistaSimulador({
         <div className="mc-panel-head">
           <h2>Mapa de calor · Rinde \\ Precio</h2>
         </div>
+        <p className="mc-sim-subtitulo">{etiquetaAlcance(alcance, lotes)}</p>
         <div className="mc-heat-wrap">
           <table className="mc-heat">
             <thead>

@@ -29,10 +29,7 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
 export function accionPrimaria(pathname: string): { href: string; etiqueta: string } | null {
   const campos = pathname.match(/^\/mi-campana\/([^/]+)\/establecimientos\/?$/);
   if (campos) return { href: `/mi-campana/${campos[1]}/establecimientos?panel=campo`, etiqueta: "+ Nuevo campo" };
-  const cultivos = pathname.match(/^\/mi-campana\/([^/]+)\/cultivos\/?$/);
-  if (cultivos) return { href: `/mi-campana/${cultivos[1]}/cultivos?panel=cultivo`, etiqueta: "+ Asignar cultivo" };
-  const costos = pathname.match(/^\/mi-campana\/([^/]+)\/costos\/?$/);
-  if (costos) return { href: `/mi-campana/${costos[1]}/costos?panel=indirecto`, etiqueta: "+ Costo indirecto" };
+  if (/\/cultivos\/?$/.test(pathname) || /\/costos\/?$/.test(pathname)) return null;
   if (/\/resultados\/?$/.test(pathname) || /\/simulador\/?$/.test(pathname)) return null;
   const detalle = pathname.match(/^\/mi-campana\/([^/]+)\/?$/);
   if (detalle && !["campanas", "nueva", "ingresar"].includes(detalle[1])) {
@@ -57,6 +54,14 @@ export function formatoHa(valor: number): string {
 
 export type LoteVista = { hectares: number | null; tenure: string };
 export type CampoVista = { totalHectares: number | null };
+
+export function agruparLotesPorCampo<T extends { campoId: string }>(campos: { id: string }[], lotes: T[]) {
+  const ids = new Set(campos.map((campo) => campo.id));
+  return {
+    porCampo: campos.map((campo) => ({ campoId: campo.id, lotes: lotes.filter((lote) => lote.campoId === campo.id) })),
+    huerfanos: lotes.filter((lote) => !ids.has(lote.campoId)),
+  };
+}
 
 export function resumirCampos(campos: CampoVista[], lotes: LoteVista[]) {
   const hectareasLotes = lotes.reduce((suma, lote) => suma + (lote.hectares == null ? 0 : Number(lote.hectares)), 0);

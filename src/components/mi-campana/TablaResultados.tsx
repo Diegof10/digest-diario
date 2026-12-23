@@ -3,7 +3,8 @@ import type { FilaResultado } from "@/lib/mi-campana/operacion";
 import TablaCampana from "./TablaCampana";
 
 export default function TablaResultados({ filas, avisos }: { filas: FilaResultado[]; avisos: string[] }) {
-  const maximo = Math.max(1, ...filas.map((fila) => Math.abs(fila.margenBruto)));
+  const margenes = filas.map((fila) => (fila.ingreso > 0 ? (fila.resultado / fila.ingreso) * 100 : 0));
+  const maximo = Math.max(1, ...margenes.map((valor) => Math.abs(valor)));
   return (
     <>
       {avisos.length > 0 ? (
@@ -43,7 +44,9 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
               </tr>
             </thead>
             <tbody>
-              {filas.map((fila) => (
+              {filas.map((fila) => {
+                const margenPct = fila.ingreso > 0 ? (fila.resultado / fila.ingreso) * 100 : null;
+                return (
                 <tr key={fila.id}>
                   <td>
                     {fila.nombre}
@@ -63,17 +66,23 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
                   <td className="num">{presentar(fila.rindeDirecto, 2)}</td>
                   <td className="num">{presentar(fila.rindeTotal, 2)}</td>
                   <td>
-                    <span className="mc-bar" style={{ width: 88 }}>
-                      <i
-                        style={{
-                          width: `${(Math.abs(fila.margenBruto) / maximo) * 100}%`,
-                          background: fila.margenBruto < 0 ? "var(--mc-amber)" : "var(--mc-accent)",
-                        }}
-                      />
-                    </span>
+                    <div className="mc-margen-celda">
+                      <span className={`mc-num ${margenPct != null && margenPct < 0 ? "mc-neg" : "mc-pos"}`}>
+                        {margenPct == null ? "s/d" : `${presentar(margenPct, 1)} %`}
+                      </span>
+                      <span className="mc-bar" style={{ width: 88 }}>
+                        <i
+                          style={{
+                            width: `${margenPct == null ? 0 : (Math.abs(margenPct) / maximo) * 100}%`,
+                            background: margenPct != null && margenPct < 0 ? "#ef4444" : "#22c55e",
+                          }}
+                        />
+                      </span>
+                    </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
           </TablaCampana>
