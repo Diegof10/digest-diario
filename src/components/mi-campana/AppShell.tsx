@@ -18,6 +18,7 @@ import {
 import { accionPrimaria, idCampanaActiva, tituloSeccion } from "@/lib/mi-campana/presentacion";
 import { ICONO, Icono } from "./Iconos";
 import BotonExportarExcel from "./BotonExportarExcel";
+import BotonExportarPdf from "./BotonExportarPdf";
 import TemaToggle from "./TemaToggle";
 
 export default function AppShell({
@@ -154,6 +155,7 @@ export default function AppShell({
               </Link>
             ) : null}
             {idEnRuta ? <BotonExportarExcel campanaId={idEnRuta} /> : null}
+            {idEnRuta ? <BotonExportarPdf campanaId={idEnRuta} /> : null}
             <TemaToggle />
           </div>
         </header>
