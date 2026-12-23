@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Tablas de `public` en el proyecto Supabase `mi-campana`, según las migraciones del repositorio hasta `20261220200000_flete_corto_manual.sql`. Los márgenes no son columnas.
+Tablas de `public` en el proyecto Supabase `mi-campana`, según las migraciones del repositorio hasta `20261223120000_costos_fletes_por_lote.sql`. Los márgenes no son columnas.
 
 En el remoto, las migraciones aplicadas tienen estos nombres, en este orden: `mi_campana_esquema_inicial`, `mi_campana_rls`, `mi_campana_confirmaciones_auditoria`, `mi_campana_acceso`, `estructura_costos`, `reabrir_campana`, `flete_corto_manual`. Los timestamps del remoto no coinciden con los nombres de archivo locales. El contenido aplicado corresponde a esas migraciones.
 
@@ -15,6 +15,7 @@ En el remoto, las migraciones aplicadas tienen estos nombres, en este orden: `mi
 | `20261218120000_estructura_costos.sql` | Líneas de costo y flete |
 | `20261220190000_reabrir_campana.sql` | Función `reabrir_campana` |
 | `20261220200000_flete_corto_manual.sql` | `campaign_freight_settings.short_ars_tn` |
+| `20261223120000_costos_fletes_por_lote.sql` | `campaign_field_id` en líneas de costo y flete, con copia a cada lote |
 
 ## Tablas y columnas
 
@@ -73,13 +74,15 @@ Un lote de una campaña admite un solo plan no eliminado.
 
 ### campaign_cost_lines
 
-`id`, `campaign_id`, `user_id`, `crop_key`, `group_kind`, `classification`, `name`, `mode`, `input_unit`, `dose_per_ha`, `unit_cost_usd`, `percent_rate`, `sort_order`, `deleted_at`, `created_at`, `updated_at`.
+`id`, `campaign_id`, `user_id`, `crop_key`, `campaign_field_id`, `group_kind`, `classification`, `name`, `mode`, `input_unit`, `dose_per_ha`, `unit_cost_usd`, `percent_rate`, `sort_order`, `deleted_at`, `created_at`, `updated_at`.
+
+`campaign_field_id` apunta al lote. Si queda nulo, la fila es la plantilla vieja por cultivo y solo se usa de respaldo.
 
 `crop_key`: `maiz`, `soja`, `trigo`. `group_kind`: `direct` o `commercial`. `mode`: `quantity`, `income_percent`, `insured_percent` o `freight`.
 
 ### campaign_freight_settings y campaign_freight_brackets
 
-- `campaign_freight_settings`: `id`, `campaign_id`, `user_id`, `crop_key`, `short_km`, `long_ars_tn`, `fx_override`, `short_ars_tn`, `deleted_at`, `created_at`, `updated_at`
+- `campaign_freight_settings`: `id`, `campaign_id`, `user_id`, `crop_key`, `campaign_field_id`, `short_km`, `long_ars_tn`, `fx_override`, `short_ars_tn`, `deleted_at`, `created_at`, `updated_at`
 - `campaign_freight_brackets`: `id`, `campaign_id`, `user_id`, `km_from`, `km_to`, `rate_ars_tn`, `sort_order`, `deleted_at`, `created_at`, `updated_at`
 
 `short_ars_tn` nulo usa la tarifa del tramo.

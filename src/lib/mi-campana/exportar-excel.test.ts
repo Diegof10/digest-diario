@@ -20,7 +20,7 @@ import {
 } from "./exportar-excel";
 
 function fixture(): DatosExportacion {
-  return {
+  const datos: DatosExportacion = {
     campana: {
       id: "11111111-1111-4111-8111-111111111111",
       nombre: "2027 trigo",
@@ -74,6 +74,9 @@ function fixture(): DatosExportacion {
     ],
     estructuras: [
       {
+        loteId: "lote-1",
+        loteNombre: "Lote 1",
+        campo: "La Esperanza",
         cultivo: "maiz",
         km: 15,
         largo: 29925,
@@ -150,6 +153,12 @@ function fixture(): DatosExportacion {
     ],
     exportadoEn: new Date("2026-12-22T13:00:00.000Z"),
   };
+  const base = datos.estructuras[0];
+  datos.estructuras = [
+    { ...base, loteId: "lote-1", loteNombre: "Lote 1", campo: "La Esperanza" },
+    { ...base, loteId: "lote-2", loteNombre: "Lote 2", campo: "La Esperanza" },
+  ];
+  return datos;
 }
 
 function formulaDe(celda: ExcelJS.Cell): string {
@@ -206,6 +215,9 @@ function fixtureCompleta(): DatosExportacion {
     estructuras: [
       ...base.estructuras,
       {
+        loteId: "lote-3",
+        loteNombre: "Lote 3",
+        campo: "La Esperanza",
         cultivo: "soja",
         km: 20,
         largo: 29925,
@@ -414,20 +426,22 @@ describe("exportación de campaña a Excel", () => {
     assert.equal(formulaDe(resumen.getCell("D4")), sheetRef(HOJA_PARAMETROS, "B9"));
     assert.match(formulaDe(resumen.getCell("B4")), /Lotes y Producción/);
     assert.match(formulaDe(resumen.getCell("B16")), /Lotes y Producción/);
-    assert.match(formulaDe(resumen.getCell("B18")), /B16-B17/);
-    assert.match(formulaDe(resumen.getCell("B20")), /B18-B19/);
-    assert.match(formulaDe(resumen.getCell("B22")), /B20-B21/);
-    assert.match(formulaDe(resumen.getCell("B24")), /B22-B23/);
+    assert.match(formulaDe(resumen.getCell("B17")), /B18\+B19/);
+    assert.match(formulaDe(resumen.getCell("B20")), /B16-B17/);
+    assert.match(formulaDe(resumen.getCell("B23")), /B20-B21-B22/);
+    assert.match(String(resumen.getCell("A16").value), /Ingresos por ventas/);
+    assert.match(String(resumen.getCell("A20").value), /Resultado bruto/);
+    assert.match(String(resumen.getCell("A23").value), /Resultado operativo/);
+    assert.match(String(resumen.getCell("A26").value), /RT 54/);
     assert.match(String(resumen.getCell("A26").value), /no es caja/);
 
     const estructura = libro.getWorksheet(HOJA_ESTRUCTURA)!;
-    assert.match(formulaDe(estructura.getCell("H3")), /E3\*F3/);
-    assert.match(formulaDe(estructura.getCell("I3")), /SUMIF/);
-    assert.match(formulaDe(estructura.getCell("I4")), /SUMIF/);
+    assert.match(formulaDe(estructura.getCell("J3")), /G3\*H3/);
+    assert.match(formulaDe(estructura.getCell("K3")), /J3/);
 
     const comercial = libro.getWorksheet(HOJA_COMERCIAL)!;
-    assert.match(formulaDe(comercial.getCell("G3")), /D3\/F3/);
-    assert.match(formulaDe(comercial.getCell("I3")), /G3\*H3/);
+    assert.match(formulaDe(comercial.getCell("H3")), /E3\/G3/);
+    assert.match(formulaDe(comercial.getCell("J3")), /H3\*I3/);
 
     const indirectos = libro.getWorksheet(HOJA_INDIRECTOS)!;
     assert.match(formulaDe(indirectos.getCell("E3")), /C3\/D3/);

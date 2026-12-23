@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { borrarLinea, cargarEjemplo, guardarFlete, guardarLinea } from "@/lib/mi-campana/acciones-estructura";
+import { borrarLinea, cargarEjemplo, copiarEstructura, guardarFlete, guardarLinea } from "@/lib/mi-campana/acciones-estructura";
+import { leyendaCalculoLote } from "@/lib/mi-campana/estructura-por-lote";
 import {
   ETIQUETA_CLASIFICACION,
   ETIQUETA_GRUPO,
@@ -22,7 +23,23 @@ import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import { ICONO, Icono, type NombreIcono } from "./Iconos";
 
-export type LineaGuardada = LineaEstructura & { id: string; cultivo: CultivoClave };
+export type LineaGuardada = LineaEstructura & { id: string; cultivo: CultivoClave; loteId: string | null };
+
+export type LoteEstructuraVista = {
+  id: string;
+  nombre: string;
+  campo: string;
+  cultivo: string | null;
+  cultivoClave: CultivoClave | null;
+  rindeQqHa: number | null;
+  precioQq: number | null;
+  monedaPrecio: string | null;
+  lineas: LineaGuardada[];
+  km: number;
+  largo: number;
+  tc: number;
+  cortoManual: number | null;
+};
 
 const CLASIFICACIONES: Clasificacion[] = ["semilla", "agroquimicos", "coadyuvantes", "fertilizantes", "labores", "seguro", "flete", "gastos"];
 const GRUPOS: GrupoCosto[] = ["direct", "commercial"];
@@ -49,41 +66,35 @@ const ICONO_GRUPO: Record<Clasificacion, NombreIcono> = {
 
 export default function VistaEstructura({
   campanaId,
-  cultivoInicial,
-  lineas,
+  loteInicial,
+  lotes,
   tramos,
-  km,
-  largo,
-  tc,
-  cortoManual,
-  fletes,
   cerrada = false,
 }: {
   campanaId: string;
-  cultivoInicial: CultivoClave;
-  lineas: LineaGuardada[];
+  loteInicial: string;
+  lotes: LoteEstructuraVista[];
   tramos: TramoFlete[];
-  km: number;
-  largo: number;
-  tc: number;
-  cortoManual: number | null;
-  fletes?: Partial<Record<CultivoClave, { km: number; largo: number; tc: number; cortoManual: number | null }>>;
   cerrada?: boolean;
 }) {
-  const [cultivo, setCultivo] = useState<CultivoClave>(cultivoInicial);
+  const [loteId, setLoteId] = useState(loteInicial || lotes[0]?.id || "");
   const [editando, setEditando] = useState<LineaGuardada | null>(null);
   const [nueva, setNueva] = useState<{ grupo: GrupoCosto; clasificacion: Clasificacion } | null>(null);
   const [fleteAbierto, setFleteAbierto] = useState(false);
-  const visibles = lineas.filter((linea) => linea.cultivo === cultivo);
+  const lote = lotes.find((item) => item.id === loteId) ?? lotes[0];
+  const cultivo = lote?.cultivoClave ?? "maiz";
+  const visibles = lote?.lineas ?? [];
   const referencia = REFERENCIA[cultivo];
-  const ajuste = fletes?.[cultivo] ?? { km, largo, tc, cortoManual };
-  const flete = desgloseFlete({ km: ajuste.km, tramos, largoArsTn: ajuste.largo, tc: ajuste.tc, rindeQq: referencia.rindeQq, cortoArsTn: ajuste.cortoManual });
+  const rindeQq = lote?.rindeQqHa && lote.rindeQqHa > 0 ? lote.rindeQqHa : 0;
+  const precioQq = lote?.precioQq && lote.precioQq > 0 ? lote.precioQq : 0;
+  const ajuste = { km: lote?.km ?? 15, largo: lote?.largo ?? 29925, tc: lote?.tc ?? 0, cortoManual: lote?.cortoManual ?? null };
+  const flete = rindeQq > 0 ? desgloseFlete({ km: ajuste.km, tramos, largoArsTn: ajuste.largo, tc: ajuste.tc, rindeQq, cortoArsTn: ajuste.cortoManual }) : null;
   const resumenFlete = flete ? textoResumenFlete({ km: ajuste.km, usdTnCorto: flete.usdTnCorto, usdTnLargo: flete.usdTnLargo }) : null;
   const editandoFlete = editando?.modo === "freight" || fleteAbierto;
   const calculo = calcularEstructura({
     lineas: visibles,
-    rindeQq: referencia.rindeQq,
-    precioQq: referencia.precioQq,
+    rindeQq,
+    precioQq,
     fleteUsdHa: flete?.usdHa ?? 0,
   });
   const usd = new Map(calculo.filas.map((fila) => [fila.clave, fila.usdHa]));
@@ -92,25 +103,56 @@ export default function VistaEstructura({
     const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
     return { clasificacion, parcial };
   }).filter((fila) => fila.parcial > 0);
+  const campos = [...new Set(lotes.map((item) => item.campo || "Sin campo"))];
+  if (!lote) {
+    return <p className="mc-empty">Cargá un lote y asignale un cultivo para editar su estructura de costos.</p>;
+  }
   return (
     <section className="mc-panel" style={{ padding: 14, display: "grid", gap: 12 }}>
       <div className="mc-panel-head" style={{ padding: 0, border: 0 }}>
-        <h2>Estructura por cultivo</h2>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {(["maiz", "soja", "trigo"] as const).map((clave) => (
-            <button key={clave} type="button" className={`mc-chip${cultivo === clave ? " on" : ""}`} onClick={() => { setCultivo(clave); setEditando(null); setNueva(null); setFleteAbierto(false); }}>
-              {REFERENCIA[clave].nombre}
-            </button>
-          ))}
-        </div>
+        <h2>Estructura por lote</h2>
       </div>
+      <div className="mc-arbol">
+        {campos.map((campo) => (
+          <details key={campo} className="mc-arbol-campo" open>
+            <summary><strong>{campo}</strong></summary>
+            <div className="mc-sim-chips">
+              {lotes.filter((item) => (item.campo || "Sin campo") === campo).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`mc-chip${item.id === lote.id ? " on" : ""}`}
+                  onClick={() => { setLoteId(item.id); setEditando(null); setNueva(null); setFleteAbierto(false); }}
+                >
+                  {item.nombre}{item.cultivo ? ` · ${item.cultivo}` : " · sin cultivo"}
+                </button>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
+      {!cerrada && lotes.length > 1 ? (
+        <Formulario accion={copiarEstructura} boton="Copiar estructura de otro lote">
+          <input type="hidden" name="campanaId" value={campanaId} />
+          <input type="hidden" name="loteId" value={lote.id} />
+          <label>
+            Lote de origen
+            <select name="origenId" defaultValue="">
+              <option value="">Elegir lote</option>
+              {lotes.filter((item) => item.id !== lote.id).map((item) => (
+                <option key={item.id} value={item.id}>{item.campo} · {item.nombre}</option>
+              ))}
+            </select>
+          </label>
+        </Formulario>
+      ) : null}
       <p className="mc-note">
-        Referencia {formatoHa(referencia.rindeQq)} qq/ha a {formatoHa(referencia.precioQq)} USD/qq. El margen bruto es el ingreso neto, después de flete y comercialización, menos los costos directos. En Resultados se usa el rinde y el precio de cada lote.
+        {leyendaCalculoLote({ rindeQqHa: lote.rindeQqHa, precioQq: lote.precioQq, moneda: lote.monedaPrecio })}
       </p>
       <div className="mc-hero-costo">
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, flexWrap: "wrap" }}>
           <div>
-            <div className="mc-label">Costo total · {referencia.nombre}</div>
+            <div className="mc-label">Costo total · {lote.nombre}</div>
             <strong className="mc-num">
               {formatoHa(calculo.totalHa)} <small style={{ fontSize: 13, color: "var(--mc-muted)", fontWeight: 600 }}>USD/ha</small>
             </strong>
@@ -141,8 +183,8 @@ export default function VistaEstructura({
       {visibles.length === 0 && !cerrada ? (
         <Formulario accion={cargarEjemplo} boton={`Cargar ejemplo de ${referencia.nombre}`}>
           <input type="hidden" name="campanaId" value={campanaId} />
-          <input type="hidden" name="cultivo" value={cultivo} />
-          <p className="mc-note">Todavía no hay ítems para este cultivo. También podés agregar un costo en cada rubro.</p>
+          <input type="hidden" name="loteId" value={lote.id} />
+          <p className="mc-note">Todavía no hay ítems para este lote. También podés agregar un costo en cada rubro.</p>
         </Formulario>
       ) : null}
       <>
@@ -214,7 +256,7 @@ export default function VistaEstructura({
                                 <button type="button" className="mc-btn mc-item-edit" onClick={() => setEditando(linea)}>Editar</button>
                                 <form action={borrarLinea}>
                                   <input type="hidden" name="campanaId" value={campanaId} />
-                                  <input type="hidden" name="cultivo" value={cultivo} />
+                                  <input type="hidden" name="loteId" value={lote.id} />
                                   <input type="hidden" name="lineaId" value={linea.id} />
                                   <button type="submit" className="mc-btn mc-item-edit">Borrar</button>
                                 </form>
@@ -232,11 +274,11 @@ export default function VistaEstructura({
       </>
       <Drawer abierto={nueva != null || editando != null || fleteAbierto} titulo={editandoFlete ? "Flete corto y largo" : editando ? "Editar ítem" : `Nuevo costo en ${ETIQUETA_CLASIFICACION[nueva?.clasificacion ?? "semilla"]}`} onCerrar={() => { setNueva(null); setEditando(null); setFleteAbierto(false); }}>
         {editandoFlete ? (
-          <Flete key={cultivo} campanaId={campanaId} cultivo={cultivo} tramos={tramos} km={ajuste.km} largo={ajuste.largo} tc={ajuste.tc} cortoManual={ajuste.cortoManual} rindeQq={referencia.rindeQq} />
+          <Flete key={lote.id} campanaId={campanaId} loteId={lote.id} tramos={tramos} km={ajuste.km} largo={ajuste.largo} tc={ajuste.tc} cortoManual={ajuste.cortoManual} rindeQq={rindeQq || 1} />
         ) : (
         <Formulario key={editando?.id ?? nueva?.clasificacion ?? "nuevo"} accion={guardarLinea} boton="Guardar ítem">
           <input type="hidden" name="campanaId" value={campanaId} />
-          <input type="hidden" name="cultivo" value={cultivo} />
+          <input type="hidden" name="loteId" value={lote.id} />
           <input type="hidden" name="lineaId" value={editando?.id ?? ""} />
           <Campo nombre="nombre" etiqueta="Nombre" valor={editando?.nombre} />
           <Select nombre="grupo" etiqueta="Tipo de costo" valor={editando?.grupo ?? nueva?.grupo ?? "direct"} opciones={[["direct", "Costos directos"], ["commercial", "Gastos de comercialización"]]} />
@@ -251,7 +293,7 @@ export default function VistaEstructura({
         {editando ? (
           <form action={borrarLinea} style={{ marginTop: 12 }}>
             <input type="hidden" name="campanaId" value={campanaId} />
-            <input type="hidden" name="cultivo" value={cultivo} />
+            <input type="hidden" name="loteId" value={lote.id} />
             <input type="hidden" name="lineaId" value={editando.id} />
             <button type="submit" className="mc-btn">Eliminar ítem</button>
           </form>
@@ -263,7 +305,7 @@ export default function VistaEstructura({
 
 function Flete({
   campanaId,
-  cultivo,
+  loteId,
   tramos,
   km,
   largo,
@@ -272,7 +314,7 @@ function Flete({
   rindeQq,
 }: {
   campanaId: string;
-  cultivo: CultivoClave;
+  loteId: string;
   tramos: TramoFlete[];
   km: number;
   largo: number;
@@ -310,7 +352,7 @@ function Flete({
         </p>
         <Formulario accion={guardarFlete} boton="Guardar flete">
           <input type="hidden" name="campanaId" value={campanaId} />
-          <input type="hidden" name="cultivo" value={cultivo} />
+          <input type="hidden" name="loteId" value={loteId} />
           <label>
             Kilómetros cortos
             <input

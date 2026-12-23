@@ -113,18 +113,18 @@ export function tableroCampana(lotes: LoteSimulable[]): TableroResumen {
   }
   const ingresos = calculo.filas.reduce((suma, fila) => suma + fila.ingreso, 0);
   const directos = calculo.filas.reduce((suma, fila) => suma + fila.directos, 0);
-  const margen = calculo.filas.reduce((suma, fila) => suma + fila.margenBruto, 0);
-  const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
   const comercializacion = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion, 0);
   const ingresoNeto = calculo.filas.reduce((suma, fila) => suma + fila.ingresoNeto, 0);
   const alquiler = calculo.filas.reduce((suma, fila) => suma + fila.alquiler, 0);
   const margenNetoAlquiler = calculo.filas.reduce((suma, fila) => suma + fila.margenNetoAlquiler, 0);
   const indirectos = calculo.filas.reduce((suma, fila) => suma + fila.indirectos, 0);
+  const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
+  const margen = ingresos - directos - alquiler;
   const grupos = new Map<string, { hectareas: number; margen: number }>();
   for (const fila of calculo.filas) {
     const actual = grupos.get(fila.cultivo) ?? { hectareas: 0, margen: 0 };
     actual.hectareas += fila.hectareas;
-    actual.margen += fila.margenBruto;
+    actual.margen += fila.ingreso - fila.directos - fila.alquiler;
     grupos.set(fila.cultivo, actual);
   }
   return {

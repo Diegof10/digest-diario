@@ -369,6 +369,7 @@ export type TarjetasCostos = {
 
 export function totalesTarjetasCostos(input: {
   lotes: {
+    id?: string;
     hectareas: number | null;
     tenencia: "own" | "rented";
     cultivo: string | null;
@@ -387,6 +388,7 @@ export function totalesTarjetasCostos(input: {
     hectareas: number | null;
   }[];
   estructuras: {
+    loteId?: string | null;
     cultivo: CultivoClave;
     lineas: LineaEstructura[];
     km: number;
@@ -419,7 +421,9 @@ export function totalesTarjetasCostos(input: {
       if (porHa.usdHa != null) alquilerUsd += porHa.usdHa * ha;
     }
     const clave = lote.cultivo ? claveCultivo(lote.cultivo) : null;
-    const estructura = clave ? input.estructuras.find((item) => item.cultivo === clave) : undefined;
+    const estructura =
+      (lote.id ? input.estructuras.find((item) => item.loteId === lote.id) : undefined) ??
+      (clave ? input.estructuras.find((item) => (item.loteId == null || item.loteId === "") && item.cultivo === clave) : undefined);
     if (!estructura || ha <= 0) continue;
     const precioUsdT = precioToneladaUsd(lote.precio, lote.monedaPrecio, input.tasaA3500);
     const rinde = lote.rindeQqHa ?? 0;

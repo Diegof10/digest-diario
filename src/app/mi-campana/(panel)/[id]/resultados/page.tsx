@@ -21,36 +21,21 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
   const hectareas = calculo.filas.reduce((suma, fila) => suma + fila.hectareas, 0);
   const ingreso = calculo.filas.reduce((suma, fila) => suma + fila.ingreso, 0);
   const directos = calculo.filas.reduce((suma, fila) => suma + fila.directos, 0);
-  const margen = calculo.filas.reduce((suma, fila) => suma + fila.margenBruto, 0);
   const comercializacion = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion, 0);
-  const ingresoNeto = calculo.filas.reduce((suma, fila) => suma + fila.ingresoNeto, 0);
   const alquiler = calculo.filas.reduce((suma, fila) => suma + fila.alquiler, 0);
-  const margenNetoAlquiler = calculo.filas.reduce((suma, fila) => suma + fila.margenNetoAlquiler, 0);
   const indirectos = calculo.filas.reduce((suma, fila) => suma + fila.indirectos, 0);
   const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
   const hay = calculo.filas.length > 0 && hectareas > 0;
   const ha = (valor: number) => (hay ? `${presentar(valor / hectareas, 2)} USD/ha` : "s/d");
+  const resultadoBruto = ingreso - directos - alquiler;
   const pasos = hay
     ? armarPasosCascada({
         ingresos: ingreso,
         comercializacion,
-        ingresoNeto,
         directos,
-        margen,
         alquiler,
-        margenNetoAlquiler,
         indirectos,
-        resultado,
-        ingresosHa: ha(ingreso),
-        comercializacionHa: ha(comercializacion),
-        ingresoNetoHa: ha(ingresoNeto),
-        directosHa: ha(directos),
-        margenHa: ha(margen),
-        alquilerHa: ha(alquiler),
-        margenNetoAlquilerHa: ha(margenNetoAlquiler),
-        indirectosHa: ha(indirectos),
-        resultadoHa: ha(resultado),
-        formato: (valor) => presentar(valor, 2),
+        hectareas,
       })
     : [];
   return (
@@ -66,18 +51,18 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
             anillo: hay && ingreso !== 0 ? (resultado / ingreso) * 100 : null,
           },
           {
-            etiqueta: "Margen bruto",
-            valor: hay ? `USD ${presentar(margen, 2)}` : "s/d",
-            detalle: ha(margen),
+            etiqueta: "Resultado bruto",
+            valor: hay ? `USD ${presentar(resultadoBruto, 2)}` : "s/d",
+            detalle: ha(resultadoBruto),
             icono: "resultados",
-            barra: hay && ingreso !== 0 ? (margen / ingreso) * 100 : null,
+            barra: hay && ingreso !== 0 ? (resultadoBruto / ingreso) * 100 : null,
           },
           { etiqueta: "Ingresos", valor: hay ? `USD ${presentar(ingreso, 2)}` : "s/d", detalle: ha(ingreso), icono: "billetera" },
           { etiqueta: "Costos directos", valor: hay ? `USD ${presentar(directos, 2)}` : "s/d", detalle: ha(directos), icono: "costos" },
         ]}
       />
-      <CascadaResultado pasos={pasos} />
-      <p className="mc-note">Moneda de la campaña: {campana.moneda}. El margen bruto es el ingreso neto menos los costos directos. {NOTA_EBITDA}</p>
+      <CascadaResultado filas={pasos} />
+      <p className="mc-note">Moneda de la campaña: {campana.moneda}. {NOTA_EBITDA}</p>
       <TablaResultados filas={calculo.filas} avisos={avisos} />
       {calculo.porCultivo.length > 0 ? (
         <section className="mc-panel">

@@ -1,22 +1,23 @@
 # Reglas económicas
 
-Cascada CREA 5.3, como está en el código después del PR #26. El detalle de fórmulas del motor base sigue en `docs/MOTOR_CALCULOS.md`.
+El estado de resultados de Mi Campaña sigue RT 54 (t.o.) — NUA FACPCE, párr. 629 y párrs. 1030, 1034, 1035 y 1040. El detalle de fórmulas del motor base sigue en `docs/MOTOR_CALCULOS.md`.
 
-## Cascada
+## Estado de resultados
 
-1. Ingresos: rinde × precio. 10 qq = 1 t.
-2. Menos flete y comercialización.
-3. Ingreso neto (VNR) = ingresos − flete y comercialización.
-4. Menos costos directos.
-5. Margen bruto antes de alquiler = ingreso neto − costos directos.
-6. Menos alquiler.
-7. Margen bruto neto de alquiler = margen bruto − alquiler.
-8. Menos indirectos.
-9. Resultado operativo = margen bruto neto de alquiler − indirectos.
+Cuando el ingreso se carga bruto:
 
-El resultado operativo es el mismo total que ingresos − comercialización − directos − alquiler − indirectos. Es EBITDA operativo económico: no descuenta amortizaciones, intereses, resultados financieros ni impuesto a las Ganancias, y no es flujo de caja.
+1. Ingresos por ventas / producción (brutos): rinde × precio. 10 qq = 1 t.
+2. Menos costos de producción:
+   - Costos directos de producción (semilla, fertilizantes, agroquímicos, labores, cosecha, seguro).
+   - Alquileres / arrendamientos rurales.
+3. Resultado bruto = ingresos − costos de producción.
+4. Menos gastos de comercialización: flete corto y largo, comisiones, acopio y entrega.
+5. Menos gastos de administración / estructura: indirectos.
+6. Resultado operativo = resultado bruto − comercialización − administración.
 
-Si la campaña tiene líneas en `campaign_cost_lines`, los costos directos salen de esa estructura. Las filas viejas de `costs` con `cost_class = direct` no se suman en ese caso.
+El resultado operativo es el mismo total que ingresos − comercialización − directos − alquiler − indirectos. Es EBITDA económico: antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja.
+
+Los costos y el flete se cargan por lote. Si un lote todavía no tiene filas propias, se usa la estructura vieja del cultivo como respaldo. Si la campaña tiene líneas en `campaign_cost_lines`, los costos directos salen de esa estructura. Las filas viejas de `costs` con `cost_class = direct` no se suman en ese caso.
 
 ## Alquiler en qq/ha
 
