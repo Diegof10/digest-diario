@@ -13,8 +13,8 @@ export const ETIQUETA_MODALIDAD: Record<ModalidadVenta, string> = {
   canje: "Canje",
 };
 
-export const NOTA_PRECIO_COMERCIAL =
-  "El precio efectivo combina las ventas con precio cerrado y el remanente valuado a mercado.";
+export const NOTA_ESTIMADO_INTACTO =
+  "El Estimado usa el precio presupuestado de la campaña. Las ventas no lo reemplazan: el Proyectado suma lo realizado y el saldo abierto a mercado.";
 
 export type VentaGrano = {
   id: string;
@@ -62,7 +62,20 @@ export type PosicionCultivo = {
   precioMercadoUsdTn: number | null;
   precioPactadoUsdTn: number | null;
   precioPromedioPonderadoUsdTn: number | null;
+  precioPromedioCerradoUsdTn: number | null;
+  ingresoEstimadoUsd: number | null;
+  ingresoRealizadoUsd: number;
+  remanenteMtmUsd: number | null;
   ingresoProyectadoUsd: number | null;
+  precioProyectadoUsdTn: number | null;
+  desvioUsd: number | null;
+  desvioUsdTn: number | null;
+  desvioUsdHa: number | null;
+  desvioPct: number | null;
+  pctCerrado: number;
+  pctAFijar: number;
+  pctDisponible: number;
+  hectareas: number;
   tieneVentas: boolean;
 };
 
@@ -174,11 +187,13 @@ export function posicionCultivo(input: {
 }): PosicionCultivo {
   const lotes = input.lotes.filter((lote) => mismoCultivo(lote, input.cropId, input.cultivo));
   let produccionTn = 0;
+  let hectareas = 0;
   let ingresoMercado = 0;
   let tnConPrecio = 0;
   for (const lote of lotes) {
     const tn = produccionLoteTn(lote);
     produccionTn += tn;
+    if (lote.hectareas != null && lote.hectareas > 0) hectareas += lote.hectareas;
     const precio = precioLoteUsdTn(lote, input.tasa);
     if (tn > 0 && precio != null) {
       ingresoMercado += tn * precio;
@@ -205,12 +220,13 @@ export function posicionCultivo(input: {
   const pctVendido = produccionTn > 0 ? vendidoTn / produccionTn : 0;
   const precioPactadoUsdTn = conPrecioCerradoTn > 0 ? ingresoPrecioCerradoUsd / conPrecioCerradoTn : null;
   const abiertasTn = remanenteTn + aFijarSinPrecioTn;
-  const precioPromedioPonderadoUsdTn =
-    produccionTn > 0 && precioMercadoUsdTn != null
-      ? (ingresoPrecioCerradoUsd + abiertasTn * precioMercadoUsdTn) / produccionTn
-      : precioMercadoUsdTn;
-  const ingresoProyectadoUsd =
-    precioPromedioPonderadoUsdTn == null ? null : produccionTn * precioPromedioPonderadoUsdTn;
+  const ingresoEstimadoUsd = precioMercadoUsdTn == null ? null : produccionTn * precioMercadoUsdTn;
+  const remanenteMtmUsd = precioMercadoUsdTn == null ? null : abiertasTn * precioMercadoUsdTn;
+  const ingresoProyectadoUsd = remanenteMtmUsd == null ? null : ingresoPrecioCerradoUsd + remanenteMtmUsd;
+  const precioProyectadoUsdTn =
+    produccionTn > 0 && ingresoProyectadoUsd != null ? ingresoProyectadoUsd / produccionTn : precioMercadoUsdTn;
+  const desvioUsd =
+    ingresoProyectadoUsd == null || ingresoEstimadoUsd == null ? null : ingresoProyectadoUsd - ingresoEstimadoUsd;
   return {
     cropId: input.cropId,
     cultivo: input.cultivo,
@@ -226,8 +242,21 @@ export function posicionCultivo(input: {
     ingresoPrecioCerradoUsd,
     precioMercadoUsdTn,
     precioPactadoUsdTn,
-    precioPromedioPonderadoUsdTn,
+    precioPromedioPonderadoUsdTn: precioProyectadoUsdTn,
+    precioPromedioCerradoUsdTn: precioPactadoUsdTn,
+    ingresoEstimadoUsd,
+    ingresoRealizadoUsd: ingresoPrecioCerradoUsd,
+    remanenteMtmUsd,
     ingresoProyectadoUsd,
+    precioProyectadoUsdTn,
+    desvioUsd,
+    desvioUsdTn: desvioUsd == null || !(produccionTn > 0) ? null : desvioUsd / produccionTn,
+    desvioUsdHa: desvioUsd == null || !(hectareas > 0) ? null : desvioUsd / hectareas,
+    desvioPct: desvioUsd == null || ingresoEstimadoUsd == null || ingresoEstimadoUsd === 0 ? null : desvioUsd / ingresoEstimadoUsd,
+    pctCerrado: produccionTn > 0 ? conPrecioCerradoTn / produccionTn : 0,
+    pctAFijar: produccionTn > 0 ? aFijarSinPrecioTn / produccionTn : 0,
+    pctDisponible: produccionTn > 0 ? remanenteTn / produccionTn : 0,
+    hectareas,
     tieneVentas: ventas.length > 0,
   };
 }
@@ -246,9 +275,16 @@ export function resumenPosicion(posiciones: PosicionCultivo[]) {
   const produccionTn = posiciones.reduce((suma, fila) => suma + fila.produccionTn, 0);
   const vendidoTn = posiciones.reduce((suma, fila) => suma + fila.vendidoTn, 0);
   const remanenteTn = posiciones.reduce((suma, fila) => suma + fila.remanenteTn, 0);
-  const ingreso = posiciones.reduce((suma, fila) => suma + (fila.ingresoProyectadoUsd ?? 0), 0);
-  const hayIngreso = posiciones.some((fila) => fila.ingresoProyectadoUsd != null);
-  const ponderado = produccionTn > 0 && hayIngreso ? ingreso / produccionTn : null;
+  const hectareas = posiciones.reduce((suma, fila) => suma + fila.hectareas, 0);
+  const cerradoTn = posiciones.reduce((suma, fila) => suma + fila.conPrecioCerradoTn, 0);
+  const aFijarTn = posiciones.reduce((suma, fila) => suma + fila.aFijarSinPrecioTn, 0);
+  const ingresoEstimado = posiciones.reduce((suma, fila) => suma + (fila.ingresoEstimadoUsd ?? 0), 0);
+  const ingresoRealizado = posiciones.reduce((suma, fila) => suma + fila.ingresoRealizadoUsd, 0);
+  const remanenteMtm = posiciones.reduce((suma, fila) => suma + (fila.remanenteMtmUsd ?? 0), 0);
+  const hayEstimado = posiciones.some((fila) => fila.ingresoEstimadoUsd != null);
+  const hayProyectado = posiciones.some((fila) => fila.ingresoProyectadoUsd != null);
+  const ingresoProyectado = hayProyectado ? ingresoRealizado + remanenteMtm : null;
+  const desvioUsd = ingresoProyectado == null || !hayEstimado ? null : ingresoProyectado - ingresoEstimado;
   return {
     produccionTn,
     produccionQq: qqDesdeTn(produccionTn),
@@ -257,27 +293,42 @@ export function resumenPosicion(posiciones: PosicionCultivo[]) {
     pctVendido: produccionTn > 0 ? vendidoTn / produccionTn : 0,
     remanenteTn,
     remanenteQq: qqDesdeTn(remanenteTn),
-    precioPromedioPonderadoUsdTn: ponderado,
-    ingresoProyectadoUsd: hayIngreso ? ingreso : null,
+    cerradoTn,
+    aFijarTn,
+    hectareas,
+    ingresoEstimadoUsd: hayEstimado ? ingresoEstimado : null,
+    ingresoRealizadoUsd: ingresoRealizado,
+    remanenteMtmUsd: hayProyectado ? remanenteMtm : null,
+    ingresoProyectadoUsd: ingresoProyectado,
+    precioProyectadoUsdTn: produccionTn > 0 && ingresoProyectado != null ? ingresoProyectado / produccionTn : null,
+    desvioUsd,
+    desvioPct: desvioUsd == null || ingresoEstimado === 0 ? null : desvioUsd / ingresoEstimado,
+    precioPromedioPonderadoUsdTn: produccionTn > 0 && ingresoProyectado != null ? ingresoProyectado / produccionTn : null,
+    ingresoRealizadoMasMtmUsd: ingresoProyectado,
   };
 }
 
-export function aplicarPrecioComercial<T extends LoteComercial>(
+/** Solo para la columna Proyectado. El Estimado nunca pasa por acá. */
+export function aplicarPrecioProyectado<T extends LoteComercial>(
   lotes: T[],
   contexto: ContextoComercial | null | undefined,
 ): T[] {
   if (!contexto || contexto.ventas.length === 0) return lotes;
   const base = contexto.lotesCampana ?? lotes;
   const posiciones = posicionesCampana(base, contexto.ventas, contexto.tasa);
-  const porClave = new Map(posiciones.filter((fila) => fila.tieneVentas && fila.precioPromedioPonderadoUsdTn != null).map((fila) => [fila.cropId, fila]));
+  const porClave = new Map(
+    posiciones
+      .filter((fila) => fila.tieneVentas && fila.precioProyectadoUsdTn != null)
+      .map((fila) => [fila.cropId, fila]),
+  );
   if (porClave.size === 0) return lotes;
   return lotes.map((lote) => {
     const clave = claveCultivoLote(lote);
     const posicion = clave ? porClave.get(clave) : undefined;
-    if (!posicion || posicion.precioPromedioPonderadoUsdTn == null) return lote;
+    if (!posicion || posicion.precioProyectadoUsdTn == null) return lote;
     return {
       ...lote,
-      precio: posicion.precioPromedioPonderadoUsdTn,
+      precio: posicion.precioProyectadoUsdTn,
       monedaPrecio: "USD" as const,
       tasaPrecio: null,
     };

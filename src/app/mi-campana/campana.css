@@ -1679,6 +1679,18 @@ button.mc-chip {
   background: var(--mc-accent);
 }
 
+.mc-venta-bar-3 {
+  display: flex;
+}
+
+.mc-venta-bar-3 i.cerrado {
+  background: var(--mc-accent);
+}
+
+.mc-venta-bar-3 i.afijar {
+  background: var(--mc-amber);
+}
+
 .mc-venta-saldo {
   margin: 0;
   font-variant-numeric: tabular-nums;

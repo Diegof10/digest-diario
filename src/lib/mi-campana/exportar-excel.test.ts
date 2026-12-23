@@ -14,6 +14,7 @@ import {
   HOJA_INDIRECTOS,
   HOJA_LOTES,
   HOJA_PARAMETROS,
+  HOJA_POSICION,
   HOJA_RESUMEN,
   sheetRef,
   totalesMotor,
@@ -503,12 +504,64 @@ describe("exportación de campaña a Excel", () => {
     assert.equal(libro.getWorksheet(HOJA_INDIRECTOS)!.getCell("I4").value, 0);
   });
 
+  it("con ventas el Estimado de lotes no cambia y la comparación usa fórmulas vivas", async () => {
+    const datos = fixture();
+    datos.lotes = datos.lotes.map((lote) => ({ ...lote, cropId: "maiz" }));
+    datos.ventas = [
+      {
+        id: "v1",
+        cropId: "maiz",
+        saleDate: "2026-12-20",
+        modality: "disponible",
+        quantityTn: 50,
+        currency: "USD",
+        unitPrice: 240,
+        fixedAt: null,
+        counterparty: "Acopio",
+        notes: null,
+      },
+    ];
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load((await generarExcelCampana(datos)) as unknown as ArrayBuffer);
+    auditarFormulas(libro);
+    const lotes = libro.getWorksheet(HOJA_LOTES)!;
+    assert.equal(lotes.getCell("J3").value, 200);
+    const posicion = libro.getWorksheet(HOJA_POSICION)!;
+    assert.ok(posicion);
+    assert.match(formulaDe(posicion.getCell("G3")), /F3/);
+    assert.match(formulaDe(posicion.getCell("G3")), /Parámetros/);
+    const resumen = libro.getWorksheet(HOJA_RESUMEN)!;
+    assert.equal(formulaDe(resumen.getCell("B16")), sheetRef(HOJA_LOTES, "M5"));
+    const textos: string[] = [];
+    resumen.eachRow((fila) => {
+      const valor = fila.getCell(1).value;
+      if (typeof valor === "string") textos.push(valor);
+    });
+    assert.equal(textos.includes("Estimado vs Proyectado (Real + MtM)"), true);
+  });
+
   it("LibreOffice recalcula campañas vacía y completa sin errores de Excel", async (t) => {
     if (!sofficeDisponible()) {
       t.skip("LibreOffice no está instalado");
       return;
     }
-    for (const datos of [fixtureVacia(), fixture(), fixtureCompleta()]) {
+    const conVentas = fixture();
+    conVentas.lotes = conVentas.lotes.map((lote) => ({ ...lote, cropId: "maiz" }));
+    conVentas.ventas = [
+      {
+        id: "v1",
+        cropId: "maiz",
+        saleDate: "2026-12-20",
+        modality: "disponible",
+        quantityTn: 50,
+        currency: "USD",
+        unitPrice: 240,
+        fixedAt: null,
+        counterparty: null,
+        notes: null,
+      },
+    ];
+    for (const datos of [fixtureVacia(), fixture(), fixtureCompleta(), conVentas]) {
       const libro = await recalcularConLibreOffice(await generarExcelCampana(datos));
       assertSinErrores(libro);
       const resumen = libro.getWorksheet(HOJA_RESUMEN)!;

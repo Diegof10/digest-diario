@@ -1,4 +1,4 @@
-import { aplicarPrecioComercial, type ContextoComercial } from "./comercializacion";
+import { aplicarPrecioProyectado, type ContextoComercial } from "./comercializacion";
 import { armarResultados, type FilaResultado, type LoteResultado } from "./operacion";
 import {
   calcularEstructura,
@@ -213,17 +213,24 @@ function simularLoteComercial(
   return escalarCostos(conEstructura, ajuste.costosPct);
 }
 
-export function simularCampana(lotes: LoteSimulable[], ajuste: AjusteEscenario, comercial?: ContextoComercial | null) {
+export type ModoSimulacion = "estimado" | "posicion";
+
+export function simularCampana(
+  lotes: LoteSimulable[],
+  ajuste: AjusteEscenario,
+  comercial?: ContextoComercial | null,
+  modo: ModoSimulacion = "estimado",
+) {
   const originales = lotes.map((lote) => ({
     rinde: lote.rindeQqHa,
     precio: lote.precio,
     directos: lote.directos.map((partida) => partida.importe),
   }));
-  const usaVentas = Boolean(comercial && comercial.ventas.length > 0);
+  const usaVentas = modo === "posicion" && Boolean(comercial && comercial.ventas.length > 0);
   const baseCampana = comercial?.lotesCampana ?? lotes;
   const ajustadosMercado = usaVentas ? baseCampana.map((lote) => aplicarAjuste(lote as LoteSimulable, ajuste)) : [];
   const conPrecio = usaVentas
-    ? aplicarPrecioComercial(
+    ? aplicarPrecioProyectado(
         lotes.map((lote) => {
           const copia = clonarLote(lote);
           if (copia.rindeQqHa != null) copia.rindeQqHa = copia.rindeQqHa * factor(ajuste.rindePct);
@@ -255,14 +262,19 @@ export function simularCampana(lotes: LoteSimulable[], ajuste: AjusteEscenario, 
   return { ...calculo, totales: totalesDeFilas(calculo.filas) };
 }
 
-export function compararEscenarios(lotes: LoteSimulable[], simulado: AjusteEscenario, comercial?: ContextoComercial | null): ComparacionEscenario[] {
+export function compararEscenarios(
+  lotes: LoteSimulable[],
+  simulado: AjusteEscenario,
+  comercial?: ContextoComercial | null,
+  modo: ModoSimulacion = "estimado",
+): ComparacionEscenario[] {
   const escenarios: EscenarioNombrado[] = [
     ...ESCENARIOS_FIJOS,
     { clave: "simulado", nombre: "Simulado", ajuste: simulado },
   ];
-  const base = simularCampana(lotes, AJUSTE_BASE, comercial);
+  const base = simularCampana(lotes, AJUSTE_BASE, comercial, modo);
   return escenarios.map((escenario) => {
-    const calculo = escenario.clave === "base" ? base : simularCampana(lotes, escenario.ajuste, comercial);
+    const calculo = escenario.clave === "base" ? base : simularCampana(lotes, escenario.ajuste, comercial, modo);
     const comparacion = compararConBase(base.totales, calculo.totales);
     return {
       clave: escenario.clave,
@@ -389,8 +401,9 @@ function celdaDe(
   costosPct: number,
   metrica: MetricaSensibilidad,
   comercial?: ContextoComercial | null,
+  modo: ModoSimulacion = "estimado",
 ): CeldaSensibilidad {
-  const calculo = simularCampana(lotes, { rindePct, precioPct, costosPct }, comercial);
+  const calculo = simularCampana(lotes, { rindePct, precioPct, costosPct }, comercial, modo);
   const hectareas = calculo.totales.hectareas;
   const base = {
     resultado: calculo.totales.resultado,
@@ -406,7 +419,7 @@ function celdaDe(
 
 export function matrizSensibilidad(
   lotes: LoteSimulable[],
-  opts: { costosPct?: number; metrica?: MetricaSensibilidad; alcance?: AlcanceSimulacion; comercial?: ContextoComercial | null } = {},
+  opts: { costosPct?: number; metrica?: MetricaSensibilidad; alcance?: AlcanceSimulacion; comercial?: ContextoComercial | null; modo?: ModoSimulacion } = {},
 ): MatrizSensibilidad {
   const costosPct = opts.costosPct ?? 0;
   const metrica = opts.metrica ?? "resultado_ha";
@@ -414,7 +427,7 @@ export function matrizSensibilidad(
   const filtrados = filtrarLotes(lotes, alcance);
   const comercial = opts.comercial ? { ...opts.comercial, lotesCampana: opts.comercial.lotesCampana ?? lotes } : null;
   const celdas = PASOS_SENSIBILIDAD.map((rindePct) =>
-    PASOS_SENSIBILIDAD.map((precioPct) => celdaDe(filtrados, rindePct, precioPct, costosPct, metrica, comercial)),
+    PASOS_SENSIBILIDAD.map((precioPct) => celdaDe(filtrados, rindePct, precioPct, costosPct, metrica, comercial, opts.modo ?? "estimado")),
   );
   const planas = celdas.flat().filter((celda) => celda.valor != null);
   const base = celdas[4][4];

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { presentar } from "@/lib/economics/conversions";
 import type { TableroResumen as Tablero } from "@/lib/mi-campana/resumen";
 import CascadaResultado, { armarPasosCascada } from "./CascadaResultado";
+import ComparacionPresupuesto from "./ComparacionPresupuesto";
 import KpiStrip from "./KpiStrip";
 import TablaCampana from "./TablaCampana";
 
@@ -60,6 +61,7 @@ export default function TableroResumen({
         ]}
       />
       {nota ? <p className="mc-note">{nota}</p> : null}
+      {tablero.comparacion ? <ComparacionPresupuesto comparacion={tablero.comparacion} /> : null}
       <div className="mc-grid-2">
         <CascadaResultado filas={pasos} />
         <section className="mc-panel">

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FUENTE_A3500 } from "@/lib/economics/types";
 import {
-  aplicarPrecioComercial,
   posicionCultivo,
   qqDesdeTn,
+  resumenPosicion,
   saldoDisponibleTn,
   tnDesdeQq,
   validarVenta,
@@ -64,7 +64,7 @@ const loteSim: LoteSimulable = {
 };
 
 describe("comercialización de granos", () => {
-  it("desagota 100 qq en diez ventas de 10 qq hasta saldo cero", () => {
+  it("desagota 100 qq en diez ventas de 10 qq, conserva el libro y deja 0 disponible", () => {
     const ventas: VentaGrano[] = [];
     for (let i = 0; i < 10; i += 1) {
       const saldo = saldoDisponibleTn(10, ventas, SOJA);
@@ -72,12 +72,14 @@ describe("comercialización de granos", () => {
       ventas.push(venta({ id: `v${i}`, quantityTn: tnDesdeQq(10), unitPrice: 310 }));
     }
     const posicion = posicionCultivo({ cropId: SOJA, cultivo: "Soja", lotes: [lote], ventas, tasa: null });
+    assert.equal(ventas.length, 10);
     assert.equal(posicion.produccionTn, 10);
     assert.equal(posicion.produccionQq, 100);
     assert.equal(posicion.vendidoTn, 10);
     assert.equal(posicion.remanenteTn, 0);
-    assert.equal(posicion.remanenteQq, 0);
+    assert.equal(posicion.pctDisponible, 0);
     assert.equal(posicion.pctVendido, 1);
+    assert.equal(posicion.pctCerrado, 1);
   });
 
   it("rechaza una venta que supera el saldo e informa tn y qq", () => {
@@ -105,75 +107,86 @@ describe("comercialización de granos", () => {
     }
   });
 
-  it("una venta a fijar sin precio descuenta stock y se valúa a mercado", () => {
-    const ventas = [venta({ id: "af", quantityTn: 4, modality: "a_fijar", unitPrice: null })];
-    const abierta = posicionCultivo({ cropId: SOJA, cultivo: "Soja", lotes: [lote], ventas, tasa: null });
-    assert.equal(abierta.vendidoTn, 4);
-    assert.equal(abierta.aFijarSinPrecioTn, 4);
-    assert.equal(abierta.conPrecioCerradoTn, 0);
-    assert.equal(abierta.remanenteTn, 6);
-    assert.equal(abierta.precioPromedioPonderadoUsdTn, 300);
+  it("el Estimado no cambia al cargar ventas y el desvío cierra Realizado + MtM", () => {
+    const ventas = [venta({ id: "c1", quantityTn: 5, unitPrice: 400 })];
+    const posicion = posicionCultivo({ cropId: SOJA, cultivo: "Soja", lotes: [lote], ventas, tasa: null });
+    assert.equal(posicion.ingresoEstimadoUsd, 10 * 300);
+    assert.equal(posicion.ingresoRealizadoUsd, 5 * 400);
+    assert.equal(posicion.remanenteMtmUsd, 5 * 300);
+    assert.equal(posicion.ingresoProyectadoUsd, posicion.ingresoRealizadoUsd + (posicion.remanenteMtmUsd ?? 0));
+    assert.equal(posicion.desvioUsd, (posicion.ingresoProyectadoUsd ?? 0) - (posicion.ingresoEstimadoUsd ?? 0));
+    assert.ok((posicion.desvioUsd ?? 0) > 0);
 
-    const fijada = posicionCultivo({
+    const abajo = posicionCultivo({
       cropId: SOJA,
       cultivo: "Soja",
       lotes: [lote],
-      ventas: [venta({ id: "af", quantityTn: 4, modality: "a_fijar", unitPrice: 350, fixedAt: "2026-12-22" })],
+      ventas: [venta({ id: "c2", quantityTn: 5, unitPrice: 200 })],
       tasa: null,
     });
-    assert.equal(fijada.aFijarSinPrecioTn, 0);
-    assert.equal(fijada.conPrecioCerradoTn, 4);
-    assert.equal(fijada.precioPromedioPonderadoUsdTn, (4 * 350 + 6 * 300) / 10);
+    assert.ok((abajo.desvioUsd ?? 0) < 0);
+
+    const estimado = armarResultados([aplicarEstructuraLote(loteSim)]);
+    const tablero = tableroCampana([loteSim], { ventas, tasa: null, lotesCampana: [loteSim] });
+    assert.equal(estimado.filas[0].ingreso, 3000);
+    assert.equal(tablero.numeros.ingresos, 3000);
+    assert.equal(tablero.comparacion?.estimadoIngresos, 3000);
+    assert.equal(tablero.comparacion?.proyectadoIngresos, 3500);
+    assert.equal(tablero.comparacion?.desvioIngresos, 500);
+  });
+
+  it("una venta a fijar sin precio descuenta stock y se valúa a mercado", () => {
+    const abierta = posicionCultivo({
+      cropId: SOJA,
+      cultivo: "Soja",
+      lotes: [lote],
+      ventas: [venta({ id: "af", quantityTn: 4, modality: "a_fijar", unitPrice: null })],
+      tasa: null,
+    });
+    assert.equal(abierta.aFijarSinPrecioTn, 4);
+    assert.equal(abierta.remanenteTn, 6);
+    assert.equal(abierta.ingresoEstimadoUsd, 3000);
+    assert.equal(abierta.ingresoProyectadoUsd, 3000);
+    assert.equal(abierta.desvioUsd, 0);
   });
 
   it("convierte un precio en pesos con la A3500 de la campaña", () => {
-    const ventas = [venta({ id: "ars", quantityTn: 5, currency: "ARS", unitPrice: 400000 })];
-    const posicion = posicionCultivo({ cropId: SOJA, cultivo: "Soja", lotes: [lote], ventas, tasa });
-    assert.equal(posicion.ingresoPrecioCerradoUsd, 5 * 400);
-    assert.equal(posicion.precioPactadoUsdTn, 400);
-    assert.equal(posicion.precioPromedioPonderadoUsdTn, (5 * 400 + 5 * 300) / 10);
+    const posicion = posicionCultivo({
+      cropId: SOJA,
+      cultivo: "Soja",
+      lotes: [lote],
+      ventas: [venta({ id: "ars", quantityTn: 5, currency: "ARS", unitPrice: 400000 })],
+      tasa,
+    });
+    assert.equal(posicion.ingresoRealizadoUsd, 5 * 400);
+    assert.equal(posicion.ingresoProyectadoUsd, 5 * 400 + 5 * 300);
   });
 
-  it("sin ventas el precio ponderado queda igual al de mercado", () => {
+  it("sin ventas el resumen no arma la comparación y el ingreso sigue el presupuesto", () => {
     const posicion = posicionCultivo({ cropId: SOJA, cultivo: "Soja", lotes: [lote], ventas: [], tasa: null });
     assert.equal(posicion.tieneVentas, false);
-    assert.equal(posicion.precioPromedioPonderadoUsdTn, 300);
-    const mismos = aplicarPrecioComercial([loteSim], { ventas: [], tasa: null });
-    assert.equal(mismos[0].precio, 300);
-    const resultados = armarResultados([aplicarEstructuraLote(loteSim)]);
-    assert.equal(resultados.filas[0].ingreso, (10 * 10) / 10 * 300);
+    assert.equal(posicion.ingresoEstimadoUsd, 3000);
+    assert.equal(tableroCampana([loteSim]).comparacion, null);
+    assert.equal(tableroCampana([loteSim]).numeros.ingresos, 3000);
+    assert.equal(resumenPosicion([posicion]).desvioUsd, 0);
   });
 
-  it("el precio ponderado entra al resultado RT 54 y al resumen", () => {
+  it("el simulador en Estimado ignora las ventas y en Posición actual deja firme lo cerrado", () => {
     const ventas = [venta({ id: "c1", quantityTn: 5, unitPrice: 400 })];
     const comercial = { ventas, tasa: null, lotesCampana: [loteSim] };
-    const resultados = armarResultados(aplicarPrecioComercial([loteSim], comercial).map((item) => aplicarEstructuraLote(item)));
-    const ponderado = (5 * 400 + 5 * 300) / 10;
-    assert.equal(resultados.filas[0].ingreso, 10 * ponderado);
-    const tablero = tableroCampana([loteSim], comercial);
-    assert.equal(tablero.numeros.ingresos, 10 * ponderado);
+    const estimado = simularCampana([loteSim], { rindePct: 0, precioPct: 10, costosPct: 0 }, comercial, "estimado");
+    const posicion = simularCampana([loteSim], { rindePct: 0, precioPct: 10, costosPct: 0 }, comercial, "posicion");
+    const posicionRinde = simularCampana([loteSim], { rindePct: 10, precioPct: 0, costosPct: 0 }, comercial, "posicion");
+    assert.equal(estimado.filas[0].ingreso, 10 * 330);
+    assert.equal(posicion.filas[0].ingreso, 5 * 400 + 5 * 330);
+    assert.ok(Math.abs(posicionRinde.filas[0].ingreso - (5 * 400 + 6 * 300)) < 1e-6);
+    const matrizEstimado = matrizSensibilidad([loteSim], { comercial, modo: "estimado" });
+    const matrizPosicion = matrizSensibilidad([loteSim], { comercial, modo: "posicion" });
+    assert.equal(matrizEstimado.base.ingreso, 3000);
+    assert.equal(matrizPosicion.base.ingreso, 3500);
   });
 
-  it("en el simulador el precio cerrado no se mueve y el rinde cambia el remanente", () => {
-    const ventas = [venta({ id: "c1", quantityTn: 5, unitPrice: 400 })];
-    const comercial = { ventas, tasa: null, lotesCampana: [loteSim] };
-    const base = simularCampana([loteSim], { rindePct: 0, precioPct: 0, costosPct: 0 }, comercial);
-    const masPrecio = simularCampana([loteSim], { rindePct: 0, precioPct: 10, costosPct: 0 }, comercial);
-    const masRinde = simularCampana([loteSim], { rindePct: 10, precioPct: 0, costosPct: 0 }, comercial);
-    const ponderadoBase = (5 * 400 + 5 * 300) / 10;
-    const ponderadoPrecio = (5 * 400 + 5 * 330) / 10;
-    const ponderadoRinde = (5 * 400 + 6 * 300) / 11;
-    assert.equal(base.filas[0].ingreso, 10 * ponderadoBase);
-    assert.equal(masPrecio.filas[0].ingreso, 10 * ponderadoPrecio);
-    assert.ok(Math.abs(masRinde.filas[0].ingreso - 11 * ponderadoRinde) < 1e-6);
-    const sinVentas = simularCampana([loteSim], { rindePct: 0, precioPct: 10, costosPct: 0 });
-    assert.equal(sinVentas.filas[0].ingreso, 10 * 330);
-    const matriz = matrizSensibilidad([loteSim], { comercial });
-    assert.equal(matriz.celdas.length, 9);
-    assert.ok(matriz.base.ingreso > 0);
-  });
-
-  it("el alquiler en qq/ha sigue el precio de mercado simulado", () => {
+  it("el alquiler en qq/ha sigue el precio de mercado simulado en los dos modos", () => {
     const alquilado: LoteSimulable = {
       ...loteSim,
       tenencia: "rented",
@@ -189,12 +202,13 @@ describe("comercialización de granos", () => {
         tasa: null,
       },
     };
-    const ventas = [venta({ id: "c1", quantityTn: 10, unitPrice: 500 })];
-    const comercial = { ventas, tasa: null, lotesCampana: [alquilado] };
-    const base = simularCampana([alquilado], { rindePct: 0, precioPct: 0, costosPct: 0 }, comercial);
-    const masPrecio = simularCampana([alquilado], { rindePct: 0, precioPct: 10, costosPct: 0 }, comercial);
-    assert.equal(base.filas[0].ingreso, 10 * 500);
-    assert.equal(masPrecio.filas[0].ingreso, 10 * 500);
-    assert.ok(masPrecio.filas[0].alquiler > base.filas[0].alquiler);
+    const comercial = { ventas: [venta({ id: "c1", quantityTn: 10, unitPrice: 500 })], tasa: null, lotesCampana: [alquilado] };
+    for (const modo of ["estimado", "posicion"] as const) {
+      const base = simularCampana([alquilado], { rindePct: 0, precioPct: 0, costosPct: 0 }, comercial, modo);
+      const masPrecio = simularCampana([alquilado], { rindePct: 0, precioPct: 10, costosPct: 0 }, comercial, modo);
+      assert.ok(masPrecio.filas[0].alquiler > base.filas[0].alquiler);
+    }
+    const posicion = simularCampana([alquilado], { rindePct: 0, precioPct: 10, costosPct: 0 }, comercial, "posicion");
+    assert.equal(posicion.filas[0].ingreso, 10 * 500);
   });
 });

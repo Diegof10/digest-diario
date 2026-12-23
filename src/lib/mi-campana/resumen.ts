@@ -1,5 +1,5 @@
 import { presentar } from "@/lib/economics/conversions";
-import { aplicarPrecioComercial, type ContextoComercial } from "./comercializacion";
+import { aplicarPrecioProyectado, campanaTieneVentas, type ContextoComercial } from "./comercializacion";
 import { armarResultados, type FilaResultado } from "./operacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "./simulador";
 
@@ -46,6 +46,22 @@ export type TableroResumen = IndicadoresResumen & {
   };
   porCultivo: { cultivo: string; hectareas: number; margen: number }[];
   porLote: FilaResultado[];
+  comparacion: ComparacionPresupuesto | null;
+};
+
+export type ComparacionPresupuesto = {
+  estimadoIngresos: number;
+  estimadoResultado: number;
+  proyectadoIngresos: number;
+  proyectadoResultado: number;
+  proyectadoDirectos: number;
+  proyectadoComercializacion: number;
+  proyectadoAlquiler: number;
+  proyectadoIndirectos: number;
+  desvioIngresos: number;
+  desvioResultado: number;
+  desvioPct: number | null;
+  hectareas: number;
 };
 
 const SIN_DATO: TableroResumen = {
@@ -77,6 +93,7 @@ const SIN_DATO: TableroResumen = {
   numeros: { hectareas: null, ingresos: null, directos: null, margen: null, comercializacion: null, ingresoNeto: null, alquiler: null, margenNetoAlquiler: null, indirectos: null, resultado: null },
   porCultivo: [],
   porLote: [],
+  comparacion: null,
 };
 
 export function indicadoresUltimaCampana(lotes: LoteSimulable[], comercial?: ContextoComercial | null): IndicadoresResumen {
@@ -92,7 +109,7 @@ export function indicadoresUltimaCampana(lotes: LoteSimulable[], comercial?: Con
 
 export function tableroCampana(lotes: LoteSimulable[], comercial?: ContextoComercial | null): TableroResumen {
   if (lotes.length === 0) return SIN_DATO;
-  const conPrecio = aplicarPrecioComercial(lotes, comercial ? { ...comercial, lotesCampana: comercial.lotesCampana ?? lotes } : null);
+  const conPrecio = lotes;
   const campos = new Set(lotes.map((lote) => lote.campo).filter(Boolean)).size;
   const propiaHa = lotes.filter((lote) => lote.tenencia === "own").reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
   const alquiladaHa = lotes.filter((lote) => lote.tenencia === "rented").reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
@@ -158,5 +175,40 @@ export function tableroCampana(lotes: LoteSimulable[], comercial?: ContextoComer
     numeros: { hectareas, ingresos, directos, margen, comercializacion, ingresoNeto, alquiler, margenNetoAlquiler, indirectos, resultado },
     porCultivo: [...grupos.entries()].map(([cultivo, fila]) => ({ cultivo, ...fila })),
     porLote: [...calculo.filas].sort((a, b) => b.margenBruto - a.margenBruto),
+    comparacion: campanaTieneVentas(comercial?.ventas) ? compararPresupuesto(conPrecio, comercial!, hectareas, ingresos, resultado) : null,
+  };
+}
+
+function compararPresupuesto(
+  lotes: LoteSimulable[],
+  comercial: ContextoComercial,
+  hectareas: number,
+  estimadoIngresos: number,
+  estimadoResultado: number,
+): ComparacionPresupuesto | null {
+  const proyectados = aplicarPrecioProyectado(lotes, { ...comercial, lotesCampana: comercial.lotesCampana ?? lotes });
+  const usaRubros = proyectados.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  const calculo = armarResultados(proyectados.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote)));
+  if (calculo.filas.length === 0) return null;
+  const proyectadoIngresos = calculo.filas.reduce((suma, fila) => suma + fila.ingreso, 0);
+  const proyectadoDirectos = calculo.filas.reduce((suma, fila) => suma + fila.directos, 0);
+  const proyectadoComercializacion = calculo.filas.reduce((suma, fila) => suma + fila.comercializacion, 0);
+  const proyectadoAlquiler = calculo.filas.reduce((suma, fila) => suma + fila.alquiler, 0);
+  const proyectadoIndirectos = calculo.filas.reduce((suma, fila) => suma + fila.indirectos, 0);
+  const proyectadoResultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
+  const desvioIngresos = proyectadoIngresos - estimadoIngresos;
+  return {
+    estimadoIngresos,
+    estimadoResultado,
+    proyectadoIngresos,
+    proyectadoResultado,
+    proyectadoDirectos,
+    proyectadoComercializacion,
+    proyectadoAlquiler,
+    proyectadoIndirectos,
+    desvioIngresos,
+    desvioResultado: proyectadoResultado - estimadoResultado,
+    desvioPct: estimadoIngresos === 0 ? null : desvioIngresos / estimadoIngresos,
+    hectareas,
   };
 }

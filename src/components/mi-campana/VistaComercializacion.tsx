@@ -79,12 +79,12 @@ export default function VistaComercializacion({
             icono: "hectareas",
           },
           {
-            etiqueta: "Precio ponderado",
-            valor: resumen.precioPromedioPonderadoUsdTn == null ? "s/d" : `USD ${formatoUsd(resumen.precioPromedioPonderadoUsdTn)}`,
+            etiqueta: "Realizado vs Estimado",
+            valor: resumen.desvioUsd == null ? "s/d" : `USD ${formatoUsd(resumen.desvioUsd)}`,
             detalle:
-              resumen.ingresoProyectadoUsd == null
-                ? "Ingreso proyectado s/d"
-                : `Ingreso proyectado USD ${formatoUsd(resumen.ingresoProyectadoUsd)}`,
+              resumen.ingresoEstimadoUsd == null || resumen.ingresoProyectadoUsd == null
+                ? "Desvío proyectado s/d"
+                : `Estimado USD ${formatoUsd(resumen.ingresoEstimadoUsd)} · Proyectado USD ${formatoUsd(resumen.ingresoProyectadoUsd)}${resumen.desvioPct == null ? "" : ` · ${formatoTn(resumen.desvioPct * 100)} %`}`,
             icono: "billetera",
           },
         ]}
@@ -93,7 +93,7 @@ export default function VistaComercializacion({
       {cerrada ? <p className="mc-note">La campaña está cerrada. Las ventas se ven, pero no se pueden cambiar.</p> : null}
 
       <div className="mc-venta-toolbar">
-        <p className="mc-note">Cada venta descuenta el saldo del cultivo. 1 tn = 10 qq.</p>
+        <p className="mc-note">Cada venta descuenta el saldo del cultivo. 1 tn = 10 qq. El Estimado de la campaña no se modifica.</p>
         {cerrada || posiciones.length === 0 ? null : (
           <button type="button" className="mc-btn mc-btn-primary" onClick={() => setPanel({ tipo: "alta" })}>
             + Registrar venta
@@ -113,40 +113,57 @@ export default function VistaComercializacion({
       ) : (
         <div className="mc-venta-grid">
           {posiciones.map((fila) => {
-            const vendido = Math.min(100, fila.pctVendido * 100);
+            const cerrado = Math.min(100, fila.pctCerrado * 100);
+            const aFijar = Math.min(100 - cerrado, fila.pctAFijar * 100);
             return (
               <article key={fila.cropId} className="mc-panel mc-venta-card">
                 <div className="mc-panel-head">
                   <h2>{fila.cultivo}</h2>
-                  <span className="mc-panel-meta">{formatoTn(fila.pctVendido * 100)} % vendido</span>
+                  <span className="mc-panel-meta">{formatoTn(fila.pctDisponible * 100)} % disponible</span>
                 </div>
                 <div className="mc-venta-card-body">
-                  <div className="mc-venta-bar" aria-hidden="true">
-                    <i style={{ width: `${vendido}%` }} />
+                  <div className="mc-venta-bar mc-venta-bar-3" aria-hidden="true">
+                    <i className="cerrado" style={{ width: `${cerrado}%` }} />
+                    <i className="afijar" style={{ width: `${aFijar}%` }} />
                   </div>
                   <p className="mc-venta-saldo">
-                    Saldo {formatoTn(fila.remanenteTn)} tn · {formatoQq(fila.remanenteQq)} qq
+                    Disponible {formatoTn(fila.remanenteTn)} tn · {formatoQq(fila.remanenteQq)} qq
                   </p>
                   <dl className="mc-venta-desglose">
                     <div>
                       <dt>Cerrado</dt>
-                      <dd>{formatoTn(fila.conPrecioCerradoTn)} tn</dd>
+                      <dd>{formatoTn(fila.conPrecioCerradoTn)} tn · {formatoTn(fila.pctCerrado * 100)} %</dd>
                     </div>
                     <div>
                       <dt>A fijar</dt>
-                      <dd>{formatoTn(fila.aFijarSinPrecioTn)} tn</dd>
+                      <dd>{formatoTn(fila.aFijarSinPrecioTn)} tn · {formatoTn(fila.pctAFijar * 100)} %</dd>
                     </div>
                     <div>
                       <dt>Disponible</dt>
-                      <dd>{formatoTn(fila.remanenteTn)} tn</dd>
+                      <dd>{formatoTn(fila.remanenteTn)} tn · {formatoTn(fila.pctDisponible * 100)} %</dd>
                     </div>
                   </dl>
-                  <p className="mc-note">
-                    Pactado {fila.precioPactadoUsdTn == null ? "s/d" : `USD ${formatoUsd(fila.precioPactadoUsdTn)}`}
+                  <dl className="mc-venta-desglose">
+                    <div>
+                      <dt>Estimado</dt>
+                      <dd>{fila.ingresoEstimadoUsd == null ? "s/d" : `USD ${formatoUsd(fila.ingresoEstimadoUsd)}`}</dd>
+                    </div>
+                    <div>
+                      <dt>Realizado</dt>
+                      <dd>USD {formatoUsd(fila.ingresoRealizadoUsd)}</dd>
+                    </div>
+                    <div>
+                      <dt>Proyectado</dt>
+                      <dd>{fila.ingresoProyectadoUsd == null ? "s/d" : `USD ${formatoUsd(fila.ingresoProyectadoUsd)}`}</dd>
+                    </div>
+                  </dl>
+                  <p className={`mc-note${fila.desvioUsd != null && fila.desvioUsd < 0 ? " mc-neg" : fila.desvioUsd != null && fila.desvioUsd > 0 ? " mc-pos" : ""}`}>
+                    Desvío {fila.desvioUsd == null ? "s/d" : `USD ${formatoUsd(fila.desvioUsd)}`}
+                    {fila.desvioPct == null ? "" : ` · ${formatoTn(fila.desvioPct * 100)} %`}
                     {" · "}
-                    Mercado {fila.precioMercadoUsdTn == null ? "s/d" : `USD ${formatoUsd(fila.precioMercadoUsdTn)}`}
-                    {" · "}
-                    Ponderado {fila.precioPromedioPonderadoUsdTn == null ? "s/d" : `USD ${formatoUsd(fila.precioPromedioPonderadoUsdTn)}`}
+                    Realizado {fila.precioPromedioCerradoUsdTn == null ? "s/d" : `USD ${formatoUsd(fila.precioPromedioCerradoUsdTn)}`}
+                    {" vs presupuestado "}
+                    {fila.precioMercadoUsdTn == null ? "s/d" : `USD ${formatoUsd(fila.precioMercadoUsdTn)}`}
                   </p>
                   {cerrada ? null : (
                     <button type="button" className="mc-btn" onClick={() => setPanel({ tipo: "alta", cropId: fila.cropId })}>

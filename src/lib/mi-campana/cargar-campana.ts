@@ -9,7 +9,7 @@ import {
 } from "@/lib/mi-campana/estructura";
 import type { LoteResultado } from "@/lib/mi-campana/operacion";
 import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
-import { aplicarPrecioComercial, ventaDesdeFila, type ContextoComercial, type VentaGrano } from "@/lib/mi-campana/comercializacion";
+import { ventaDesdeFila, type ContextoComercial, type VentaGrano } from "@/lib/mi-campana/comercializacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
 import { esUuid } from "@/lib/mi-campana/validar";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -231,10 +231,9 @@ export async function cargarLotesSimulables(id: string): Promise<{
   };
 }
 
-export function lotesConEstructura(lotes: LoteSimulable[], comercial?: ContextoComercial | null): LoteResultado[] {
-  const conPrecio = aplicarPrecioComercial(lotes, comercial ? { ...comercial, lotesCampana: comercial.lotesCampana ?? lotes } : null);
-  const usaRubros = conPrecio.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
-  return conPrecio.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote));
+export function lotesConEstructura(lotes: LoteSimulable[]): LoteResultado[] {
+  const usaRubros = lotes.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  return lotes.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote));
 }
 
 function moneda(valor: string | null): Moneda | null {

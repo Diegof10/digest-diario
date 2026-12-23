@@ -1,7 +1,7 @@
 import AvisoCampanaCreada from "@/components/mi-campana/AvisoCampanaCreada";
 import TableroResumen from "@/components/mi-campana/TableroResumen";
 import VistaCampana from "@/components/mi-campana/VistaCampana";
-import { campanaTieneVentas, NOTA_PRECIO_COMERCIAL } from "@/lib/mi-campana/comercializacion";
+import { campanaTieneVentas, NOTA_ESTIMADO_INTACTO } from "@/lib/mi-campana/comercializacion";
 import { cargarCampana, cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
 import { campanaRecienCreada } from "@/lib/mi-campana/navegacion";
 import { tableroCampana } from "@/lib/mi-campana/resumen";
@@ -26,7 +26,7 @@ export default async function CampanaPage({
         campanaId={campana.id}
         titulo={campana.nombre}
         subtitulo={`${campana.inicio ?? "s/d"} al ${campana.fin ?? "s/d"} · ${campana.moneda}`}
-        nota={campanaTieneVentas(ventas) ? NOTA_PRECIO_COMERCIAL : null}
+        nota={campanaTieneVentas(ventas) ? NOTA_ESTIMADO_INTACTO : null}
       />
       <VistaCampana campana={campana} />
     </>

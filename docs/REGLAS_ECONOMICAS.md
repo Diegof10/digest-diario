@@ -6,7 +6,7 @@ El estado de resultados de Mi Campaña sigue RT 54 (t.o.) — NUA FACPCE, párr.
 
 Cuando el ingreso se carga bruto:
 
-1. Ingresos por ventas / producción (brutos): rinde × precio. 10 qq = 1 t. Si el cultivo tiene ventas cargadas, el precio es el promedio ponderado entre las toneladas con precio cerrado y el remanente más lo que está a fijar, valuado a mercado. Sin ventas, el precio sigue siendo el de mercado de la campaña.
+1. Ingresos por ventas / producción (brutos): rinde × precio presupuestado. 10 qq = 1 t. Las ventas no reemplazan ese Estimado. Si hay ventas, el Proyectado suma lo realizado a precio cerrado y el saldo abierto valuado a mercado, y el desvío es Proyectado − Estimado.
 2. Menos costos de producción:
    - Costos directos de producción (semilla, fertilizantes, agroquímicos, labores, cosecha, seguro).
    - Alquileres / arrendamientos rurales.

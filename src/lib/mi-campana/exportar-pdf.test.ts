@@ -271,6 +271,43 @@ describe("exportación de campaña a PDF", () => {
     }
   });
 
+  it("con ventas el PDF muestra Estimado y Proyectado sin NaN", async () => {
+    const datos = fixture();
+    datos.lotes = datos.lotes.map((lote) => ({ ...lote, cropId: lote.cultivoClave ?? lote.cultivo }));
+    datos.ventas = [
+      {
+        id: "v1",
+        cropId: "maiz",
+        saleDate: "2026-12-20",
+        modality: "disponible",
+        quantityTn: 40,
+        currency: "USD",
+        unitPrice: 260,
+        fixedAt: null,
+        counterparty: null,
+        notes: null,
+      },
+    ];
+    const informe = armarInformePdf(datos);
+    assert.ok(informe.comparacion);
+    assert.equal(informe.ingresos, informe.comparacion?.estimadoIngresos);
+    assert.notEqual(informe.comparacion?.proyectadoIngresos, informe.comparacion?.estimadoIngresos);
+    const numeros = [
+      informe.comparacion?.estimadoIngresos ?? NaN,
+      informe.comparacion?.proyectadoIngresos ?? NaN,
+      informe.comparacion?.desvioIngresos ?? NaN,
+      informe.comparacion?.desvioResultado ?? NaN,
+    ];
+    assert.equal(numeros.every((valor) => Number.isFinite(valor)), true);
+    const buffer = await generarPdfCampana(datos);
+    const libro = await PDFDocument.load(buffer);
+    assert.equal(libro.getPageCount(), 2);
+    const texto = textoPdf(buffer);
+    assert.equal(texto.includes("NaN"), false);
+    assert.equal(texto.includes("Proyectado"), true);
+    assert.equal(texto.includes("Estimado"), true);
+  });
+
   it("el endpoint exige sesión y no usa la service role", () => {
     const ruta = readFileSync(join(process.cwd(), "src/app/api/mi-campana/[id]/exportar-pdf/route.ts"), "utf8");
     assert.match(ruta, /asegurarPerfil/);
