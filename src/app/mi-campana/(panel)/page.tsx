@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import SelectorResumenCampana from "@/components/mi-campana/SelectorResumenCampana";
 import TableroResumen from "@/components/mi-campana/TableroResumen";
 import TablaCampana from "@/components/mi-campana/TablaCampana";
 import { cargarLotesSimulables } from "@/lib/mi-campana/cargar-campana";
+import { estadoCampana } from "@/lib/mi-campana/navegacion";
 import { tableroCampana } from "@/lib/mi-campana/resumen";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
-export default async function InicioCampana() {
+export default async function InicioCampana({
+  searchParams,
+}: {
+  searchParams: Promise<{ campana?: string }>;
+}) {
+  const consulta = await searchParams;
   const supabase = await crearClienteServidor();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/mi-campana/ingresar");
@@ -28,11 +35,22 @@ export default async function InicioCampana() {
       </section>
     );
   }
-  const ultima = campanas.find((campana) => campana.status !== "closed") ?? campanas[0];
+  const pedida = campanas.find((campana) => campana.id === consulta.campana);
+  const ultima = pedida ?? campanas.find((campana) => campana.status !== "closed") ?? campanas[0];
   const { lotes, comercial } = await cargarLotesSimulables(ultima.id);
   const tablero = tableroCampana(lotes, comercial);
   return (
     <>
+      <SelectorResumenCampana
+        seleccionada={ultima.id}
+        campanas={campanas.map((campana) => ({
+          id: campana.id,
+          nombre: campana.name,
+          inicio: campana.start_date,
+          fin: campana.end_date,
+          estado: estadoCampana(campana.status),
+        }))}
+      />
       <TableroResumen
         tablero={tablero}
         campanaId={ultima.id}
@@ -57,16 +75,20 @@ export default async function InicioCampana() {
               </tr>
             </thead>
             <tbody>
-              {campanas.slice(0, 6).map((campana) => (
-                <tr key={campana.id}>
-                  <td>
-                    <Link href={`/mi-campana/${campana.id}`}>{campana.name}</Link>
-                  </td>
-                  <td className="mc-num">{campana.start_date ?? "s/d"}</td>
-                  <td className="mc-num">{campana.end_date ?? "s/d"}</td>
-                  <td className="num">{campana.base_currency}</td>
-                </tr>
-              ))}
+              {campanas.slice(0, 6).map((campana) => {
+                const seleccionada = campana.id === ultima.id;
+                return (
+                  <tr key={campana.id} aria-selected={seleccionada} className={seleccionada ? "mc-fila-sel" : undefined}>
+                    <td>
+                      <Link href={`/mi-campana?campana=${campana.id}`}>{campana.name}</Link>
+                      {seleccionada ? <span className="mc-badge abierta">Seleccionada</span> : null}
+                    </td>
+                    <td className="mc-num">{campana.start_date ?? "s/d"}</td>
+                    <td className="mc-num">{campana.end_date ?? "s/d"}</td>
+                    <td className="num">{campana.base_currency}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </TablaCampana>

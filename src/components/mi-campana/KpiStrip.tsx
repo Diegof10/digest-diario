@@ -8,6 +8,7 @@ export type KpiItem = {
   detalle?: string;
   icono?: NombreIcono;
   hero?: boolean;
+  tono?: "resta";
   anillo?: number | null;
   barra?: number | null;
   extra?: ReactNode;
@@ -18,7 +19,7 @@ export default function KpiStrip({ items }: { items: KpiItem[] }) {
   return (
     <div className={`mc-kpis${conHero ? " mc-kpis-hero" : ""}`}>
       {items.map((item) => (
-        <article key={item.etiqueta} className={`mc-kpi${item.hero ? " hero" : ""}`}>
+        <article key={item.etiqueta} className={`mc-kpi${item.hero ? " hero" : ""}${item.tono === "resta" ? " resta" : ""}`}>
           <div className="mc-kpi-head">
             {item.icono ? (
               <span className="mc-kpi-icon">
@@ -29,10 +30,10 @@ export default function KpiStrip({ items }: { items: KpiItem[] }) {
           </div>
           {item.hero && item.anillo != null ? <AnilloMargen porcentaje={item.anillo} /> : null}
           <strong className="mc-num">
-            {item.valor.startsWith("USD ") ? (
+            {item.valor.startsWith("USD ") || item.valor.startsWith("−USD ") ? (
               <>
-                <small>USD</small>
-                {item.valor.slice(4)}
+                <small>{item.valor.startsWith("−") ? "−USD" : "USD"}</small>
+                {item.valor.replace("−", "").slice(4)}
               </>
             ) : (
               item.valor

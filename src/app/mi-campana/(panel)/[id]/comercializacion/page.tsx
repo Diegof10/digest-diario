@@ -19,31 +19,19 @@ export default async function ComercializacionPage({ params }: { params: Promise
     .is("deleted_at", null)
     .maybeSingle();
   if (!campana) notFound();
-  const { data: lotes } = await supabase
-    .from("campaign_fields")
-    .select("id, hectares")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null);
-  const { data: planes } = await supabase
-    .from("crop_plans")
-    .select("campaign_field_id, crop_id, expected_yield, expected_price, price_currency")
-    .eq("campaign_id", id)
-    .is("deleted_at", null);
-  const { data: cultivos } = await supabase.from("crops").select("id, name").is("deleted_at", null);
-  const { data: tasas } = await supabase
-    .from("exchange_rates")
-    .select("rate, effective_date")
-    .eq("campaign_id", id)
-    .is("deleted_at", null)
-    .order("effective_date", { ascending: false });
-  const { data: ventasDb } = await supabase
-    .from("campaign_sales")
-    .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null)
-    .order("sale_date", { ascending: false });
+  const [{ data: lotes }, { data: planes }, { data: cultivos }, { data: tasas }, { data: ventasDb }] = await Promise.all([
+    supabase.from("campaign_fields").select("id, hectares").eq("campaign_id", id).eq("user_id", auth.user.id).is("deleted_at", null),
+    supabase.from("crop_plans").select("campaign_field_id, crop_id, expected_yield, expected_price, price_currency").eq("campaign_id", id).is("deleted_at", null),
+    supabase.from("crops").select("id, name").is("deleted_at", null),
+    supabase.from("exchange_rates").select("rate, effective_date").eq("campaign_id", id).is("deleted_at", null).order("effective_date", { ascending: false }),
+    supabase
+      .from("campaign_sales")
+      .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+      .eq("campaign_id", id)
+      .eq("user_id", auth.user.id)
+      .is("deleted_at", null)
+      .order("sale_date", { ascending: false }),
+  ]);
   const nombres = Object.fromEntries((cultivos ?? []).map((cultivo) => [cultivo.id, cultivo.name]));
   const lotesComerciales: LoteComercial[] = (lotes ?? []).map((lote) => {
     const plan = (planes ?? []).find((item) => item.campaign_field_id === lote.id);

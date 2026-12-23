@@ -18,19 +18,16 @@ export default async function EstablecimientosPage({ params }: { params: Promise
     .is("deleted_at", null)
     .maybeSingle();
   if (!campana) notFound();
-  const { data: establecimientos } = await supabase
-    .from("campaign_farms")
-    .select("id, farm_id, name, total_hectares")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null);
-  const { data: lotes } = await supabase
-    .from("campaign_fields")
-    .select("id, field_id, farm_id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_crop_id, rent_qq_per_ha, rent_price_reference, rent_price_date, rent_price_currency, rent_price_used")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null);
-  const { data: cultivos } = await supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null);
+  const [{ data: establecimientos }, { data: lotes }, { data: cultivos }] = await Promise.all([
+    supabase.from("campaign_farms").select("id, farm_id, name, total_hectares").eq("campaign_id", id).eq("user_id", auth.user.id).is("deleted_at", null),
+    supabase
+      .from("campaign_fields")
+      .select("id, field_id, farm_id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_crop_id, rent_qq_per_ha, rent_price_reference, rent_price_date, rent_price_currency, rent_price_used")
+      .eq("campaign_id", id)
+      .eq("user_id", auth.user.id)
+      .is("deleted_at", null),
+    supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null),
+  ]);
   return (
     <Suspense fallback={<p className="mc-note">Cargando campos…</p>}>
       <VistaCampos

@@ -24,56 +24,56 @@ export default async function CostosPage({
   if (!auth.user) redirect("/mi-campana/ingresar");
   const { data: campana } = await supabase.from("campaigns").select("id, status").eq("id", id).eq("user_id", auth.user.id).is("deleted_at", null).maybeSingle();
   if (!campana) notFound();
-  const { data: campos } = await supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null);
-  const { data: lotes } = await supabase
-    .from("campaign_fields")
-    .select("id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_qq_per_ha, rent_price_used, rent_price_currency, rent_price_date, rent_crop_id")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null);
-  const { data: planes } = await supabase
-    .from("crop_plans")
-    .select("campaign_field_id, crop_id, expected_yield, expected_price, price_currency")
-    .eq("campaign_id", id)
-    .is("deleted_at", null);
-  const { data: cultivos } = await supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null);
-  const { data: costos } = await supabase
-    .from("costs")
-    .select("id, description, amount, currency, unit_type, cost_class, allocation_method, exchange_rate, rate_effective_date, campaign_field_id")
-    .eq("campaign_id", id)
-    .is("deleted_at", null);
+  const [
+    { data: campos },
+    { data: lotes },
+    { data: planes },
+    { data: cultivos },
+    { data: costos },
+    { data: lineas },
+    { data: ajustes },
+    { data: tramosDb },
+    { data: tasas },
+    { data: asignaciones },
+  ] = await Promise.all([
+    supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null),
+    supabase
+      .from("campaign_fields")
+      .select("id, name, hectares, tenure_type, campaign_farm_id, rent_unit, rent_amount, rent_currency, rent_qq_per_ha, rent_price_used, rent_price_currency, rent_price_date, rent_crop_id")
+      .eq("campaign_id", id)
+      .eq("user_id", auth.user.id)
+      .is("deleted_at", null),
+    supabase.from("crop_plans").select("campaign_field_id, crop_id, expected_yield, expected_price, price_currency").eq("campaign_id", id).is("deleted_at", null),
+    supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null),
+    supabase
+      .from("costs")
+      .select("id, description, amount, currency, unit_type, cost_class, allocation_method, exchange_rate, rate_effective_date, campaign_field_id")
+      .eq("campaign_id", id)
+      .is("deleted_at", null),
+    supabase
+      .from("campaign_cost_lines")
+      .select("id, crop_key, campaign_field_id, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
+      .eq("campaign_id", id)
+      .eq("user_id", auth.user.id)
+      .is("deleted_at", null)
+      .order("sort_order"),
+    supabase
+      .from("campaign_freight_settings")
+      .select("crop_key, campaign_field_id, short_km, long_ars_tn, fx_override, short_ars_tn")
+      .eq("campaign_id", id)
+      .eq("user_id", auth.user.id)
+      .is("deleted_at", null),
+    supabase
+      .from("campaign_freight_brackets")
+      .select("km_from, km_to, rate_ars_tn")
+      .eq("campaign_id", id)
+      .eq("user_id", auth.user.id)
+      .is("deleted_at", null)
+      .order("km_from"),
+    supabase.from("exchange_rates").select("rate, effective_date").eq("campaign_id", id).is("deleted_at", null).order("effective_date", { ascending: false }),
+    supabase.from("cost_allocations").select("cost_id, allocated_hectares, campaign_field_id").eq("campaign_id", id).is("deleted_at", null),
+  ]);
   const nombres = new Map((campos ?? []).map((campo) => [campo.id, campo.name]));
-  const { data: lineas } = await supabase
-    .from("campaign_cost_lines")
-    .select("id, crop_key, campaign_field_id, group_kind, classification, name, mode, input_unit, dose_per_ha, unit_cost_usd, percent_rate, sort_order")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null)
-    .order("sort_order");
-  const { data: ajustes } = await supabase
-    .from("campaign_freight_settings")
-    .select("crop_key, campaign_field_id, short_km, long_ars_tn, fx_override, short_ars_tn")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null);
-  const { data: tramosDb } = await supabase
-    .from("campaign_freight_brackets")
-    .select("km_from, km_to, rate_ars_tn")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null)
-    .order("km_from");
-  const { data: tasas } = await supabase
-    .from("exchange_rates")
-    .select("rate, effective_date")
-    .eq("campaign_id", id)
-    .is("deleted_at", null)
-    .order("effective_date", { ascending: false });
-  const { data: asignaciones } = await supabase
-    .from("cost_allocations")
-    .select("cost_id, allocated_hectares, campaign_field_id")
-    .eq("campaign_id", id)
-    .is("deleted_at", null);
   const tasaUltima: TasaCambio | null = tasas?.[0]
     ? { tasa: Number(tasas[0].rate), fecha: tasas[0].effective_date, unidad: "ARS/USD", fuente: FUENTE_A3500 }
     : null;

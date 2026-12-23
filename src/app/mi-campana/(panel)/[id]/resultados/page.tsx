@@ -1,5 +1,5 @@
 import CascadaResultado, { armarPasosCascada, NOTA_EBITDA } from "@/components/mi-campana/CascadaResultado";
-import KpiStrip from "@/components/mi-campana/KpiStrip";
+import KpisRt54 from "@/components/mi-campana/KpisRt54";
 import TablaResultados from "@/components/mi-campana/TablaResultados";
 import { presentar } from "@/lib/economics/conversions";
 import ComparacionPresupuesto from "@/components/mi-campana/ComparacionPresupuesto";
@@ -30,8 +30,6 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
   const indirectos = calculo.filas.reduce((suma, fila) => suma + fila.indirectos, 0);
   const resultado = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
   const hay = calculo.filas.length > 0 && hectareas > 0;
-  const ha = (valor: number) => (hay ? `${presentar(valor / hectareas, 2)} USD/ha` : "s/d");
-  const resultadoBruto = ingreso - directos - alquiler;
   const pasos = hay
     ? armarPasosCascada({
         ingresos: ingreso,
@@ -44,26 +42,16 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
     : [];
   return (
     <>
-      <KpiStrip
-        items={[
-          {
-            etiqueta: "Resultado operativo",
-            valor: hay ? `USD ${presentar(resultado, 2)}` : "s/d",
-            detalle: `${ha(resultado)} · EBITDA operativo económico`,
-            icono: "tendencia",
-            hero: true,
-            anillo: hay && ingreso !== 0 ? (resultado / ingreso) * 100 : null,
-          },
-          {
-            etiqueta: "Resultado bruto",
-            valor: hay ? `USD ${presentar(resultadoBruto, 2)}` : "s/d",
-            detalle: ha(resultadoBruto),
-            icono: "resultados",
-            barra: hay && ingreso !== 0 ? (resultadoBruto / ingreso) * 100 : null,
-          },
-          { etiqueta: "Ingresos", valor: hay ? `USD ${presentar(ingreso, 2)}` : "s/d", detalle: ha(ingreso), icono: "billetera" },
-          { etiqueta: "Costos directos", valor: hay ? `USD ${presentar(directos, 2)}` : "s/d", detalle: ha(directos), icono: "costos" },
-        ]}
+      <KpisRt54
+        hay={hay}
+        hectareas={hectareas}
+        ingresos={hay ? ingreso : null}
+        directos={hay ? directos : null}
+        alquiler={hay ? alquiler : null}
+        comercializacion={hay ? comercializacion : null}
+        indirectos={hay ? indirectos : null}
+        resultado={hay ? resultado : null}
+        resultadoPct={hay && ingreso !== 0 ? (resultado / ingreso) * 100 : null}
       />
       <CascadaResultado filas={pasos} />
       <p className="mc-note">Moneda de la campaña: {campana.moneda}. {NOTA_EBITDA}</p>

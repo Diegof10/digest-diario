@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { etiquetaPlan, type Plan } from "@/lib/mi-campana/acceso";
@@ -35,6 +35,8 @@ export default function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
+  const [destino, setDestino] = useState<string | null>(null);
+  const navegando = Boolean(destino && destino.split("?")[0] !== pathname);
   const idEnRuta = idCampanaActiva(pathname);
   const activa = idCampanaEnShell(pathname, campanas);
   const opciones = campanasDelSelector(campanas, idEnRuta);
@@ -113,15 +115,26 @@ export default function AppShell({
             ) : null}
           </select>
         </div>
-        <nav className="mc-nav" aria-label="Mi Campaña" onClick={cerrarMenu}>
+        <nav
+          className="mc-nav"
+          aria-label="Mi Campaña"
+          onClick={(evento) => {
+            const enlace = (evento.target as HTMLElement).closest("a");
+            const href = enlace?.getAttribute("href");
+            if (href && href.split("?")[0] !== pathname) setDestino(href);
+            cerrarMenu();
+          }}
+        >
           <span className="mc-label">Módulo</span>
-          <Link href={hrefResumen} aria-current={enResumen ? "page" : undefined}>
+          <Link href={hrefResumen} prefetch aria-current={enResumen ? "page" : undefined}>
             <Icono d={ICONO.resumen} />
             Resumen
+            <EstadoLink />
           </Link>
-          <Link href="/mi-campana/campanas" aria-current={pathname.startsWith("/mi-campana/campanas") || pathname.endsWith("/nueva") ? "page" : undefined}>
+          <Link href="/mi-campana/campanas" prefetch aria-current={pathname.startsWith("/mi-campana/campanas") || pathname.endsWith("/nueva") ? "page" : undefined}>
             <Icono d={ICONO.campanas} />
             Campañas
+            <EstadoLink />
           </Link>
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "establecimientos")} actual={enCampos} icono={ICONO.campos} etiqueta="Campos y lotes" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "cultivos")} actual={pathname.endsWith("/cultivos")} icono={ICONO.cultivos} etiqueta="Cultivos" />
@@ -161,24 +174,40 @@ export default function AppShell({
             <TemaToggle />
           </div>
         </header>
-        <div className="mc-content">{children}</div>
+        <div className="mc-content">
+          {navegando ? (
+            <div className="mc-carga-overlay" role="status" aria-live="polite">
+              <span className="mc-spinner" aria-hidden="true" />
+              Cargando...
+            </div>
+          ) : null}
+          {children}
+        </div>
       </div>
-      <nav className="mc-bottom-nav" aria-label="Secciones">
-        <Link href={hrefResumen} className={enResumen && !enCampos && !enCostos && !enComercializacion && !enResultados ? "on" : undefined}>
+      <nav
+        className="mc-bottom-nav"
+        aria-label="Secciones"
+        onClick={(evento) => {
+          const enlace = (evento.target as HTMLElement).closest("a");
+          const href = enlace?.getAttribute("href");
+          if (href && href.split("?")[0] !== pathname) setDestino(href);
+        }}
+      >
+        <Link href={hrefResumen} prefetch className={enResumen && !enCampos && !enCostos && !enComercializacion && !enResultados ? "on" : undefined}>
           <span className="mc-bx">
             <Icono d={ICONO.resumen} size={19} />
           </span>
           Resumen
         </Link>
         {activa ? (
-          <Link href={`/mi-campana/${activa}/establecimientos`} className={enCampos ? "on" : undefined}>
+          <Link href={`/mi-campana/${activa}/establecimientos`} prefetch className={enCampos ? "on" : undefined}>
             <span className="mc-bx">
               <Icono d={ICONO.campos} size={19} />
             </span>
             Campos
           </Link>
         ) : (
-          <Link href="/mi-campana/campanas">
+          <Link href="/mi-campana/campanas" prefetch>
             <span className="mc-bx">
               <Icono d={ICONO.campos} size={19} />
             </span>
@@ -186,14 +215,14 @@ export default function AppShell({
           </Link>
         )}
         {activa ? (
-          <Link href={`/mi-campana/${activa}/costos`} className={enCostos ? "on" : undefined}>
+          <Link href={`/mi-campana/${activa}/costos`} prefetch className={enCostos ? "on" : undefined}>
             <span className="mc-bx">
               <Icono d={ICONO.costos} size={19} />
             </span>
             Costos
           </Link>
         ) : (
-          <Link href="/mi-campana/campanas">
+          <Link href="/mi-campana/campanas" prefetch>
             <span className="mc-bx">
               <Icono d={ICONO.costos} size={19} />
             </span>
@@ -201,14 +230,14 @@ export default function AppShell({
           </Link>
         )}
         {activa ? (
-          <Link href={`/mi-campana/${activa}/resultados`} className={enResultados ? "on" : undefined}>
+          <Link href={`/mi-campana/${activa}/resultados`} prefetch className={enResultados ? "on" : undefined}>
             <span className="mc-bx">
               <Icono d={ICONO.resultados} size={19} />
             </span>
             Resultados
           </Link>
         ) : (
-          <Link href="/mi-campana/campanas">
+          <Link href="/mi-campana/campanas" prefetch>
             <span className="mc-bx">
               <Icono d={ICONO.resultados} size={19} />
             </span>
@@ -224,6 +253,11 @@ export default function AppShell({
       </nav>
     </div>
   );
+}
+
+function EstadoLink() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="mc-spinner mc-spinner-nav" aria-hidden="true" /> : null;
 }
 
 function LinkModulo({
@@ -246,9 +280,10 @@ function LinkModulo({
     );
   }
   return (
-    <Link href={href} aria-current={actual ? "page" : undefined}>
+    <Link href={href} prefetch aria-current={actual ? "page" : undefined}>
       <Icono d={icono} />
       {etiqueta}
+      <EstadoLink />
     </Link>
   );
 }

@@ -3,7 +3,7 @@ import { presentar } from "@/lib/economics/conversions";
 import type { TableroResumen as Tablero } from "@/lib/mi-campana/resumen";
 import CascadaResultado, { armarPasosCascada } from "./CascadaResultado";
 import ComparacionPresupuesto from "./ComparacionPresupuesto";
-import KpiStrip from "./KpiStrip";
+import KpisRt54 from "./KpisRt54";
 import TablaCampana from "./TablaCampana";
 
 const COLORES = ["#22C55E", "#EAB308", "#A3E635", "#38BDF8", "#A78BFA", "#F59E0B"];
@@ -39,26 +39,16 @@ export default function TableroResumen({
           {tablero.hectareas} ha · {tablero.campos || "s/d"} campos · {tablero.lotes || "s/d"} lotes
         </span>
       </div>
-      <KpiStrip
-        items={[
-          {
-            etiqueta: "Resultado operativo",
-            valor: tablero.resultado,
-            detalle: `${tablero.resultadoHa}${tablero.resultadoPct == null ? "" : ` · margen ${presentar(tablero.resultadoPct, 1)} % s/ ingresos`} · EBITDA operativo económico`,
-            icono: "tendencia",
-            hero: true,
-            anillo: tablero.resultadoPct,
-          },
-          {
-            etiqueta: "Resultado bruto",
-            valor: tablero.margen,
-            detalle: `${tablero.margenHa}${tablero.margenPct == null ? "" : ` · ${presentar(tablero.margenPct, 1)} % s/ ingresos`}`,
-            icono: "resultados",
-            barra: tablero.margenPct,
-          },
-          { etiqueta: "Ingresos", valor: tablero.ingresos, detalle: tablero.ingresosHa, icono: "billetera" },
-          { etiqueta: "Costos directos", valor: tablero.directos, detalle: tablero.directosHa, icono: "costos" },
-        ]}
+      <KpisRt54
+        hay={tablero.numeros.ingresos != null && (tablero.numeros.hectareas ?? 0) > 0}
+        hectareas={tablero.numeros.hectareas ?? 0}
+        ingresos={tablero.numeros.ingresos}
+        directos={tablero.numeros.directos}
+        alquiler={tablero.numeros.alquiler}
+        comercializacion={tablero.numeros.comercializacion}
+        indirectos={tablero.numeros.indirectos}
+        resultado={tablero.numeros.resultado}
+        resultadoPct={tablero.resultadoPct}
       />
       {nota ? <p className="mc-note">{nota}</p> : null}
       {tablero.comparacion ? <ComparacionPresupuesto comparacion={tablero.comparacion} /> : null}
