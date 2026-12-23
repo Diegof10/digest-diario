@@ -29,8 +29,8 @@ export default async function InicioCampana() {
     );
   }
   const ultima = campanas.find((campana) => campana.status !== "closed") ?? campanas[0];
-  const { lotes } = await cargarLotesSimulables(ultima.id);
-  const tablero = tableroCampana(lotes);
+  const { lotes, comercial } = await cargarLotesSimulables(ultima.id);
+  const tablero = tableroCampana(lotes, comercial);
   return (
     <>
       <TableroResumen

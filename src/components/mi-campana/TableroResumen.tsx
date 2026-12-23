@@ -12,11 +12,13 @@ export default function TableroResumen({
   campanaId,
   titulo,
   subtitulo,
+  nota,
 }: {
   tablero: Tablero;
   campanaId: string;
   titulo: string;
   subtitulo: string;
+  nota?: string | null;
 }) {
   const pasos = armarPasosCascada({
     ingresos: tablero.numeros.ingresos,
@@ -57,6 +59,7 @@ export default function TableroResumen({
           { etiqueta: "Costos directos", valor: tablero.directos, detalle: tablero.directosHa, icono: "costos" },
         ]}
       />
+      {nota ? <p className="mc-note">{nota}</p> : null}
       <div className="mc-grid-2">
         <CascadaResultado filas={pasos} />
         <section className="mc-panel">

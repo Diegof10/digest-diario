@@ -55,7 +55,7 @@ export function hrefResumenCampana(pathname: string, campanas: CampanaSelector[]
 export function hrefModuloCampana(
   pathname: string,
   campanas: CampanaSelector[],
-  seccion: "establecimientos" | "cultivos" | "costos" | "resultados" | "simulador",
+  seccion: "establecimientos" | "cultivos" | "costos" | "comercializacion" | "resultados" | "simulador",
 ): string | null {
   const id = idCampanaEnShell(pathname, campanas);
   return id ? `/mi-campana/${id}/${seccion}` : null;

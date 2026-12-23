@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { campanaTieneVentas, NOTA_PRECIO_COMERCIAL } from "@/lib/mi-campana/comercializacion";
 import { armarEstadoResultados, margenOperativoPct, NOTA_RT54 } from "@/lib/mi-campana/estado-resultados";
 import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
 import { lotesParaMotor, totalesMotor } from "@/lib/mi-campana/exportar-excel";
@@ -53,6 +54,7 @@ export type InformePdf = {
   }>;
   matriz: ReturnType<typeof matrizSensibilidad>;
   avisos: string[];
+  notaPrecio: string | null;
 };
 
 function numero(valor: number, decimales = 2): string {
@@ -143,8 +145,14 @@ export function armarInformePdf(datos: DatosExportacion): InformePdf {
       resultado: fila.resultado,
       margenPct: margenOperativoPct(fila.resultado, fila.ingreso),
     })),
-    matriz: matrizSensibilidad(lotesMotor, { metrica: "resultado_ha", costosPct: 0, alcance: { tipo: "campana" } }),
+    matriz: matrizSensibilidad(lotesMotor, {
+      metrica: "resultado_ha",
+      costosPct: 0,
+      alcance: { tipo: "campana" },
+      comercial: { ventas: datos.ventas ?? [], tasa: datos.tasa, lotesCampana: lotesMotor },
+    }),
     avisos: calculo.avisos,
+    notaPrecio: campanaTieneVentas(datos.ventas) ? NOTA_PRECIO_COMERCIAL : null,
   };
 }
 
@@ -258,6 +266,10 @@ export async function generarPdfCampana(datos: DatosExportacion): Promise<Buffer
     }
   }
   if (linea) texto(p1, linea, MARGEN, y, regular, 7.5, MUTED);
+  if (informe.notaPrecio) {
+    y -= 12;
+    texto(p1, informe.notaPrecio, MARGEN, y, regular, 7.5, MUTED);
+  }
   pie(p1, regular, 1);
 
   y = A4.alto - 48;

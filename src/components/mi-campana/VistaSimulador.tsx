@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { presentar } from "@/lib/economics/conversions";
 import { guardarEscenario } from "@/lib/mi-campana/acciones";
+import type { ContextoComercial } from "@/lib/mi-campana/comercializacion";
 import {
   AJUSTE_BASE,
   etiquetaAlcance,
@@ -29,12 +30,14 @@ export default function VistaSimulador({
   campanaId,
   cerrada,
   lotes,
+  comercial,
   avisoPesos,
   guardados,
 }: {
   campanaId: string;
   cerrada: boolean;
   lotes: LoteSimulable[];
+  comercial?: ContextoComercial | null;
   avisoPesos: string | null;
   guardados: { id: string; nombre: string; planId: string; rinde: number | null; precio: number | null; moneda: string | null }[];
 }) {
@@ -53,17 +56,20 @@ export default function VistaSimulador({
   const [celda, setCelda] = useState<CeldaSensibilidad | null>(null);
   const [ajuste, setAjuste] = useState<AjusteEscenario>(AJUSTE_BASE);
   const [borrador, setBorrador] = useState({ rindePct: "0", precioPct: "0", costosPct: "0" });
-  const matriz = useMemo(() => matrizSensibilidad(lotes, { costosPct, metrica, alcance }), [lotes, costosPct, metrica, alcance]);
+  const matriz = useMemo(() => matrizSensibilidad(lotes, { costosPct, metrica, alcance, comercial }), [lotes, costosPct, metrica, alcance, comercial]);
   const filtrados = useMemo(() => filtrarLotes(lotes, alcance), [lotes, alcance]);
   const activa = celda ?? matriz.base;
   const loteGuardar = filtrados.find((lote) => lote.planId) ?? lotes.find((lote) => lote.planId);
   const error = validarAjuste(borrador);
-  const puntual = useMemo(() => simularCampana(filtrados, ajuste), [filtrados, ajuste]);
+  const puntual = useMemo(() => simularCampana(filtrados, ajuste, comercial ? { ...comercial, lotesCampana: lotes } : null), [filtrados, ajuste, comercial, lotes]);
   const sinAjuste = ajuste.rindePct === 0 && ajuste.precioPct === 0 && ajuste.costosPct === 0;
 
   return (
     <div className="mc-sim">
       {avisoPesos ? <p className="mc-note">{avisoPesos}</p> : null}
+      {comercial && comercial.ventas.length > 0 ? (
+        <p className="mc-note">Las toneladas con precio cerrado no se mueven con el precio simulado. El remanente y lo que está a fijar sí. El alquiler en qq/ha sigue el precio de mercado simulado.</p>
+      ) : null}
       <section className="mc-sim-controles">
         <div className="mc-sim-alcance">
           <span className="mc-sim-kicker">Alcance</span>

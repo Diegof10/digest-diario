@@ -26,6 +26,7 @@ describe("seguridad defensiva de Mi Campaña", () => {
       "src/app/mi-campana/(panel)/[id]/establecimientos/page.tsx",
       "src/app/mi-campana/(panel)/[id]/cultivos/page.tsx",
       "src/app/mi-campana/(panel)/[id]/costos/page.tsx",
+      "src/app/mi-campana/(panel)/[id]/comercializacion/page.tsx",
       "src/lib/mi-campana/cargar-campana.ts",
     ];
     for (const pagina of paginas) {
@@ -65,5 +66,16 @@ describe("seguridad defensiva de Mi Campaña", () => {
     assert.equal(acciones.includes('form.get("user_id")'), false);
     assert.equal(acciones.includes('form.get("userId")'), false);
     assert.match(acciones, /eq\("user_id", userId\)/);
+  });
+
+  it("las acciones de comercialización usan la sesión y no un user_id del formulario", () => {
+    const acciones = readFileSync(join(process.cwd(), "src/lib/mi-campana/acciones-comercializacion.ts"), "utf8");
+    assert.match(acciones, /asegurarPerfil/);
+    assert.equal(acciones.includes('form.get("user_id")'), false);
+    assert.match(acciones, /eq\("user_id", userId\)/);
+    const migracion = readFileSync(join(process.cwd(), "supabase/migrations/20261223180000_comercializacion_ventas.sql"), "utf8");
+    assert.match(migracion, /force row level security/);
+    assert.match(migracion, /reject_if_closed/);
+    assert.match(migracion, /campaign_sales/);
   });
 });

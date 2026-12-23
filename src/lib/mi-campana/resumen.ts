@@ -1,4 +1,5 @@
 import { presentar } from "@/lib/economics/conversions";
+import { aplicarPrecioComercial, type ContextoComercial } from "./comercializacion";
 import { armarResultados, type FilaResultado } from "./operacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "./simulador";
 
@@ -78,8 +79,8 @@ const SIN_DATO: TableroResumen = {
   porLote: [],
 };
 
-export function indicadoresUltimaCampana(lotes: LoteSimulable[]): IndicadoresResumen {
-  const tablero = tableroCampana(lotes);
+export function indicadoresUltimaCampana(lotes: LoteSimulable[], comercial?: ContextoComercial | null): IndicadoresResumen {
+  const tablero = tableroCampana(lotes, comercial);
   return {
     hectareas: tablero.hectareas,
     margen: tablero.margen,
@@ -89,18 +90,19 @@ export function indicadoresUltimaCampana(lotes: LoteSimulable[]): IndicadoresRes
   };
 }
 
-export function tableroCampana(lotes: LoteSimulable[]): TableroResumen {
+export function tableroCampana(lotes: LoteSimulable[], comercial?: ContextoComercial | null): TableroResumen {
   if (lotes.length === 0) return SIN_DATO;
+  const conPrecio = aplicarPrecioComercial(lotes, comercial ? { ...comercial, lotesCampana: comercial.lotesCampana ?? lotes } : null);
   const campos = new Set(lotes.map((lote) => lote.campo).filter(Boolean)).size;
   const propiaHa = lotes.filter((lote) => lote.tenencia === "own").reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
   const alquiladaHa = lotes.filter((lote) => lote.tenencia === "rented").reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
   if (lotes.some((lote) => lote.hectareas == null || !(lote.hectareas > 0))) {
     return { ...SIN_DATO, campos, lotes: lotes.length, propiaHa, alquiladaHa };
   }
-  const hectareas = lotes.reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
-  const usaRubros = lotes.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
-  const calculo = armarResultados(lotes.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote)));
-  if (calculo.filas.length === 0 || calculo.avisos.length > 0 || calculo.filas.length !== lotes.length) {
+  const hectareas = conPrecio.reduce((suma, lote) => suma + (lote.hectareas ?? 0), 0);
+  const usaRubros = conPrecio.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  const calculo = armarResultados(conPrecio.map((lote) => aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote)));
+  if (calculo.filas.length === 0 || calculo.avisos.length > 0 || calculo.filas.length !== conPrecio.length) {
     return {
       ...SIN_DATO,
       hectareas: presentar(hectareas, 2),

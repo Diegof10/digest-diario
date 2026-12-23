@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { ETIQUETA_CLASIFICACION, REFERENCIA, tarifaCortoUsada, type CultivoClave } from "@/lib/mi-campana/estructura";
+import { aplicarPrecioComercial, campanaTieneVentas, NOTA_PRECIO_COMERCIAL } from "@/lib/mi-campana/comercializacion";
 import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
 import { armarResultados } from "@/lib/mi-campana/operacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
@@ -133,6 +134,27 @@ function armarParametros(hoja: ExcelJS.Worksheet, datos: DatosExportacion) {
 
 type RangoLotes = { primera: number; ultima: number; total: number };
 
+function lotesConPrecioEfectivo(datos: DatosExportacion) {
+  const ventas = datos.ventas ?? [];
+  if (!campanaTieneVentas(ventas)) return datos.lotes;
+  const comerciales = datos.lotes.map((lote) => ({
+    id: lote.id,
+    cropId: lote.cropId ?? lote.cultivo,
+    cultivo: lote.cultivo,
+    hectareas: lote.hectareas,
+    rindeQqHa: lote.rindeQqHa,
+    precio: lote.precio,
+    monedaPrecio: lote.monedaPrecio,
+    tasaPrecio: lote.monedaPrecio === "ARS" ? datos.tasa : null,
+  }));
+  const efectivos = aplicarPrecioComercial(comerciales, { ventas, tasa: datos.tasa, lotesCampana: comerciales });
+  return datos.lotes.map((lote, indice) => {
+    const efectivo = efectivos[indice];
+    if (!efectivo || (efectivo.precio === lote.precio && efectivo.monedaPrecio === lote.monedaPrecio)) return lote;
+    return { ...lote, precio: efectivo.precio, monedaPrecio: efectivo.monedaPrecio };
+  });
+}
+
 function armarLotes(hoja: ExcelJS.Worksheet, datos: DatosExportacion): RangoLotes {
   prepararHoja(hoja, [22, 18, 14, 10, 12, 12, 12, 12, 12, 12, 10, 12, 16, 12, 12, 12, 12, 14, 14, 12, 16]);
   hoja.getCell("A1").value = "Lotes y producción";
@@ -164,7 +186,8 @@ function armarLotes(hoja: ExcelJS.Worksheet, datos: DatosExportacion): RangoLote
   encabezado(hoja.getRow(2));
 
   const primera = 3;
-  datos.lotes.forEach((lote, i) => {
+  const lotesHoja = lotesConPrecioEfectivo(datos);
+  lotesHoja.forEach((lote, i) => {
     const fila = primera + i;
     const row = hoja.getRow(fila);
     if (i % 2 === 1) row.eachCell({ includeEmpty: true }, (celda) => {
@@ -543,6 +566,11 @@ function armarResumen(
     "Estructura basada en RT 54 (NUA FACPCE). Antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja.";
   hoja.getCell("A26").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
   hoja.mergeCells("A26:D26");
+  if (campanaTieneVentas(datos.ventas)) {
+    hoja.getCell("A27").value = NOTA_PRECIO_COMERCIAL;
+    hoja.getCell("A27").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
+    hoja.mergeCells("A27:D27");
+  }
 
   hoja.getRow(28).values = ["Cultivo", "Ha", "Ingreso USD"];
   encabezado(hoja.getRow(28), PIZARRA);
@@ -573,6 +601,7 @@ export function lotesParaMotor(datos: DatosExportacion): LoteSimulable[] {
       nombre: lote.nombre,
       campo: lote.campo,
       hectareas: lote.hectareas,
+      cropId: lote.cropId ?? lote.cultivo,
       cultivo: lote.cultivo,
       tenencia: lote.tenencia,
       rindeQqHa: lote.rindeQqHa,
@@ -637,7 +666,17 @@ export function lotesParaMotor(datos: DatosExportacion): LoteSimulable[] {
 }
 
 export function totalesMotor(datos: DatosExportacion) {
-  return armarResultados(lotesParaMotor(datos));
+  const mercado = lotesParaMotor(datos);
+  const ventas = datos.ventas ?? [];
+  if (ventas.length === 0) return armarResultados(mercado);
+  const conPrecio = aplicarPrecioComercial(mercado, { ventas, tasa: datos.tasa, lotesCampana: mercado });
+  const usaRubros = conPrecio.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  return armarResultados(
+    conPrecio.map((lote) => {
+      const aplicado = aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote);
+      return { ...aplicado, indirectos: lote.indirectos };
+    }),
+  );
 }
 
 export { HOJA_RESUMEN, HOJA_LOTES, HOJA_ESTRUCTURA, HOJA_COMERCIAL, HOJA_INDIRECTOS, HOJA_PARAMETROS };

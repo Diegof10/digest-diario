@@ -4,7 +4,7 @@ import { cargarCampana, cargarLotesSimulables } from "@/lib/mi-campana/cargar-ca
 
 export default async function SimuladorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { campana, lotes, tasaGeneral, planesArs } = await cargarLotesSimulables(id);
+  const { campana, lotes, tasaGeneral, planesArs, comercial } = await cargarLotesSimulables(id);
   const { supabase } = await cargarCampana(id);
   const { data: escenarios } = await supabase
     .from("scenarios")
@@ -18,6 +18,7 @@ export default async function SimuladorPage({ params }: { params: Promise<{ id: 
         campanaId={id}
         cerrada={campana.estado === "closed"}
         lotes={lotes}
+        comercial={comercial}
         avisoPesos={
           planesArs
             ? tasaGeneral

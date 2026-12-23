@@ -47,6 +47,7 @@ export default function AppShell({
   const enResumen = pathname === "/mi-campana" || /^\/mi-campana\/[^/]+$/.test(pathname);
   const enCampos = pathname.endsWith("/establecimientos");
   const enCostos = pathname.endsWith("/costos");
+  const enComercializacion = pathname.endsWith("/comercializacion");
   const enResultados = pathname.endsWith("/resultados");
   const valorSelector = idEnRuta ?? (pathname === "/mi-campana" ? activa ?? "" : "");
 
@@ -85,7 +86,7 @@ export default function AppShell({
             onChange={(evento) => {
               const id = evento.target.value;
               if (!id) return;
-              const seccion = pathname.match(/\/(establecimientos|cultivos|costos|resultados|simulador)\/?$/)?.[1];
+              const seccion = pathname.match(/\/(establecimientos|cultivos|costos|comercializacion|resultados|simulador)\/?$/)?.[1];
               const destino = seccion ? `/mi-campana/${id}/${seccion}` : `/mi-campana/${id}`;
               router.push(destino);
               cerrarMenu();
@@ -125,6 +126,7 @@ export default function AppShell({
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "establecimientos")} actual={enCampos} icono={ICONO.campos} etiqueta="Campos y lotes" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "cultivos")} actual={pathname.endsWith("/cultivos")} icono={ICONO.cultivos} etiqueta="Cultivos" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "costos")} actual={enCostos} icono={ICONO.costos} etiqueta="Costos" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "comercializacion")} actual={enComercializacion} icono={ICONO.comercializacion} etiqueta="Comercialización" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "resultados")} actual={enResultados} icono={ICONO.resultados} etiqueta="Resultados" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador")} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
         </nav>
@@ -162,7 +164,7 @@ export default function AppShell({
         <div className="mc-content">{children}</div>
       </div>
       <nav className="mc-bottom-nav" aria-label="Secciones">
-        <Link href={hrefResumen} className={enResumen && !enCampos && !enCostos && !enResultados ? "on" : undefined}>
+        <Link href={hrefResumen} className={enResumen && !enCampos && !enCostos && !enComercializacion && !enResultados ? "on" : undefined}>
           <span className="mc-bx">
             <Icono d={ICONO.resumen} size={19} />
           </span>
