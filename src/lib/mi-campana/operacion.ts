@@ -181,6 +181,7 @@ export type LoteResultado = {
   nombre: string;
   campo: string;
   hectareas: number | null;
+  cropId?: string | null;
   cultivo: string | null;
   tenencia: "own" | "rented";
   rindeQqHa: number | null;

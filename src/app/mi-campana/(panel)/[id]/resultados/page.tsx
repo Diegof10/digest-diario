@@ -2,14 +2,18 @@ import CascadaResultado, { armarPasosCascada, NOTA_EBITDA } from "@/components/m
 import KpiStrip from "@/components/mi-campana/KpiStrip";
 import TablaResultados from "@/components/mi-campana/TablaResultados";
 import { presentar } from "@/lib/economics/conversions";
+import ComparacionPresupuesto from "@/components/mi-campana/ComparacionPresupuesto";
+import { campanaTieneVentas, NOTA_ESTIMADO_INTACTO } from "@/lib/mi-campana/comercializacion";
 import { cargarLotesSimulables, lotesConEstructura } from "@/lib/mi-campana/cargar-campana";
 import { armarResultados } from "@/lib/mi-campana/operacion";
+import { tableroCampana } from "@/lib/mi-campana/resumen";
 import TablaCampana from "@/components/mi-campana/TablaCampana";
 
 export default async function ResultadosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { campana, lotes, tasaGeneral, planesArs } = await cargarLotesSimulables(id);
+  const { campana, lotes, tasaGeneral, planesArs, ventas, comercial } = await cargarLotesSimulables(id);
   const calculo = armarResultados(lotesConEstructura(lotes));
+  const tablero = tableroCampana(lotes, comercial);
   const avisos = [...calculo.avisos];
   if (planesArs) {
     avisos.unshift(
@@ -63,6 +67,12 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
       />
       <CascadaResultado filas={pasos} />
       <p className="mc-note">Moneda de la campaña: {campana.moneda}. {NOTA_EBITDA}</p>
+      {campanaTieneVentas(ventas) && tablero.comparacion ? (
+        <>
+          <p className="mc-note">{NOTA_ESTIMADO_INTACTO}</p>
+          <ComparacionPresupuesto comparacion={tablero.comparacion} />
+        </>
+      ) : null}
       <TablaResultados filas={calculo.filas} avisos={avisos} />
       {calculo.porCultivo.length > 0 ? (
         <section className="mc-panel">

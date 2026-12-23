@@ -19,6 +19,7 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
   if (pathname.endsWith("/establecimientos")) return "Campos y lotes";
   if (pathname.endsWith("/cultivos")) return "Cultivos";
   if (pathname.endsWith("/costos")) return "Costos";
+  if (pathname.endsWith("/comercializacion")) return "Comercialización";
   if (pathname.endsWith("/resultados")) return "Resultados";
   if (pathname.endsWith("/simulador")) return "Simulador";
   if (pathname.endsWith("/campanas") || pathname.endsWith("/nueva")) return "Campañas";
@@ -29,7 +30,7 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
 export function accionPrimaria(pathname: string): { href: string; etiqueta: string } | null {
   const campos = pathname.match(/^\/mi-campana\/([^/]+)\/establecimientos\/?$/);
   if (campos) return { href: `/mi-campana/${campos[1]}/establecimientos?panel=campo`, etiqueta: "+ Nuevo campo" };
-  if (/\/cultivos\/?$/.test(pathname) || /\/costos\/?$/.test(pathname)) return null;
+  if (/\/cultivos\/?$/.test(pathname) || /\/costos\/?$/.test(pathname) || /\/comercializacion\/?$/.test(pathname)) return null;
   if (/\/resultados\/?$/.test(pathname) || /\/simulador\/?$/.test(pathname)) return null;
   const detalle = pathname.match(/^\/mi-campana\/([^/]+)\/?$/);
   if (detalle && !["campanas", "nueva", "ingresar"].includes(detalle[1])) {

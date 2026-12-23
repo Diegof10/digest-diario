@@ -22,7 +22,8 @@ export default async function NuevaCampana() {
     fin: campana.end_date,
     moneda: campana.base_currency,
   }));
-  const tablero = filas.length === 0 ? null : tableroCampana((await cargarLotesSimulables(filas[0].id)).lotes);
+  const cargada = filas.length === 0 ? null : await cargarLotesSimulables(filas[0].id);
+  const tablero = cargada ? tableroCampana(cargada.lotes, cargada.comercial) : null;
   const indicadores = tablero
     ? {
         hectareas: tablero.hectareas,

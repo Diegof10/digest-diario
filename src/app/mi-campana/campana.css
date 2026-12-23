@@ -1643,6 +1643,97 @@ button.mc-chip {
   }
 }
 
+.mc-venta-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 14px;
+  flex-wrap: wrap;
+}
+
+.mc-venta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mc-venta-card-body {
+  padding: 0 16px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.mc-venta-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--mc-surface-2);
+  overflow: hidden;
+  border: 1px solid var(--mc-border);
+}
+
+.mc-venta-bar i {
+  display: block;
+  height: 100%;
+  background: var(--mc-accent);
+}
+
+.mc-venta-bar-3 {
+  display: flex;
+}
+
+.mc-venta-bar-3 i.cerrado {
+  background: var(--mc-accent);
+}
+
+.mc-venta-bar-3 i.afijar {
+  background: var(--mc-amber);
+}
+
+.mc-venta-saldo {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.mc-venta-desglose {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.mc-venta-desglose dt {
+  color: var(--mc-muted);
+  font-size: 11px;
+}
+
+.mc-venta-desglose dd {
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-venta-filtros,
+.mc-venta-cantidad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 16px 12px;
+}
+
+.mc-form .mc-venta-cantidad {
+  padding: 0;
+}
+
+@media (max-width: 720px) {
+  .mc-venta-filtros,
+  .mc-venta-cantidad,
+  .mc-venta-desglose {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mc-side {
     transition: none;

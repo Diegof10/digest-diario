@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { presentar } from "@/lib/economics/conversions";
 import { guardarEscenario } from "@/lib/mi-campana/acciones";
+import type { ContextoComercial } from "@/lib/mi-campana/comercializacion";
 import {
   AJUSTE_BASE,
   etiquetaAlcance,
@@ -16,6 +17,7 @@ import {
   type CeldaSensibilidad,
   type LoteSimulable,
   type MetricaSensibilidad,
+  type ModoSimulacion,
 } from "@/lib/mi-campana/simulador";
 import Formulario from "./Formulario";
 
@@ -29,12 +31,14 @@ export default function VistaSimulador({
   campanaId,
   cerrada,
   lotes,
+  comercial,
   avisoPesos,
   guardados,
 }: {
   campanaId: string;
   cerrada: boolean;
   lotes: LoteSimulable[];
+  comercial?: ContextoComercial | null;
   avisoPesos: string | null;
   guardados: { id: string; nombre: string; planId: string; rinde: number | null; precio: number | null; moneda: string | null }[];
 }) {
@@ -53,18 +57,51 @@ export default function VistaSimulador({
   const [celda, setCelda] = useState<CeldaSensibilidad | null>(null);
   const [ajuste, setAjuste] = useState<AjusteEscenario>(AJUSTE_BASE);
   const [borrador, setBorrador] = useState({ rindePct: "0", precioPct: "0", costosPct: "0" });
-  const matriz = useMemo(() => matrizSensibilidad(lotes, { costosPct, metrica, alcance }), [lotes, costosPct, metrica, alcance]);
+  const [modo, setModo] = useState<ModoSimulacion>("estimado");
+  const hayVentas = Boolean(comercial && comercial.ventas.length > 0);
+  const modoActivo: ModoSimulacion = hayVentas ? modo : "estimado";
+  const matriz = useMemo(
+    () => matrizSensibilidad(lotes, { costosPct, metrica, alcance, comercial, modo: modoActivo }),
+    [lotes, costosPct, metrica, alcance, comercial, modoActivo],
+  );
   const filtrados = useMemo(() => filtrarLotes(lotes, alcance), [lotes, alcance]);
   const activa = celda ?? matriz.base;
   const loteGuardar = filtrados.find((lote) => lote.planId) ?? lotes.find((lote) => lote.planId);
   const error = validarAjuste(borrador);
-  const puntual = useMemo(() => simularCampana(filtrados, ajuste), [filtrados, ajuste]);
+  const puntual = useMemo(
+    () => simularCampana(filtrados, ajuste, comercial ? { ...comercial, lotesCampana: lotes } : null, modoActivo),
+    [filtrados, ajuste, comercial, lotes, modoActivo],
+  );
   const sinAjuste = ajuste.rindePct === 0 && ajuste.precioPct === 0 && ajuste.costosPct === 0;
 
   return (
     <div className="mc-sim">
       {avisoPesos ? <p className="mc-note">{avisoPesos}</p> : null}
       <section className="mc-sim-controles">
+        <div className="mc-sim-alcance">
+          <span className="mc-sim-kicker">Modo</span>
+          <div className="mc-sim-chips">
+            <button type="button" className={modoActivo === "estimado" ? "on" : undefined} onClick={() => setModo("estimado")}>
+              Estimado (100% abierto)
+            </button>
+            <button
+              type="button"
+              className={modoActivo === "posicion" ? "on" : undefined}
+              onClick={() => setModo("posicion")}
+              disabled={!hayVentas}
+            >
+              Posición actual (Real + remanente)
+            </button>
+          </div>
+          <p className="mc-note">
+            {hayVentas
+              ? modoActivo === "posicion"
+                ? "Las toneladas con precio cerrado quedan firmes. Solo el disponible y lo que está a fijar siguen el precio simulado."
+                : "Simula toda la producción contra el precio presupuestado. El Estimado no cambia por las ventas."
+              : "Sin ventas cargadas, la simulación usa el precio presupuestado."}{" "}
+            El alquiler en qq/ha sigue el precio de mercado simulado.
+          </p>
+        </div>
         <div className="mc-sim-alcance">
           <span className="mc-sim-kicker">Alcance</span>
           <div className="mc-sim-chips">

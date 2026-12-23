@@ -10,6 +10,7 @@ import {
 } from "@/lib/mi-campana/estructura";
 import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
 import type { CampanaCargada } from "@/lib/mi-campana/cargar-campana";
+import { ventaDesdeFila, type VentaGrano } from "@/lib/mi-campana/comercializacion";
 import { esUuid } from "@/lib/mi-campana/validar";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -17,6 +18,7 @@ export type LoteExportacion = {
   id: string;
   nombre: string;
   campo: string;
+  cropId?: string | null;
   cultivo: string | null;
   cultivoClave: CultivoClave | null;
   hectareas: number | null;
@@ -65,6 +67,7 @@ export type DatosExportacion = {
   lotes: LoteExportacion[];
   estructuras: EstructuraExportacion[];
   indirectos: IndirectoExportacion[];
+  ventas?: VentaGrano[];
   exportadoEn: Date;
 };
 
@@ -148,6 +151,12 @@ export async function cargarDatosExportacion(
     .select("cost_id, campaign_field_id, allocated_hectares, allocation_percent, basis_production_qq")
     .eq("campaign_id", campanaId)
     .is("deleted_at", null);
+  const { data: ventasDb } = await supabase
+    .from("campaign_sales")
+    .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+    .eq("campaign_id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null);
 
   const nombresCampo = new Map((campos ?? []).map((campo) => [campo.id, campo.name]));
   const nombresCultivo = new Map((cultivos ?? []).map((cultivo) => [cultivo.id, cultivo.name]));
@@ -173,6 +182,7 @@ export async function cargarDatosExportacion(
       id: lote.id,
       nombre: lote.name,
       campo: nombresCampo.get(lote.campaign_farm_id) ?? "",
+      cropId: plan?.crop_id ?? null,
       cultivo,
       cultivoClave: claveCultivoNombre(cultivo),
       hectareas: lote.hectares == null ? null : Number(lote.hectares),
@@ -274,6 +284,10 @@ export async function cargarDatosExportacion(
     lotes: lotesExport,
     estructuras,
     indirectos,
+    ventas: (ventasDb ?? []).flatMap((fila) => {
+      const venta = ventaDesdeFila(fila);
+      return venta ? [venta] : [];
+    }),
     exportadoEn: ahora,
   };
 }

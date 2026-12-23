@@ -2,6 +2,7 @@ import Link from "next/link";
 import { presentar } from "@/lib/economics/conversions";
 import type { TableroResumen as Tablero } from "@/lib/mi-campana/resumen";
 import CascadaResultado, { armarPasosCascada } from "./CascadaResultado";
+import ComparacionPresupuesto from "./ComparacionPresupuesto";
 import KpiStrip from "./KpiStrip";
 import TablaCampana from "./TablaCampana";
 
@@ -12,11 +13,13 @@ export default function TableroResumen({
   campanaId,
   titulo,
   subtitulo,
+  nota,
 }: {
   tablero: Tablero;
   campanaId: string;
   titulo: string;
   subtitulo: string;
+  nota?: string | null;
 }) {
   const pasos = armarPasosCascada({
     ingresos: tablero.numeros.ingresos,
@@ -57,6 +60,8 @@ export default function TableroResumen({
           { etiqueta: "Costos directos", valor: tablero.directos, detalle: tablero.directosHa, icono: "costos" },
         ]}
       />
+      {nota ? <p className="mc-note">{nota}</p> : null}
+      {tablero.comparacion ? <ComparacionPresupuesto comparacion={tablero.comparacion} /> : null}
       <div className="mc-grid-2">
         <CascadaResultado filas={pasos} />
         <section className="mc-panel">

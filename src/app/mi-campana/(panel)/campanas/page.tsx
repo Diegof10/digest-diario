@@ -38,8 +38,8 @@ async function leerCampanas() {
     };
   }
   const ultima = filas[0];
-  const { lotes } = await cargarLotesSimulables(ultima.id);
-  const tablero = tableroCampana(lotes);
+  const { lotes, comercial } = await cargarLotesSimulables(ultima.id);
+  const tablero = tableroCampana(lotes, comercial);
   return {
     filas,
     indicadores: {

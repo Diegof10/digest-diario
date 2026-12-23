@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { campanaTieneVentas, NOTA_ESTIMADO_INTACTO } from "@/lib/mi-campana/comercializacion";
 import { armarEstadoResultados, margenOperativoPct, NOTA_RT54 } from "@/lib/mi-campana/estado-resultados";
 import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
-import { lotesParaMotor, totalesMotor } from "@/lib/mi-campana/exportar-excel";
+import { lotesParaMotor, totalesMotor, totalesProyectados } from "@/lib/mi-campana/exportar-excel";
 import { etiquetaPaso, matrizSensibilidad } from "@/lib/mi-campana/simulador";
 import type { FilaResultado } from "@/lib/mi-campana/operacion";
 
@@ -53,6 +54,16 @@ export type InformePdf = {
   }>;
   matriz: ReturnType<typeof matrizSensibilidad>;
   avisos: string[];
+  notaPrecio: string | null;
+  comparacion: {
+    estimadoIngresos: number;
+    proyectadoIngresos: number;
+    estimadoResultado: number;
+    proyectadoResultado: number;
+    desvioIngresos: number;
+    desvioResultado: number;
+    desvioPct: number | null;
+  } | null;
 };
 
 function numero(valor: number, decimales = 2): string {
@@ -143,8 +154,30 @@ export function armarInformePdf(datos: DatosExportacion): InformePdf {
       resultado: fila.resultado,
       margenPct: margenOperativoPct(fila.resultado, fila.ingreso),
     })),
-    matriz: matrizSensibilidad(lotesMotor, { metrica: "resultado_ha", costosPct: 0, alcance: { tipo: "campana" } }),
+    matriz: matrizSensibilidad(lotesMotor, {
+      metrica: "resultado_ha",
+      costosPct: 0,
+      alcance: { tipo: "campana" },
+    }),
     avisos: calculo.avisos,
+    notaPrecio: campanaTieneVentas(datos.ventas) ? NOTA_ESTIMADO_INTACTO : null,
+    comparacion: campanaTieneVentas(datos.ventas)
+      ? (() => {
+          const proyectado = totalesProyectados(datos);
+          const proyectadoIngresos = proyectado.filas.reduce((suma, fila) => suma + fila.ingreso, 0);
+          const proyectadoResultado = proyectado.filas.reduce((suma, fila) => suma + fila.resultado, 0);
+          const desvioIngresos = proyectadoIngresos - ingresos;
+          return {
+            estimadoIngresos: ingresos,
+            proyectadoIngresos,
+            estimadoResultado: resultado,
+            proyectadoResultado,
+            desvioIngresos,
+            desvioResultado: proyectadoResultado - resultado,
+            desvioPct: ingresos === 0 ? null : desvioIngresos / ingresos,
+          };
+        })()
+      : null,
   };
 }
 
@@ -258,9 +291,39 @@ export async function generarPdfCampana(datos: DatosExportacion): Promise<Buffer
     }
   }
   if (linea) texto(p1, linea, MARGEN, y, regular, 7.5, MUTED);
+  if (informe.notaPrecio) {
+    y -= 12;
+    texto(p1, informe.notaPrecio, MARGEN, y, regular, 7.5, MUTED);
+  }
   pie(p1, regular, 1);
 
   y = A4.alto - 48;
+  if (informe.comparacion) {
+    texto(p2, "Estimado vs Proyectado (Real + MtM)", MARGEN, y, bold, 12, VERDE);
+    y -= 16;
+    const c = informe.comparacion;
+    const filasCmp = [
+      ["Ingresos", c.estimadoIngresos, c.proyectadoIngresos, c.desvioIngresos],
+      ["Resultado operativo", c.estimadoResultado, c.proyectadoResultado, c.desvioResultado],
+    ] as const;
+    texto(p2, "Concepto", MARGEN, y, bold, 8, MUTED);
+    derecha(p2, "Estimado", 280, y, bold, 8, MUTED);
+    derecha(p2, "Proyectado", 400, y, bold, 8, MUTED);
+    derecha(p2, "Desvío", A4.ancho - MARGEN, y, bold, 8, MUTED);
+    y -= 14;
+    for (const fila of filasCmp) {
+      texto(p2, fila[0], MARGEN, y, regular, 8);
+      derecha(p2, numero(fila[1]), 280, y, regular, 8);
+      derecha(p2, numero(fila[2]), 400, y, regular, 8);
+      derecha(p2, `${fila[3] > 0 ? "+" : ""}${numero(fila[3])}`, A4.ancho - MARGEN, y, regular, 8, fila[3] < 0 ? NEG : VERDE);
+      y -= 13;
+    }
+    if (c.desvioPct != null) {
+      texto(p2, `Desvío de ingresos ${c.desvioPct > 0 ? "+" : ""}${numero(c.desvioPct * 100, 1)} %`, MARGEN, y, regular, 8, MUTED);
+      y -= 14;
+    }
+    y -= 8;
+  }
   texto(p2, "Rentabilidad por cultivo", MARGEN, y, bold, 14, VERDE);
   y -= 18;
   p2.drawRectangle({ x: MARGEN, y: y - 6, width: A4.ancho - MARGEN * 2, height: 18, color: SLATE });
@@ -304,7 +367,7 @@ export async function generarPdfCampana(datos: DatosExportacion): Promise<Buffer
   y -= 12;
   texto(p2, "Matriz de sensibilidad 9×9 · Resultado operativo USD/ha", MARGEN, y, bold, 12, VERDE);
   y -= 14;
-  texto(p2, "Rinde \\ Precio, de −20 % a +20 % en pasos de 5 %. Campaña completa.", MARGEN, y, regular, 8, MUTED);
+  texto(p2, "Estimado (100% abierto). Rinde \\ Precio, de −20 % a +20 % en pasos de 5 %. Campaña completa.", MARGEN, y, regular, 8, MUTED);
   y -= 16;
   const pasos = informe.matriz.pasos;
   const celdaW = 52;

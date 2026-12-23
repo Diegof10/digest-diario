@@ -9,6 +9,7 @@ import {
 } from "@/lib/mi-campana/estructura";
 import type { LoteResultado } from "@/lib/mi-campana/operacion";
 import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
+import { ventaDesdeFila, type ContextoComercial, type VentaGrano } from "@/lib/mi-campana/comercializacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
 import { esUuid } from "@/lib/mi-campana/validar";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -54,6 +55,8 @@ export async function cargarLotesSimulables(id: string): Promise<{
   lotes: LoteSimulable[];
   tasaGeneral: TasaCambio | null;
   planesArs: boolean;
+  ventas: VentaGrano[];
+  comercial: ContextoComercial;
 }> {
   const { supabase, userId, campana } = await cargarCampana(id);
   const { data: campos } = await supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null);
@@ -103,6 +106,13 @@ export async function cargarLotesSimulables(id: string): Promise<{
     .eq("campaign_id", id)
     .eq("user_id", userId)
     .is("deleted_at", null);
+  const { data: ventasDb } = await supabase
+    .from("campaign_sales")
+    .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+    .eq("campaign_id", id)
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+    .order("sale_date", { ascending: false });
   const nombresCampo = new Map((campos ?? []).map((campo) => [campo.id, campo.name]));
   const nombresCultivo = new Map((cultivos ?? []).map((cultivo) => [cultivo.id, cultivo.name]));
   const costosPorId = new Map((costos ?? []).map((costo) => [costo.id, costo]));
@@ -159,6 +169,7 @@ export async function cargarLotesSimulables(id: string): Promise<{
       nombre: lote.name,
       campo: nombresCampo.get(lote.campaign_farm_id) ?? "",
       hectareas: lote.hectares == null ? null : Number(lote.hectares),
+      cropId: plan?.crop_id ?? null,
       cultivo,
       tenencia: lote.tenure_type === "rented" ? "rented" : "own",
       rindeQqHa: plan?.expected_yield == null ? null : Number(plan.expected_yield),
@@ -205,11 +216,18 @@ export async function cargarLotesSimulables(id: string): Promise<{
     };
   });
   const usaRubros = lotesSimulables.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  const lotesListos = usaRubros ? lotesSimulables.map((lote) => ({ ...lote, directos: [] })) : lotesSimulables;
+  const ventas = (ventasDb ?? []).flatMap((fila) => {
+    const venta = ventaDesdeFila(fila);
+    return venta ? [venta] : [];
+  });
   return {
     campana,
-    lotes: usaRubros ? lotesSimulables.map((lote) => ({ ...lote, directos: [] })) : lotesSimulables,
+    lotes: lotesListos,
     tasaGeneral,
     planesArs: (planes ?? []).some((plan) => plan.price_currency === "ARS"),
+    ventas,
+    comercial: { ventas, tasa: tasaGeneral, lotesCampana: lotesListos },
   };
 }
 

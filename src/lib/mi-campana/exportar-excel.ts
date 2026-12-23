@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { ETIQUETA_CLASIFICACION, REFERENCIA, tarifaCortoUsada, type CultivoClave } from "@/lib/mi-campana/estructura";
+import { aplicarPrecioProyectado, campanaTieneVentas } from "@/lib/mi-campana/comercializacion";
 import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
 import { armarResultados } from "@/lib/mi-campana/operacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
@@ -18,6 +19,7 @@ const HOJA_ESTRUCTURA = "Estructura de Costos";
 const HOJA_COMERCIAL = "Comercialización y Fletes";
 const HOJA_INDIRECTOS = "Costos Indirectos";
 const HOJA_PARAMETROS = "Parámetros";
+const HOJA_POSICION = "Posición comercial";
 
 /** Cita siempre el nombre real de la hoja: espacios, tildes y apóstrofos. */
 export function sheetRef(nombreHoja: string, celdaORango: string): string {
@@ -95,13 +97,15 @@ export async function generarExcelCampana(datos: DatosExportacion): Promise<Buff
   const comercial = libro.addWorksheet(HOJA_COMERCIAL);
   const indirectos = libro.addWorksheet(HOJA_INDIRECTOS);
   const resumen = libro.addWorksheet(HOJA_RESUMEN);
+  const posicion = campanaTieneVentas(datos.ventas) ? libro.addWorksheet(HOJA_POSICION) : null;
 
   armarParametros(parametros, datos);
   const rangoLotes = armarLotes(lotes, datos);
   const refsEstructura = armarEstructura(estructura, datos, rangoLotes);
   const refsComercial = armarComercial(comercial, datos, rangoLotes);
   const refsIndirectos = armarIndirectos(indirectos, datos, rangoLotes);
-  armarResumen(resumen, datos, rangoLotes, refsEstructura, refsComercial, refsIndirectos);
+  const refsPosicion = posicion ? armarPosicion(posicion, datos, rangoLotes) : null;
+  armarResumen(resumen, datos, rangoLotes, refsEstructura, refsComercial, refsIndirectos, refsPosicion);
 
   const buffer = await libro.xlsx.writeBuffer();
   return Buffer.from(buffer);
@@ -360,6 +364,7 @@ function armarComercial(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango:
       }
       formula(hoja.getCell(`I${fila}`), ingresoLote, '"USD "#,##0.00');
       formula(hoja.getCell(`J${fila}`), `IF(H${fila}="","",H${fila}*I${fila})`, '"USD "#,##0.00');
+      valor(hoja.getCell(`K${fila}`), "pct");
       filasTotal.push(fila);
       fila += 1;
     }
@@ -457,6 +462,107 @@ function armarIndirectos(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango
   return { totalCelda: sheetRef(HOJA_INDIRECTOS, `I${totalAsignado}`) };
 }
 
+type RefsPosicion = { proyectadoCelda: string; estimadoCelda: string };
+
+function nombreLoteCultivo(lote: DatosExportacion["lotes"][number]): string {
+  return lote.cultivoClave ? nombreCultivo(lote.cultivoClave) : (lote.cultivo ?? "");
+}
+
+function armarPosicion(hoja: ExcelJS.Worksheet, datos: DatosExportacion, rango: RangoLotes): RefsPosicion {
+  prepararHoja(hoja, [14, 16, 14, 12, 12, 14, 16, 12]);
+  hoja.getCell("A1").value = "Ventas y posición comercial";
+  hoja.getCell("A1").font = { name: FUENTE, size: 14, bold: true, color: { argb: VERDE } };
+  hoja.getRow(2).values = ["Fecha", "Cultivo", "Modalidad", "tn", "Moneda", "Precio", "Precio USD/tn", "Cerrado"];
+  encabezado(hoja.getRow(2));
+  const ventas = datos.ventas ?? [];
+  const nombres = new Map(datos.lotes.map((lote) => [lote.cropId ?? lote.cultivo ?? "", nombreLoteCultivo(lote)]));
+  ventas.forEach((venta, i) => {
+    const fila = 3 + i;
+    valor(hoja.getCell(`A${fila}`), venta.saleDate);
+    valor(hoja.getCell(`B${fila}`), nombres.get(venta.cropId) ?? venta.cropId);
+    valor(hoja.getCell(`C${fila}`), venta.modality);
+    valor(hoja.getCell(`D${fila}`), venta.quantityTn, "#,##0.00");
+    valor(hoja.getCell(`E${fila}`), venta.currency);
+    valor(hoja.getCell(`F${fila}`), venta.unitPrice, "#,##0.00");
+    const a3500 = sheetRef(HOJA_PARAMETROS, "$B$8");
+    formula(
+      hoja.getCell(`G${fila}`),
+      `IF(F${fila}="","",IF(E${fila}="USD",F${fila},IF(OR(${a3500}="",${a3500}=0),"",IFERROR(F${fila}/${a3500},0))))`,
+      '"USD "#,##0.00',
+    );
+    valor(hoja.getCell(`H${fila}`), venta.unitPrice == null ? 0 : 1);
+  });
+  const ventaPrimera = 3;
+  const ventaUltima = Math.max(3, 2 + ventas.length);
+  const resumenFila = ventaUltima + 2;
+  hoja.getCell(`A${resumenFila}`).value = "Posición por cultivo";
+  hoja.getCell(`A${resumenFila}`).font = { name: FUENTE, size: 12, bold: true, color: { argb: VERDE } };
+  const cab = resumenFila + 1;
+  hoja.getRow(cab).values = [
+    "Cultivo",
+    "Prod. tn",
+    "Precio estimado USD/tn",
+    "Cerrado tn",
+    "A fijar tn",
+    "Disponible tn",
+    "Realizado USD",
+    "MtM USD",
+    "Proyectado USD",
+    "Estimado USD",
+    "Desvío USD",
+  ];
+  encabezado(hoja.getRow(cab), PIZARRA);
+  const cultivos = [...new Set(datos.lotes.map((lote) => nombreLoteCultivo(lote)).filter(Boolean))];
+  const primera = cab + 1;
+  cultivos.forEach((cultivo, i) => {
+    const fila = primera + i;
+    valor(hoja.getCell(`A${fila}`), cultivo);
+    formula(
+      hoja.getCell(`B${fila}`),
+      `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$I$3:$I$${rango.ultima}`)})`,
+      "#,##0.00",
+    );
+    formula(
+      hoja.getCell(`J${fila}`),
+      `SUMIF(${sheetRef(HOJA_LOTES, `$C$3:$C$${rango.ultima}`)},A${fila},${sheetRef(HOJA_LOTES, `$M$3:$M$${rango.ultima}`)})`,
+      '"USD "#,##0.00',
+    );
+    formula(hoja.getCell(`C${fila}`), `IF(B${fila}=0,"",IFERROR(J${fila}/B${fila},0))`, '"USD "#,##0.00');
+    formula(
+      hoja.getCell(`D${fila}`),
+      `SUMIFS($D$${ventaPrimera}:$D$${ventaUltima},$B$${ventaPrimera}:$B$${ventaUltima},A${fila},$H$${ventaPrimera}:$H$${ventaUltima},1)`,
+      "#,##0.00",
+    );
+    formula(
+      hoja.getCell(`E${fila}`),
+      `SUMIFS($D$${ventaPrimera}:$D$${ventaUltima},$B$${ventaPrimera}:$B$${ventaUltima},A${fila},$C$${ventaPrimera}:$C$${ventaUltima},"a_fijar",$H$${ventaPrimera}:$H$${ventaUltima},0)`,
+      "#,##0.00",
+    );
+    formula(hoja.getCell(`F${fila}`), `MAX(0,B${fila}-D${fila}-E${fila})`, "#,##0.00");
+    formula(
+      hoja.getCell(`G${fila}`),
+      `SUMPRODUCT(($B$${ventaPrimera}:$B$${ventaUltima}=A${fila})*($H$${ventaPrimera}:$H$${ventaUltima}=1)*($D$${ventaPrimera}:$D$${ventaUltima})*($G$${ventaPrimera}:$G$${ventaUltima}))`,
+      '"USD "#,##0.00',
+    );
+    formula(hoja.getCell(`H${fila}`), `IF(C${fila}="","",(F${fila}+E${fila})*C${fila})`, '"USD "#,##0.00');
+    formula(hoja.getCell(`I${fila}`), `IF(H${fila}="","",G${fila}+H${fila})`, '"USD "#,##0.00');
+    formula(hoja.getCell(`K${fila}`), `IF(I${fila}="","",I${fila}-J${fila})`, '"USD "#,##0.00');
+  });
+  const ultima = cultivos.length === 0 ? primera : primera + cultivos.length - 1;
+  const total = ultima + 1;
+  valor(hoja.getCell(`A${total}`), "Total");
+  formula(hoja.getCell(`B${total}`), `SUM(B${primera}:B${ultima})`, "#,##0.00");
+  formula(hoja.getCell(`G${total}`), `SUM(G${primera}:G${ultima})`, '"USD "#,##0.00');
+  formula(hoja.getCell(`H${total}`), `SUM(H${primera}:H${ultima})`, '"USD "#,##0.00');
+  formula(hoja.getCell(`I${total}`), `SUM(I${primera}:I${ultima})`, '"USD "#,##0.00');
+  formula(hoja.getCell(`J${total}`), `SUM(J${primera}:J${ultima})`, '"USD "#,##0.00');
+  formula(hoja.getCell(`K${total}`), `I${total}-J${total}`, '"USD "#,##0.00');
+  return {
+    proyectadoCelda: sheetRef(HOJA_POSICION, `I${total}`),
+    estimadoCelda: sheetRef(HOJA_POSICION, `J${total}`),
+  };
+}
+
 function armarResumen(
   hoja: ExcelJS.Worksheet,
   datos: DatosExportacion,
@@ -464,6 +570,7 @@ function armarResumen(
   estructura: RefsHoja,
   comercial: RefsHoja,
   indirectos: RefsHoja,
+  posicion: RefsPosicion | null,
 ) {
   prepararHoja(hoja, [42, 18, 16, 14, 16, 16, 16]);
   hoja.mergeCells("A1:D1");
@@ -543,6 +650,12 @@ function armarResumen(
     "Estructura basada en RT 54 (NUA FACPCE). Antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja.";
   hoja.getCell("A26").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
   hoja.mergeCells("A26:D26");
+  if (posicion) {
+    hoja.getCell("A27").value =
+      "El Estimado usa el precio presupuestado. El Proyectado suma lo realizado y el saldo abierto a mercado.";
+    hoja.getCell("A27").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
+    hoja.mergeCells("A27:G27");
+  }
 
   hoja.getRow(28).values = ["Cultivo", "Ha", "Ingreso USD"];
   encabezado(hoja.getRow(28), PIZARRA);
@@ -561,6 +674,36 @@ function armarResumen(
       '"USD "#,##0.00',
     );
   });
+
+  if (!posicion) return;
+  const inicio = 29 + cultivos.length + 2;
+  hoja.getCell(`A${inicio}`).value = "Estimado vs Proyectado (Real + MtM)";
+  hoja.getCell(`A${inicio}`).font = { name: FUENTE, size: 12, bold: true, color: { argb: VERDE } };
+  hoja.getRow(inicio + 1).values = ["Concepto", "Estimado USD", "Estimado USD/ha", "Proyectado USD", "Proyectado USD/ha", "Desvío USD", "Desvío %"];
+  encabezado(hoja.getRow(inicio + 1), PIZARRA);
+  const ratio = `IF(B16=0,1,IFERROR(${posicion.proyectadoCelda}/B16,1))`;
+  const pctDirectos = `SUMIF(${sheetRef(HOJA_ESTRUCTURA, "$F:$F")},"income_percent",${sheetRef(HOJA_ESTRUCTURA, "$K:$K")})+SUMIF(${sheetRef(HOJA_ESTRUCTURA, "$F:$F")},"insured_percent",${sheetRef(HOJA_ESTRUCTURA, "$K:$K")})`;
+  const pctComercial = `SUMIF(${sheetRef(HOJA_COMERCIAL, "$K:$K")},"pct",${sheetRef(HOJA_COMERCIAL, "$J:$J")})`;
+  const filas = [
+    { nombre: "Ingresos por ventas / producción", estimado: "B16", proyectado: posicion.proyectadoCelda },
+    { nombre: "(-) Costos de producción", estimado: "B17", proyectado: `D${inicio + 4}+B19` },
+    { nombre: "    Costos directos de producción", estimado: "B18", proyectado: `B18-(${pctDirectos})+(${pctDirectos})*(${ratio})` },
+    { nombre: "    Alquileres / arrendamientos rurales", estimado: "B19", proyectado: "B19" },
+    { nombre: "(=) Resultado bruto", estimado: "B20", proyectado: `D${inicio + 2}-D${inicio + 3}` },
+    { nombre: "(-) Gastos de comercialización", estimado: "B21", proyectado: `B21-(${pctComercial})+(${pctComercial})*(${ratio})` },
+    { nombre: "(-) Gastos de administración / estructura", estimado: "B22", proyectado: "B22" },
+    { nombre: "(=) Resultado operativo", estimado: "B23", proyectado: `D${inicio + 6}-D${inicio + 7}-D${inicio + 8}` },
+  ];
+  filas.forEach((filaDef, i) => {
+    const fila = inicio + 2 + i;
+    valor(hoja.getCell(`A${fila}`), filaDef.nombre);
+    formula(hoja.getCell(`B${fila}`), filaDef.estimado, '"USD "#,##0.00');
+    formula(hoja.getCell(`C${fila}`), `IF($B$4=0,"",IFERROR(B${fila}/$B$4,0))`, '"USD "#,##0.00');
+    formula(hoja.getCell(`D${fila}`), filaDef.proyectado, '"USD "#,##0.00');
+    formula(hoja.getCell(`E${fila}`), `IF($B$4=0,"",IFERROR(D${fila}/$B$4,0))`, '"USD "#,##0.00');
+    formula(hoja.getCell(`F${fila}`), `D${fila}-B${fila}`, '"USD "#,##0.00');
+    formula(hoja.getCell(`G${fila}`), `IF(B${fila}=0,"",IFERROR(F${fila}/B${fila},0))`, "0.0%");
+  });
 }
 
 export function lotesParaMotor(datos: DatosExportacion): LoteSimulable[] {
@@ -573,6 +716,7 @@ export function lotesParaMotor(datos: DatosExportacion): LoteSimulable[] {
       nombre: lote.nombre,
       campo: lote.campo,
       hectareas: lote.hectareas,
+      cropId: lote.cropId ?? lote.cultivo,
       cultivo: lote.cultivo,
       tenencia: lote.tenencia,
       rindeQqHa: lote.rindeQqHa,
@@ -640,4 +784,18 @@ export function totalesMotor(datos: DatosExportacion) {
   return armarResultados(lotesParaMotor(datos));
 }
 
-export { HOJA_RESUMEN, HOJA_LOTES, HOJA_ESTRUCTURA, HOJA_COMERCIAL, HOJA_INDIRECTOS, HOJA_PARAMETROS };
+export function totalesProyectados(datos: DatosExportacion) {
+  const mercado = lotesParaMotor(datos);
+  const ventas = datos.ventas ?? [];
+  if (ventas.length === 0) return armarResultados(mercado);
+  const conPrecio = aplicarPrecioProyectado(mercado, { ventas, tasa: datos.tasa, lotesCampana: mercado });
+  const usaRubros = conPrecio.some((lote) => (lote.estructura?.lineas.length ?? 0) > 0);
+  return armarResultados(
+    conPrecio.map((lote) => {
+      const aplicado = aplicarEstructuraLote(usaRubros ? { ...lote, directos: [] } : lote);
+      return { ...aplicado, indirectos: lote.indirectos };
+    }),
+  );
+}
+
+export { HOJA_RESUMEN, HOJA_LOTES, HOJA_ESTRUCTURA, HOJA_COMERCIAL, HOJA_INDIRECTOS, HOJA_PARAMETROS, HOJA_POSICION };
