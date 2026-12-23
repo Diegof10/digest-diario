@@ -229,28 +229,26 @@ export async function generarPdfCampana(datos: DatosExportacion): Promise<Buffer
   );
 
   y -= 28;
+  const costosProduccion = informe.estadoResultados.find((fila) => fila.concepto === "(-) Costos de producción")?.usd ?? 0;
+  const gastos =
+    (informe.estadoResultados.find((fila) => fila.concepto === "(-) Gastos de comercialización")?.usd ?? 0) +
+    (informe.estadoResultados.find((fila) => fila.concepto === "(-) Gastos de administración / estructura")?.usd ?? 0);
+  const resultadoBruto = informe.estadoResultados.find((fila) => fila.concepto === "(=) Resultado bruto")?.usd ?? 0;
   const kpis = [
-    { titulo: "Ingreso bruto", total: informe.ingresos },
-    { titulo: "Costo total", total: informe.costoTotal },
+    { titulo: "Ingresos brutos", total: informe.ingresos },
+    { titulo: "Costos de producción", total: costosProduccion, resta: true },
+    { titulo: "Resultado bruto", total: resultadoBruto },
+    { titulo: "Gastos", total: gastos, resta: true },
     { titulo: "Resultado operativo", total: informe.resultado },
-    { titulo: "Margen %", total: informe.margenPct, pct: true },
   ];
-  const anchoKpi = (A4.ancho - MARGEN * 2 - 18) / 4;
+  const anchoKpi = (A4.ancho - MARGEN * 2 - 24) / 5;
   kpis.forEach((kpi, i) => {
     const x = MARGEN + i * (anchoKpi + 6);
     p1.drawRectangle({ x, y: y - 42, width: anchoKpi, height: 54, color: KPI });
     texto(p1, kpi.titulo, x + 8, y, regular, 8, MUTED);
-    const principal = kpi.pct
-      ? kpi.total == null
-        ? "s/d"
-        : `${numero(kpi.total, 1)} %`
-      : `USD ${numero(kpi.total ?? 0)}`;
-    texto(p1, principal, x + 8, y - 16, bold, 9, SLATE);
-    const debajo = kpi.pct
-      ? "s/ ingreso bruto"
-      : informe.hectareas > 0
-        ? `${numero((kpi.total ?? 0) / informe.hectareas)} USD/ha`
-        : "s/d";
+    const principal = `${kpi.resta ? "−" : ""}USD ${numero(kpi.total ?? 0)}`;
+    texto(p1, principal, x + 8, y - 16, bold, 8, kpi.resta ? rgb(0.62, 0.16, 0.22) : SLATE);
+    const debajo = informe.hectareas > 0 ? `${numero((kpi.total ?? 0) / informe.hectareas)} USD/ha` : "s/d";
     texto(p1, debajo, x + 8, y - 30, regular, 8, MUTED);
   });
 

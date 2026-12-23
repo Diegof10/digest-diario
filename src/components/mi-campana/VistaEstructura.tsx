@@ -18,7 +18,7 @@ import {
   type LineaEstructura,
   type TramoFlete,
 } from "@/lib/mi-campana/estructura";
-import { formatoHa } from "@/lib/mi-campana/presentacion";
+import { anchoBarraRubro, formatoHa } from "@/lib/mi-campana/presentacion";
 import Drawer from "./Drawer";
 import Formulario from "./Formulario";
 import { ICONO, Icono, type NombreIcono } from "./Iconos";
@@ -164,10 +164,25 @@ export default function VistaEstructura({
             <b className="mc-num">{formatoHa(calculo.comercialHa)}</b>
           </div>
         </div>
-        <div className="mc-share" style={{ marginTop: 12 }} aria-hidden="true">
-          {participacion.map((fila) => (
-            <span key={fila.clasificacion} style={{ width: `${calculo.totalHa ? (fila.parcial / calculo.totalHa) * 100 : 0}%`, background: COLOR_GRUPO[fila.clasificacion] }} />
-          ))}
+        <div className="mc-share mc-share-costo" style={{ marginTop: 12 }}>
+          {participacion.map((fila) => {
+            const pct = calculo.totalHa ? (fila.parcial / calculo.totalHa) * 100 : 0;
+            return (
+              <button
+                key={fila.clasificacion}
+                type="button"
+                className="mc-share-seg"
+                style={{ width: `${pct}%`, background: COLOR_GRUPO[fila.clasificacion] }}
+                aria-label={`${ETIQUETA_CLASIFICACION[fila.clasificacion]}: ${formatoHa(fila.parcial)} USD/ha, ${formatoHa(pct)} % del total`}
+              >
+                <span className="mc-tip" role="tooltip">
+                  <b>{ETIQUETA_CLASIFICACION[fila.clasificacion]}</b>
+                  <span>{formatoHa(fila.parcial)} USD/ha</span>
+                  <span>{formatoHa(pct)} % del total</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }} className="mc-note">
           <span>Directos {calculo.totalHa ? formatoHa((calculo.directosHa / calculo.totalHa) * 100) : "s/d"} %</span>
@@ -200,7 +215,7 @@ export default function VistaEstructura({
                 {CLASIFICACIONES.filter((clasificacion) => (grupo === "direct" ? clasificacion !== "flete" && clasificacion !== "gastos" : clasificacion === "flete" || clasificacion === "gastos")).map((clasificacion) => {
                   const items = delGrupo.filter((linea) => linea.clasificacion === clasificacion);
                   const parcial = items.reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0);
-                  const maximo = Math.max(...CLASIFICACIONES.map((clave) => delGrupo.filter((linea) => linea.clasificacion === clave).reduce((suma, linea) => suma + (usd.get(linea.clave) ?? 0), 0)), 1);
+                  const pctTotal = anchoBarraRubro(parcial, calculo.totalHa);
                   return (
                     <details key={clasificacion} className="mc-grupo" open={items.length > 0 && (clasificacion === "agroquimicos" || items.length <= 2)}>
                       <summary>
@@ -214,12 +229,12 @@ export default function VistaEstructura({
                         <span className="mc-grupo-val">
                           <b className="mc-num">{formatoHa(parcial)}</b>
                           <small>USD/ha</small>
-                          <em>{calculo.totalHa ? formatoHa((parcial / calculo.totalHa) * 100) : "s/d"} % del total</em>
+                          <em>{calculo.totalHa ? formatoHa(pctTotal) : "s/d"} % del total</em>
+                        </span>
+                        <span className="mc-grupo-bar" aria-hidden="true">
+                          <i style={{ width: `${pctTotal}%`, background: COLOR_GRUPO[clasificacion] }} />
                         </span>
                       </summary>
-                      <div className="mc-grupo-bar">
-                        <i style={{ width: `${(parcial / maximo) * 100}%`, background: COLOR_GRUPO[clasificacion] }} />
-                      </div>
                       {cerrada ? null : (
                         <div className="mc-grupo-add">
                           <button type="button" className="mc-btn" onClick={() => setNueva({ grupo, clasificacion })}>

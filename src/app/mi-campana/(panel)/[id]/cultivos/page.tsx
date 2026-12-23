@@ -12,19 +12,12 @@ export default async function CultivosPage({ params }: { params: Promise<{ id: s
   if (!auth.user) redirect("/mi-campana/ingresar");
   const { data: campana } = await supabase.from("campaigns").select("id").eq("id", id).eq("user_id", auth.user.id).is("deleted_at", null).maybeSingle();
   if (!campana) notFound();
-  const { data: campos } = await supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).eq("user_id", auth.user.id).is("deleted_at", null);
-  const { data: lotes } = await supabase
-    .from("campaign_fields")
-    .select("id, name, hectares, campaign_farm_id")
-    .eq("campaign_id", id)
-    .eq("user_id", auth.user.id)
-    .is("deleted_at", null);
-  const { data: planes } = await supabase
-    .from("crop_plans")
-    .select("id, campaign_field_id, crop_id, expected_yield, expected_price, price_currency")
-    .eq("campaign_id", id)
-    .is("deleted_at", null);
-  const { data: cultivos } = await supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null);
+  const [{ data: campos }, { data: lotes }, { data: planes }, { data: cultivos }] = await Promise.all([
+    supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).eq("user_id", auth.user.id).is("deleted_at", null),
+    supabase.from("campaign_fields").select("id, name, hectares, campaign_farm_id").eq("campaign_id", id).eq("user_id", auth.user.id).is("deleted_at", null),
+    supabase.from("crop_plans").select("id, campaign_field_id, crop_id, expected_yield, expected_price, price_currency").eq("campaign_id", id).is("deleted_at", null),
+    supabase.from("crops").select("id, name").eq("active", true).is("deleted_at", null),
+  ]);
   const nombres = new Map((cultivos ?? []).map((cultivo) => [cultivo.id, cultivo.name]));
   const camposNombre = new Map((campos ?? []).map((campo) => [campo.id, campo.name]));
   const filas = (lotes ?? []).map((lote) => {

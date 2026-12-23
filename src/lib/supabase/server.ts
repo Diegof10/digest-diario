@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 export function supabaseConfigurado(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-export async function crearClienteServidor() {
+export const crearClienteServidor = cache(async function crearClienteServidor() {
   if (!supabaseConfigurado()) redirect("/mi-campana/ingresar?sin-config=1");
   const cookieStore = await cookies();
   return createServerClient(
@@ -27,4 +28,4 @@ export async function crearClienteServidor() {
       },
     },
   );
-}
+});

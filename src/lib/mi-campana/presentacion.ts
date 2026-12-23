@@ -53,6 +53,11 @@ export function formatoHa(valor: number): string {
   return hectareas.format(valor);
 }
 
+export function anchoBarraRubro(parcial: number, total: number): number {
+  if (!(total > 0) || !(parcial > 0)) return 0;
+  return Math.max(0, Math.min(100, (parcial / total) * 100));
+}
+
 export type LoteVista = { hectares: number | null; tenure: string };
 export type CampoVista = { totalHectares: number | null };
 

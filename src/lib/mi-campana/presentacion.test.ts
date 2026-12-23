@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   accionPrimaria,
   alternarTema,
+  anchoBarraRubro,
   formatoHa,
   idCampanaActiva,
   panelPedido,
@@ -69,5 +70,12 @@ describe("indicadores", () => {
     assert.equal(resumirCampos([{ totalHectares: null }], []).disponible, null);
     assert.deepEqual(resumirCampanas(["USD", "ARS", "USD"]), { total: 3, usd: 2, ars: 1 });
     assert.equal(formatoHa(1200.5), "1.200,5");
+  });
+
+  it("la barra de un rubro usa el porcentaje sobre el costo total", () => {
+    assert.ok(anchoBarraRubro(119.9, 617.4) > anchoBarraRubro(83.7, 617.4));
+    assert.equal(Number(anchoBarraRubro(119.9, 617.4).toFixed(2)), 19.42);
+    assert.equal(Number(anchoBarraRubro(83.7, 617.4).toFixed(2)), 13.56);
+    assert.equal(anchoBarraRubro(10, 0), 0);
   });
 });
