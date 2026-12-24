@@ -33,6 +33,9 @@ describe("shell", () => {
     assert.equal(tituloSeccion("/mi-campana/abc", "Soja 26"), "Soja 26");
     assert.equal(idCampanaActiva("/mi-campana/abc/establecimientos"), "abc");
     assert.equal(idCampanaActiva("/mi-campana/campanas"), null);
+    assert.equal(idCampanaActiva("/mi-campana/asistente"), null);
+    assert.equal(tituloSeccion("/mi-campana/asistente"), "Asistente MCP");
+    assert.equal(accionPrimaria("/mi-campana/asistente"), null);
     assert.equal(accionPrimaria("/mi-campana")?.etiqueta, "+ Nueva campaña");
     assert.equal(accionPrimaria("/mi-campana/abc/establecimientos")?.href, "/mi-campana/abc/establecimientos?panel=campo");
     assert.equal(accionPrimaria("/mi-campana/abc/cultivos"), null);

@@ -1,6 +1,6 @@
 # API y acciones
 
-Mi Campaña no tiene endpoints REST propios. Las pantallas leen en el servidor y escriben con Server Actions. Los endpoints REST de la tarea 016 quedan planificados para la siguiente etapa.
+Mi Campaña lee en el servidor y escribe con Server Actions. El servidor MCP de solo lectura está en `/api/mcp` y se autentica con una clave personal. El detalle está en `docs/MCP.md`.
 
 ## Rutas de página
 
@@ -18,6 +18,9 @@ Mi Campaña no tiene endpoints REST propios. Las pantallas leen en el servidor y
 | `/mi-campana/[id]/costos` | Sesión. |
 | `/mi-campana/[id]/resultados` | Sesión. |
 | `/mi-campana/[id]/simulador` | Sesión. |
+| `/mi-campana/[id]/comercializacion` | Sesión. |
+| `/mi-campana/asistente` | Sesión. Claves del servidor MCP. |
+| `/api/mcp` | Clave personal `Authorization: Bearer`. Solo lectura y simulaciones. |
 | `/auth/callback` | Intercambia el código o el token y redirige a `/mi-campana`. |
 
 Sin sesión, `/mi-campana`, `/mi-campana/campanas` y `/mi-campana/nueva` responden 307 hacia `/mi-campana/ingresar`.
