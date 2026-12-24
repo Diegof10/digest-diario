@@ -46,7 +46,8 @@ export default function AppShell({
   const primaria = accionPrimaria(pathname);
   const hrefResumen = hrefResumenCampana(pathname, campanas);
   const cerrarMenu = () => setMenu(false);
-  const enResumen = pathname === "/mi-campana" || /^\/mi-campana\/[^/]+$/.test(pathname);
+  const enResumen = pathname === "/mi-campana" || (idCampanaActiva(pathname) != null && /^\/mi-campana\/[^/]+$/.test(pathname));
+  const enAsistente = pathname.startsWith("/mi-campana/asistente");
   const enCampos = pathname.endsWith("/establecimientos");
   const enCostos = pathname.endsWith("/costos");
   const enComercializacion = pathname.endsWith("/comercializacion");
@@ -142,6 +143,11 @@ export default function AppShell({
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "comercializacion")} actual={enComercializacion} icono={ICONO.comercializacion} etiqueta="Comercialización" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "resultados")} actual={enResultados} icono={ICONO.resultados} etiqueta="Resultados" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador")} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
+          <Link href="/mi-campana/asistente" prefetch aria-current={enAsistente ? "page" : undefined}>
+            <Icono d={ICONO.llave} />
+            Asistente MCP
+            <EstadoLink />
+          </Link>
         </nav>
         <div className="mc-user">
           <div className="mc-user-row">

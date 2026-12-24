@@ -22,6 +22,7 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
   if (pathname.endsWith("/comercializacion")) return "Comercialización";
   if (pathname.endsWith("/resultados")) return "Resultados";
   if (pathname.endsWith("/simulador")) return "Simulador";
+  if (pathname.endsWith("/asistente")) return "Asistente MCP";
   if (pathname.endsWith("/campanas") || pathname.endsWith("/nueva")) return "Campañas";
   if (/^\/mi-campana\/[^/]+$/.test(pathname)) return campana?.trim() || "Campaña";
   return "Resumen";
@@ -33,17 +34,17 @@ export function accionPrimaria(pathname: string): { href: string; etiqueta: stri
   if (/\/cultivos\/?$/.test(pathname) || /\/costos\/?$/.test(pathname) || /\/comercializacion\/?$/.test(pathname)) return null;
   if (/\/resultados\/?$/.test(pathname) || /\/simulador\/?$/.test(pathname)) return null;
   const detalle = pathname.match(/^\/mi-campana\/([^/]+)\/?$/);
-  if (detalle && !["campanas", "nueva", "ingresar"].includes(detalle[1])) {
+  if (detalle && !["campanas", "nueva", "ingresar", "asistente"].includes(detalle[1])) {
     return { href: `/mi-campana/${detalle[1]}/establecimientos`, etiqueta: "Campos y lotes" };
   }
-  if (pathname.startsWith("/mi-campana/ingresar")) return null;
+  if (pathname.startsWith("/mi-campana/ingresar") || pathname.startsWith("/mi-campana/asistente")) return null;
   return { href: "/mi-campana/campanas?panel=nueva", etiqueta: "+ Nueva campaña" };
 }
 
 export function idCampanaActiva(pathname: string): string | null {
   const coincidencia = pathname.match(/^\/mi-campana\/([^/]+)/);
   if (!coincidencia) return null;
-  if (["campanas", "nueva", "ingresar"].includes(coincidencia[1])) return null;
+  if (["campanas", "nueva", "ingresar", "asistente"].includes(coincidencia[1])) return null;
   return coincidencia[1];
 }
 

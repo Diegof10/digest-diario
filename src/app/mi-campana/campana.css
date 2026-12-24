@@ -654,6 +654,36 @@ html[data-mc-theme="light"] .mc-root {
   font-size: 13px;
 }
 
+.mc-mcp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.mc-mcp-token {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 14px 14px;
+  padding: 12px;
+  border: 1px solid var(--mc-border);
+  border-radius: 10px;
+}
+
+.mc-mcp-token code,
+.mc-mcp-body code {
+  word-break: break-all;
+}
+
+.mc-mcp-ejemplos {
+  margin: 0;
+  padding: 14px 14px 14px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .mc-aviso {
   display: flex;
   align-items: flex-start;

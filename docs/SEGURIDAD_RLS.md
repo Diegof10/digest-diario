@@ -15,6 +15,7 @@ Estas migraciones están aplicadas y no cambian las propuestas de la sección 6.
 - `20261217120000_mi_campana_acceso.sql`: `profiles.plan` no lo puede actualizar `authenticated`. El insert del perfil exige `plan = demo`. `solicitudes_acceso` tiene RLS. `anon` y `authenticated` solo pueden insertar, y solo con `estado = pendiente`. No hay política de lectura.
 - `20261218120000_estructura_costos.sql`: RLS en `campaign_cost_lines`, `campaign_freight_settings` y `campaign_freight_brackets`. Cada política exige `user_id = auth.uid()`. `anon` no tiene permiso.
 - `20261220190000_reabrir_campana.sql`: `reabrir_campana` es `security invoker`. Solo `authenticated` puede ejecutarla, y solo sobre una campaña propia.
+- `20261224190000_mcp_api_tokens.sql`: claves MCP con hash SHA-256, RLS forzado y funciones `SECURITY DEFINER` que resuelven el dueño por hash activo. Pendiente de aplicar en Supabase.
 
 En el proyecto `mi-campana`, el 21/12/2026, las 17 tablas públicas tenían RLS activo.
 
