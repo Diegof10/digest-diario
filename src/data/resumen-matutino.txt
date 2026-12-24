@@ -1,7 +1,7 @@
-fecha: 2026-12-23 ART
+fecha: 2026-12-24 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición, 23/12 6:35 ART; soja ene-27, maíz y trigo mar-27; var. vs cierre mar 22/12): soja 466,7 US$/t (+0,2%) · maíz 174,5 (+0,1%) · trigo 200,7 (−0,2%)
-FX (DolarAPI; oficial act. 22/12 15:55 ART, resto act. 22/12 21:21 ART): oficial 1.655 · blue 1.705 · MEP 1.673,7 · CCL 1.757,6 · riesgo país 793 (22/12, ArgentinaDatos)
-Mercados (cierre mar 22/12): S&P −0,4% · Nasdaq −1,1% · Dow 0,0% · UST 10a 5,01% · WTI 82,0 (−2,8%) y Brent 88,6 (−5,6%) vs cierre 22/12, a las 6:35 ART
-Nota: El temporal con granizo dejó hasta 24.000 ha afectadas en la zona núcleo (La Nación, 22/12), mientras el petróleo retrocede (WTI −2,8%, Brent −5,6%) y las exportaciones agroindustriales acumularon US$54.092 M entre enero y noviembre.
+CBOT (Yahoo, futuro 1ª posición, 24/12 6:38 ART; soja, maíz y trigo mar-27; var. vs cierre mié 23/12): soja 470,4 US$/t (−0,4%) · maíz 176,0 (0,0%) · trigo 203,4 (+0,1%)
+FX (DolarAPI; oficial act. 23/12 15:55 ART, resto act. 23/12 20:40 ART): oficial 1.655 · blue 1.705 · MEP 1.663,1 · CCL 1.751,3 · riesgo país 792 (23/12, ArgentinaDatos)
+Mercados (cierre mié 23/12): S&P +0,8% · Nasdaq +1,1% · Dow +0,7% · UST 10a 5,03% · WTI 80,7 (−0,8%) y Brent 87,8 (−3,2%) vs cierre 23/12, a las 6:39 ART
+Nota: La BCR (GEA, 23/12) relevó 80 mm en la semana en zona núcleo: faltan sembrar 670.000 ha de soja de 2ª (mayor retraso en 5 años), restan cosechar 320.000 ha de trigo y el granizo afectó 30.000 ha.
