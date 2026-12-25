@@ -1,7 +1,7 @@
-fecha: 2026-12-24 ART
+fecha: 2026-12-25 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición, 24/12 6:38 ART; soja, maíz y trigo mar-27; var. vs cierre mié 23/12): soja 470,4 US$/t (−0,4%) · maíz 176,0 (0,0%) · trigo 203,4 (+0,1%)
-FX (DolarAPI; oficial act. 23/12 15:55 ART, resto act. 23/12 20:40 ART): oficial 1.655 · blue 1.705 · MEP 1.663,1 · CCL 1.751,3 · riesgo país 792 (23/12, ArgentinaDatos)
-Mercados (cierre mié 23/12): S&P +0,8% · Nasdaq +1,1% · Dow +0,7% · UST 10a 5,03% · WTI 80,7 (−0,8%) y Brent 87,8 (−3,2%) vs cierre 23/12, a las 6:39 ART
-Nota: La BCR (GEA, 23/12) relevó 80 mm en la semana en zona núcleo: faltan sembrar 670.000 ha de soja de 2ª (mayor retraso en 5 años), restan cosechar 320.000 ha de trigo y el granizo afectó 30.000 ha.
+CBOT (Yahoo, futuro 1ª posición, cierre anticipado jue 24/12 15:05 ART; soja, maíz y trigo mar-27; var. vs cierre mié 23/12; mercados cerrados hoy 25/12): soja 469,0 US$/t (−0,6%) · maíz 175,5 (−0,3%) · trigo 202,2 (−0,5%)
+FX (DolarAPI; oficial act. 24/12 15:55 ART, blue y CCL act. 24/12 20:25 ART): oficial 1.655 · blue 1.705 · MEP 1.663,1 (cierre 23/12, sin rueda 24/12) · CCL 1.751,3 · riesgo país 791 (24/12, ArgentinaDatos)
+Mercados (cierre anticipado jue 24/12; hoy 25/12 cerrado por Navidad): S&P +0,7% · Nasdaq +0,6% · Dow +0,9% · UST 10a 5,03% · WTI 80,9 (−0,4%) · Brent 88,2 (−2,7%)
+Nota: El agregado agrícola del USDA en Brasilia proyectó la soja 2026/27 de Brasil en 184 Mt (+2% i.a., 2 Mt por debajo del WASDE de diciembre) con exportaciones recortadas a 116 Mt (−1,2%) por menor demanda china, y elevó el maíz 2026/27 a 146 Mt (+5% vs. estimación previa).

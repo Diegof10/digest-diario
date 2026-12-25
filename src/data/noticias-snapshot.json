@@ -1,5 +1,5 @@
 {
- "asOf": "2026-12-24T09:50:00.000Z",
+ "asOf": "2026-12-25",
  "asOfArg": "24/12/2026, 06:50",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
@@ -27,6 +27,28 @@
    "rank": 2
   },
   {
+   "title": "Brasil (USDA Brasilia): proyectó la soja 2026/27 en 184 Mt (+2% i.a., 2 Mt por debajo del WASDE) con siembra al 97% y recortó las exportaciones a 116 Mt (−1,2%) por menor demanda china",
+   "titleOriginal": "USDA projeta aumento de 2% na safra de soja brasileira em 2026/27",
+   "source": "Globo Rural (USDA Brasilia) · traducido del portugués",
+   "handle": "Globo Rural",
+   "url": "https://globorural.globo.com/agricultura/soja/noticia/2026/12/usda-projeta-aumento-de-2percent-na-safra-de-soja-brasileira-em-202627.ghtml",
+   "publishedAt": "2026-12-24T10:30:00.000Z",
+   "publishedAtArg": "24/12 07:30",
+   "text": "Brasil (USDA Brasilia): proyectó la soja 2026/27 en 184 Mt (+2% i.a., 2 Mt por debajo del WASDE) con siembra al 97% y recortó las exportaciones a 116 Mt (−1,2%) por menor demanda china",
+   "rank": 3
+  },
+  {
+   "title": "Brasil (USDA Brasilia): elevó en 5% la proyección de maíz 2026/27 a 146 Mt (23,5 M ha, +4% i.a.), con fuerte salto previsto en demanda para etanol (36 Mt) y caída de producción y calidad del trigo bajo El Niño",
+   "titleOriginal": "Safra de milho no Brasil cresce em 2026/27, afirma USDA",
+   "source": "Agência Estado / UOL (USDA Brasilia) · traducido del portugués",
+   "handle": "Agência Estado",
+   "url": "https://noticias.uol.com.br/ultimas-noticias/agencia-estado/2026/12/24/safra-de-milho-no-brasil-cresce-em-202627-afirma-usda.htm",
+   "publishedAt": "2026-12-24T15:45:00.000Z",
+   "publishedAtArg": "24/12 12:45",
+   "text": "Brasil (USDA Brasilia): elevó en 5% la proyección de maíz 2026/27 a 146 Mt (23,5 M ha, +4% i.a.), con fuerte salto previsto en demanda para etanol (36 Mt) y caída de producción y calidad del trigo bajo El Niño",
+   "rank": 4
+  },
+  {
    "title": "USDA ventas semanales de exportación (11–17/12): el maíz de EE. UU. alcanzó un máximo de seis semanas con 80,2 millones de bushels (con primera compra de China en el ciclo), mientras la soja cayó a un mínimo de la campaña (15,5 M bu)",
    "titleOriginal": "Corn Export Sales Hit Six-Week High as China Buys, Castle Says",
    "source": "American Ag Network (USDA FAS) · traducido del inglés",
@@ -35,28 +57,8 @@
    "publishedAt": "2026-12-23T18:00:00.000Z",
    "publishedAtArg": "23/12 15:00",
    "text": "USDA ventas semanales de exportación (11–17/12): el maíz de EE. UU. alcanzó un máximo de seis semanas con 80,2 millones de bushels (con primera compra de China en el ciclo), mientras la soja cayó a un mínimo de la campaña (15,5 M bu)",
-   "rank": 3
-  },
-  {
-   "title": "Brasil (ANEC): recortó a 2,91 Mt la proyección de exportaciones de soja en diciembre (−3,8% semanal) y a 8,38 Mt la de maíz (−6,5%), aunque el acumulado anual de soja 2026 apunta a 113,79 Mt (+4,7%)",
-   "titleOriginal": "Grãos: Anec reduz projeção de exportação de soja a 2,91 milhões em dezembro",
-   "source": "Agência Estado / UOL · traducido del portugués",
-   "handle": "Agência Estado",
-   "url": "https://noticias.uol.com.br/ultimas-noticias/agencia-estado/2026/12/23/graos-anec-reduz-projecao-de-exportacao-de-soja-a-291-milhoes-em-dezembro.htm",
-   "publishedAt": "2026-12-23T11:40:00.000Z",
-   "publishedAtArg": "23/12 08:40",
-   "text": "Brasil (ANEC): recortó a 2,91 Mt la proyección de exportaciones de soja en diciembre (−3,8% semanal) y a 8,38 Mt la de maíz (−6,5%), aunque el acumulado anual de soja 2026 apunta a 113,79 Mt (+4,7%)",
-   "rank": 4
-  },
-  {
-   "title": "La Cámara Federal de La Plata declaró inconstitucionales cinco resoluciones del Senasa sobre importación por equivalencia de productos veterinarios, incluidas vacunas contra la fiebre aftosa",
-   "source": "La Nación Campo",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/economia/campo/reves-la-justicia-declaro-inconstitucionales-cinco-resoluciones-del-senasa-sobre-la-importacion-de-nid22122026/",
-   "publishedAt": "2026-12-22T22:29:55.141Z",
-   "publishedAtArg": "22/12 19:29",
-   "text": "La Cámara Federal de La Plata declaró inconstitucionales cinco resoluciones del Senasa sobre importación por equivalencia de productos veterinarios, incluidas vacunas contra la fiebre aftosa",
    "rank": 5
   }
- ]
+ ],
+ "fetchedAt": "2026-12-25T09:45:01.378Z"
 }
