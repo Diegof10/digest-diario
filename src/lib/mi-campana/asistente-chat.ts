@@ -10,6 +10,27 @@ export const MAX_PASOS_HERRAMIENTAS = 5;
 export const MAX_MENSAJES_HORA = 30;
 export const MENSAJE_SIN_GEMINI =
   "Falta configurar GEMINI_API_KEY en Vercel para usar el chat del Asistente Agrario.";
+export const MENSAJE_CLAVE_GEMINI =
+  "La clave GEMINI_API_KEY configurada en Vercel no es válida o no tiene permiso para ese modelo.";
+export const MENSAJE_CUOTA_GEMINI = "Se alcanzó el límite temporal gratuito de Gemini. Probá de nuevo en un minuto.";
+export const MENSAJE_MODELO_GEMINI = "El modelo de Gemini configurado no está disponible. Revisá GEMINI_MODEL en Vercel.";
+export const MENSAJE_GEMINI_GENERICO = "No se pudo consultar al Asistente Agrario. Probá de nuevo en un momento.";
+
+export class ErrorGemini extends Error {
+  status: number;
+  constructor(status: number, message = "gemini") {
+    super(message);
+    this.name = "ErrorGemini";
+    this.status = status;
+  }
+}
+
+export function respuestaErrorGemini(status: number): { status: number; error: string } {
+  if (status === 401 || status === 403) return { status: 502, error: MENSAJE_CLAVE_GEMINI };
+  if (status === 429) return { status: 429, error: MENSAJE_CUOTA_GEMINI };
+  if (status === 404) return { status: 502, error: MENSAJE_MODELO_GEMINI };
+  return { status: 502, error: MENSAJE_GEMINI_GENERICO };
+}
 
 const mensajeSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -136,8 +157,14 @@ export async function manejarChatAsistente(request: Request, deps?: Partial<Depe
       texto: "Consulté las herramientas de la campaña, pero no llegué a una respuesta final. Probá de nuevo con una pregunta más concreta.",
       herramientas,
     });
-  } catch {
-    return Response.json({ error: "No se pudo consultar al Asistente Agrario. Probá de nuevo en un momento." }, { status: 502 });
+  } catch (error) {
+    console.error("[asistente-chat] error", {
+      status: error instanceof ErrorGemini ? error.status : null,
+      modelo: modeloGemini(),
+      detalle: error instanceof Error ? error.message.slice(0, 180) : "error",
+    });
+    const mapeo = respuestaErrorGemini(error instanceof ErrorGemini ? error.status : 502);
+    return Response.json({ error: mapeo.error }, { status: mapeo.status });
   }
 }
 
@@ -174,11 +201,25 @@ async function generarGemini(pedido: { modelo: string; system: string; contents:
       }),
     },
   );
-  if (!respuesta.ok) throw new Error("gemini");
+  if (!respuesta.ok) {
+    const detalle = await detalleErrorGemini(respuesta);
+    console.error("[asistente-chat] gemini error", { status: respuesta.status, modelo: pedido.modelo, detalle });
+    throw new ErrorGemini(respuesta.status, detalle);
+  }
   const json = (await respuesta.json()) as {
     candidates?: { content?: ContenidoGemini }[];
   };
   const contenido = json.candidates?.[0]?.content;
   if (!contenido?.parts) throw new Error("gemini vacio");
   return { role: contenido.role || "model", parts: contenido.parts };
+}
+
+async function detalleErrorGemini(respuesta: Response): Promise<string> {
+  try {
+    const json = (await respuesta.json()) as { error?: { message?: string } };
+    const mensaje = typeof json.error?.message === "string" ? json.error.message : "";
+    return mensaje.replace(/\s+/g, " ").trim().slice(0, 180) || `HTTP ${respuesta.status}`;
+  } catch {
+    return `HTTP ${respuesta.status}`;
+  }
 }
