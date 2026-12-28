@@ -1,7 +1,7 @@
-fecha: 2026-12-25 ART
+fecha: 2026-12-28 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición, cierre anticipado jue 24/12 15:05 ART; soja, maíz y trigo mar-27; var. vs cierre mié 23/12; mercados cerrados hoy 25/12): soja 469,0 US$/t (−0,6%) · maíz 175,5 (−0,3%) · trigo 202,2 (−0,5%)
-FX (DolarAPI; oficial act. 24/12 15:55 ART, blue y CCL act. 24/12 20:25 ART): oficial 1.655 · blue 1.705 · MEP 1.663,1 (cierre 23/12, sin rueda 24/12) · CCL 1.751,3 · riesgo país 791 (24/12, ArgentinaDatos)
-Mercados (cierre anticipado jue 24/12; hoy 25/12 cerrado por Navidad): S&P +0,7% · Nasdaq +0,6% · Dow +0,9% · UST 10a 5,03% · WTI 80,9 (−0,4%) · Brent 88,2 (−2,7%)
-Nota: El agregado agrícola del USDA en Brasilia proyectó la soja 2026/27 de Brasil en 184 Mt (+2% i.a., 2 Mt por debajo del WASDE de diciembre) con exportaciones recortadas a 116 Mt (−1,2%) por menor demanda china, y elevó el maíz 2026/27 a 146 Mt (+5% vs. estimación previa).
+CBOT (Yahoo, futuro 1ª posición mar-27, electrónico lun 28/12 6:32 ART; var. vs cierre anticipado jue 24/12): soja 462,4 US$/t (−1,6%) · maíz 174,1 (−0,8%) · trigo 200,5 (−0,8%)
+FX (DolarAPI; oficial act. 24/12 15:55 ART, MEP act. 25/12 16:55 ART, blue y CCL act. 27/12 21:15 ART): oficial 1.655 · blue 1.705 · MEP 1.664,8 · CCL 1.751,3 · riesgo país 791 (25/12, ArgentinaDatos)
+Mercados (último cierre jue 24/12, rueda anticipada; WTI y Brent electrónico lun 28/12 6:32 ART): S&P +0,7% · Nasdaq +0,6% · Dow +0,9% · UST 10a 5,03% · WTI 81,0 (+0,1% vs 24/12) · Brent 88,4
+Nota: Inundaciones en el Litoral por El Niño: la Agencia Federal de Emergencias contabilizó 18.141 personas afectadas en Formosa, Chaco, Corrientes, Santa Fe, Entre Ríos y Misiones por crecidas históricas del Paraguay y el Paraná (Cadena 3, 27/12 19:32 ART).

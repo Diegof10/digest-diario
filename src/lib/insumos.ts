@@ -17,10 +17,10 @@ export const DAP_SOURCE_URL = FERT_SOURCE_URL;
 const DAP_AS_OF = "2026-12-19";
 const DAP_SOURCE_LABEL = "IF vía Bichos de Campo";
 
-/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 21 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 14/12). */
+/** Campo Simple — lista web glifosato líquido eq.ác. ~54% (consulta 28 Dic 2026: genérico 66,2% eq.ác. 54% 20 L 5,5 y Power Plus II mezcla sales potásica/amónica eq.ác. 54% 20 L 5,9 USD/L, sin cambio vs. 21/12). */
 export const GLIFO_SOURCE_URL =
   "https://www.camposimple.com.ar/default/herbicidas/glifosato.html";
-const GLIFO_AS_OF = "2026-12-21";
+const GLIFO_AS_OF = "2026-12-28";
 const GLIFO_SOURCE_LABEL = "Campo Simple";
 const GLIFO_LOW = 5.5; // genérico 66,2% eq.ác. 54% · 20 L
 const GLIFO_HIGH = 5.9; // Power Plus II 54% · 20 L
