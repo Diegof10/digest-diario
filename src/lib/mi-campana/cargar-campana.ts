@@ -28,8 +28,11 @@ export const cargarCampana = cache(async function cargarCampana(id: string) {
   };
 });
 
-export const cargarLotesSimulables = cache(async function cargarLotesSimulables(id: string) {
-  const { supabase, userId, campana } = await cargarCampana(id);
+export async function consultarFilasCampana(
+  supabase: Awaited<ReturnType<typeof crearClienteServidor>>,
+  userId: string,
+  id: string,
+) {
   const [
     { data: campos },
     { data: lotes },
@@ -80,7 +83,7 @@ export const cargarLotesSimulables = cache(async function cargarLotesSimulables(
       .is("deleted_at", null)
       .order("sale_date", { ascending: false }),
   ]);
-  return armarCargaCampana(campana, {
+  return {
     campos,
     lotes,
     cultivos,
@@ -92,7 +95,12 @@ export const cargarLotesSimulables = cache(async function cargarLotesSimulables(
     ajustesFlete,
     tramosFlete,
     ventasDb,
-  });
+  };
+}
+
+export const cargarLotesSimulables = cache(async function cargarLotesSimulables(id: string) {
+  const { supabase, userId, campana } = await cargarCampana(id);
+  return armarCargaCampana(campana, await consultarFilasCampana(supabase, userId, id));
 });
 
 export function lotesConEstructura(lotes: LoteSimulable[]): LoteResultado[] {

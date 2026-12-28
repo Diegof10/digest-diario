@@ -1,19 +1,34 @@
-# Servidor MCP de Mi Campaña
+# Asistente Agrario y servidor MCP
 
-Servidor oficial de Model Context Protocol para leer una campaña y correr simulaciones. No hay chat embebido ni clave de modelo. El costo de API externa es cero.
+`/mi-campana/asistente` tiene dos pestañas: **Chat en vivo** y **Conectar MCP externo**.
 
-La migración `supabase/migrations/20261224190000_mcp_api_tokens.sql` no se aplica sola. Hay que correrla en Supabase antes de probar claves o `/api/mcp` en producción.
+El chat usa Gemini. El servidor MCP sigue siendo de solo lectura y simulaciones, sin clave de modelo.
 
-## Arquitectura
+La migración `supabase/migrations/20261224190000_mcp_api_tokens.sql` no se aplica sola. Hay que correrla en Supabase antes de crear claves MCP. Este cambio de chat y tarjetas KPI no agrega migraciones.
+
+## Chat en vivo
+
+- Endpoint: `POST /api/mi-campana/asistente/chat`
+- Pide sesión de Supabase. Lee campañas con el cliente autenticado y RLS. No usa la service role.
+- Variables de servidor:
+  - `GEMINI_API_KEY`: obligatoria para el chat. Si falta, el endpoint responde 503 con un mensaje en español y la pantalla muestra el aviso sin romperse.
+  - `GEMINI_MODEL`: opcional. Por defecto `gemini-2.5-flash`.
+- El modelo llama a las mismas 11 herramientas de lectura y simulación del MCP. Tope de 5 pasos. No hay herramientas de escritura. El Estimado no se pisa.
+- Límite: 30 mensajes por hora por usuario, en memoria del proceso.
+- La campaña elegida arriba del chat viaja como `campaign_id` de contexto.
+
+No poner `GEMINI_API_KEY` en una variable `NEXT_PUBLIC_`.
+
+## Servidor MCP
 
 - Endpoint: `POST/GET/DELETE https://resumen-agrario.vercel.app/api/mcp`
 - Transporte: Streamable HTTP del SDK `@modelcontextprotocol/sdk`, modo stateless (`sessionIdGenerator: undefined`), compatible con Next.js App Router en Vercel.
 - Cada pedido crea un servidor y un transporte nuevos.
-- Las 11 herramientas reutilizan el motor de Mi Campaña: RT 54, costos por lote, simulador y comercialización. El Estimado no se pisa con las ventas.
+- Las 11 herramientas reutilizan el motor de Mi Campaña: RT 54, costos por lote, simulador y comercialización.
 
-## Seguridad
+## Seguridad MCP
 
-- El productor crea una clave en `/mi-campana/asistente`. El token plano se muestra una sola vez.
+- El productor crea una clave en la pestaña **Conectar MCP externo**. El token plano se muestra una sola vez.
 - En la base queda el prefijo visible y el hash SHA-256. Nunca el token plano.
 - El cliente MCP manda `Authorization: Bearer <clave>`.
 - Sin clave, con clave inválida o revocada, `/api/mcp` responde HTTP 401.
@@ -29,7 +44,7 @@ La migración `supabase/migrations/20261224190000_mcp_api_tokens.sql` no se apli
 
 Todas son de solo lectura o cálculo. No hay `create_cost`, `create_scenario` ni `update_crop_plan`.
 
-1. `list_campaigns` — campañas del dueño de la clave: id, nombre, estado, superficie, cultivos y fechas.
+1. `list_campaigns` — campañas del productor: id, nombre, estado, superficie, cultivos y fechas.
 2. `get_campaign` — campos, lotes, cultivos, supuestos y A3500. Argumento: `campaign_id`.
 3. `get_campaign_summary` — RT 54 (ingresos, costos de producción, resultado bruto, gastos, resultado operativo) y, si hay ventas, Estimado vs Proyectado y Desvío. Argumento: `campaign_id`.
 4. `get_crop_profitability` — rentabilidad por cultivo y por lote. Argumentos: `campaign_id`, `cultivo` opcional.
@@ -41,10 +56,10 @@ Todas son de solo lectura o cálculo. No hay `create_cost`, `create_scenario` ni
 10. `simulate_crop_scenario` — variaciones de rinde, precio y costos. `modo`: `estimado` o `posicion_actual`. No guarda el escenario.
 11. `compare_crops` — compara rentabilidad de los cultivos de la campaña. Argumento: `campaign_id`.
 
-## Conexión
+## Conexión MCP
 
 1. Aplicar la migración SQL en el proyecto de Supabase.
-2. Entrar a Mi Campaña → Asistente MCP.
+2. Entrar a Mi Campaña → Asistente Agrario → Conectar MCP externo.
 3. Crear una clave y copiarla.
 4. En el cliente MCP configurar:
    - URL: `https://resumen-agrario.vercel.app/api/mcp`

@@ -145,7 +145,7 @@ export default function AppShell({
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador")} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
           <Link href="/mi-campana/asistente" prefetch aria-current={enAsistente ? "page" : undefined}>
             <Icono d={ICONO.llave} />
-            Asistente MCP
+            Asistente Agrario
             <EstadoLink />
           </Link>
         </nav>

@@ -684,6 +684,84 @@ html[data-mc-theme="light"] .mc-root {
   gap: 8px;
 }
 
+.mc-chat-campana {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mc-muted);
+}
+
+.mc-chat-campana select,
+.mc-chat-form textarea {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--mc-border);
+  background: var(--mc-bg);
+  color: var(--mc-text);
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+
+.mc-chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mc-chat-chips .mc-chip {
+  height: auto;
+  min-height: 30px;
+  white-space: normal;
+  text-align: left;
+}
+
+.mc-chat-hilo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 180px;
+}
+
+.mc-chat-burbuja {
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--mc-border);
+  background: var(--mc-bg);
+}
+
+.mc-chat-burbuja.user {
+  align-self: flex-end;
+}
+
+.mc-chat-burbuja.assistant {
+  align-self: flex-start;
+  background: var(--mc-surface);
+}
+
+.mc-chat-burbuja p,
+.mc-chat-md p,
+.mc-chat-md ul,
+.mc-chat-md ol {
+  margin: 0 0 8px;
+}
+
+.mc-chat-md p:last-child,
+.mc-chat-md ul:last-child,
+.mc-chat-md ol:last-child {
+  margin-bottom: 0;
+}
+
+.mc-chat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
 .mc-aviso {
   display: flex;
   align-items: flex-start;

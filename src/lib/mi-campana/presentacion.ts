@@ -22,7 +22,7 @@ export function tituloSeccion(pathname: string, campana?: string | null): string
   if (pathname.endsWith("/comercializacion")) return "Comercialización";
   if (pathname.endsWith("/resultados")) return "Resultados";
   if (pathname.endsWith("/simulador")) return "Simulador";
-  if (pathname.endsWith("/asistente")) return "Asistente MCP";
+  if (pathname.endsWith("/asistente")) return "Asistente Agrario";
   if (pathname.endsWith("/campanas") || pathname.endsWith("/nueva")) return "Campañas";
   if (/^\/mi-campana\/[^/]+$/.test(pathname)) return campana?.trim() || "Campaña";
   return "Resumen";

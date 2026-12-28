@@ -37,6 +37,8 @@ Nombres, sin valores:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave anónima. Pública. No es la service role. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor. La app de Mi Campaña no la usa para leer datos del productor. |
 | `GROK_API_KEY` | Nombre reservado. El código actual no la lee. |
+| `GEMINI_API_KEY` | Solo servidor. Chat del Asistente Agrario. |
+| `GEMINI_MODEL` | Opcional. Por defecto `gemini-2.5-flash`. |
 | `BLOB_READ_WRITE_TOKEN`, `BLOB_STORE_ID` | Blob de Resumen Agrario. |
 | `X_BEARER_TOKEN` | Solo el script de noticias. |
 
