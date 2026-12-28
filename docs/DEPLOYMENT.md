@@ -20,7 +20,7 @@ Nombres, sin valores:
 - `SUPABASE_SERVICE_ROLE_KEY` (servidor; Mi Campaña no la usa para leer datos del productor)
 - `GROK_API_KEY` (reservada; el código actual no la lee)
 - `GEMINI_API_KEY` (servidor; chat del Asistente Agrario)
-- `GEMINI_MODEL` (opcional; por defecto `gemini-2.5-flash`)
+- `GEMINI_MODEL` (opcional; por defecto `gemini-3.5-flash-lite`)
 - `BLOB_READ_WRITE_TOKEN` y `BLOB_STORE_ID`
 - `X_BEARER_TOKEN` (script de noticias)
 

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import { ETIQUETAS_KPI_RT54, itemsKpiRt54 } from "@/components/mi-campana/KpisRt54";
 import { armarCargaCampana, campanaDesdeFila, type CargaCampana } from "./armar-carga";
@@ -9,6 +11,7 @@ import {
   MENSAJE_CUOTA_GEMINI,
   MENSAJE_MODELO_GEMINI,
   MENSAJE_SIN_GEMINI,
+  modeloGemini,
   reiniciarLimiteChat,
   type GenerarGemini,
 } from "./asistente-chat";
@@ -127,9 +130,23 @@ describe("tarjetas KPI RT 54", () => {
     assert.equal(items[0]?.anillo, 66.6);
     assert.equal(items[0]?.etiqueta.startsWith("="), false);
   });
+
+  it("deja la columna ancha en la primera tarjeta KPI", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/mi-campana/campana.css"), "utf8");
+    assert.match(css, /\.mc-kpis-hero \{\s*grid-template-columns: minmax\(0, 1\.35fr\) repeat\(4, minmax\(0, 1fr\)\);/);
+    assert.equal(css.includes("grid-template-columns: 1fr 1fr 1fr 1fr 1.35fr"), false);
+  });
 });
 
 describe("chat del asistente", () => {
+  it("usa gemini-3.5-flash-lite si no hay GEMINI_MODEL", () => {
+    const previo = process.env.GEMINI_MODEL;
+    delete process.env.GEMINI_MODEL;
+    assert.equal(modeloGemini(), "gemini-3.5-flash-lite");
+    if (previo == null) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = previo;
+  });
+
   it("responde 401 sin sesión", async () => {
     reiniciarLimiteChat();
     const respuesta = await manejarChatAsistente(pedido({ messages: [{ role: "user", content: "Hola" }] }), {

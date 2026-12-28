@@ -258,7 +258,7 @@ html[data-mc-theme="light"] .mc-root {
 }
 
 .mc-kpis-hero {
-  grid-template-columns: 1fr 1fr 1fr 1fr 1.35fr;
+  grid-template-columns: minmax(0, 1.35fr) repeat(4, minmax(0, 1fr));
 }
 
 .mc-kpi.resta strong,
@@ -272,10 +272,11 @@ html[data-mc-theme="light"] .mc-root {
 
 .mc-kpi {
   position: relative;
+  min-width: 0;
   background: linear-gradient(180deg, var(--mc-surface-2), var(--mc-surface));
   border: 1px solid var(--mc-border);
   border-radius: 14px;
-  padding: 14px 16px;
+  padding: 12px 12px;
   overflow: hidden;
 }
 
@@ -286,7 +287,8 @@ html[data-mc-theme="light"] .mc-root {
 
 .mc-kpi-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 
@@ -306,21 +308,25 @@ html[data-mc-theme="light"] .mc-root {
   color: var(--mc-accent-soft);
 }
 
-.mc-kpi-head > span:last-child {
+.mc-kpi-title {
   display: block;
+  min-width: 0;
+  flex: 1 1 auto;
   color: var(--mc-muted);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
   text-transform: uppercase;
 }
 
 .mc-kpi strong {
   display: block;
   margin-top: 12px;
-  font-size: 24px;
+  max-width: 100%;
+  font-size: clamp(15px, 1.15vw, 22px);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -333,12 +339,8 @@ html[data-mc-theme="light"] .mc-root {
   letter-spacing: 0;
 }
 
-.mc-kpi.hero {
-  padding-right: 84px;
-}
-
 .mc-kpi.hero strong {
-  font-size: 32px;
+  font-size: clamp(18px, 1.45vw, 28px);
 }
 
 .mc-kpi em {
@@ -366,9 +368,9 @@ html[data-mc-theme="light"] .mc-root {
 }
 
 .mc-ring {
-  position: absolute;
-  right: 14px;
-  top: 14px;
+  flex: none;
+  width: 52px;
+  height: 52px;
   color: var(--mc-text);
 }
 
@@ -1688,9 +1690,21 @@ button.mc-chip {
   font-weight: 600;
 }
 
+@media (max-width: 1200px) {
+  .mc-kpis-hero {
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  }
+  .mc-kpis-hero .mc-kpi.hero {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 1100px) {
   .mc-kpis-hero {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mc-kpis-hero .mc-kpi.hero {
+    grid-column: 1 / -1;
   }
   .mc-grid-2 {
     grid-template-columns: 1fr;
@@ -1732,7 +1746,7 @@ button.mc-chip {
     white-space: normal;
   }
   .mc-kpi.hero strong {
-    font-size: 28px;
+    font-size: 26px;
   }
   .mc-top-actions .mc-btn-primary {
     padding: 0 10px;

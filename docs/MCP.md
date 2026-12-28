@@ -12,7 +12,7 @@ La migración `supabase/migrations/20261224190000_mcp_api_tokens.sql` no se apli
 - Pide sesión de Supabase. Lee campañas con el cliente autenticado y RLS. No usa la service role.
 - Variables de servidor:
   - `GEMINI_API_KEY`: obligatoria para el chat. Si falta, el endpoint responde 503 con un mensaje en español y la pantalla muestra el aviso sin romperse.
-  - `GEMINI_MODEL`: opcional. Por defecto `gemini-2.5-flash`.
+  - `GEMINI_MODEL`: opcional. Por defecto `gemini-3.5-flash-lite`.
 - El modelo llama a las mismas 11 herramientas de lectura y simulación del MCP. Tope de 5 pasos. No hay herramientas de escritura. El Estimado no se pisa.
 - Límite: 30 mensajes por hora por usuario, en memoria del proceso.
 - La campaña elegida arriba del chat viaja como `campaign_id` de contexto.
