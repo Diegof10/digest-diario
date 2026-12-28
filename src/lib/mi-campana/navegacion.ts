@@ -9,6 +9,9 @@ export type CampanaSelector = {
   id: string;
   nombre: string;
   estado: EstadoCampana;
+  inicio?: string | null;
+  fin?: string | null;
+  moneda?: string;
 };
 
 export function destinoCampanaCreada(id: string): string {
@@ -40,15 +43,29 @@ export function campanaPorDefecto(campanas: CampanaSelector[]): CampanaSelector 
   return campanas.find((campana) => campana.estado !== "closed") ?? campanas[0] ?? null;
 }
 
-export function idCampanaEnShell(pathname: string, campanas: CampanaSelector[]): string | null {
+export function idCampanaEnShell(pathname: string, campanas: CampanaSelector[], recordada?: string | null): string | null {
   const enRuta = idCampanaActiva(pathname);
   if (enRuta) return enRuta;
-  if (pathname === "/mi-campana") return campanaPorDefecto(campanas)?.id ?? campanas[0]?.id ?? null;
-  return campanaPorDefecto(campanas)?.id ?? null;
+  if (recordada && campanas.some((campana) => campana.id === recordada)) return recordada;
+  return campanaPorDefecto(campanas)?.id ?? campanas[0]?.id ?? null;
 }
 
-export function hrefResumenCampana(pathname: string, campanas: CampanaSelector[]): string {
-  const id = idCampanaEnShell(pathname, campanas);
+export function hrefCambioCampana(pathname: string, campanaId: string): string {
+  const seccion = pathname.match(/\/(establecimientos|cultivos|costos|comercializacion|resultados|simulador)\/?$/)?.[1];
+  if (seccion) return `/mi-campana/${campanaId}/${seccion}`;
+  if (pathname.startsWith("/mi-campana/asistente")) return "/mi-campana/asistente";
+  return `/mi-campana/${campanaId}`;
+}
+
+export function navegacionPendiente(destino: string | null, pathname: string, origen?: string | null): boolean {
+  if (!destino) return false;
+  if (destino.split("?")[0] === pathname) return false;
+  if (origen && pathname !== origen) return false;
+  return true;
+}
+
+export function hrefResumenCampana(pathname: string, campanas: CampanaSelector[], recordada?: string | null): string {
+  const id = idCampanaEnShell(pathname, campanas, recordada);
   return id ? `/mi-campana/${id}` : "/mi-campana";
 }
 
@@ -56,8 +73,9 @@ export function hrefModuloCampana(
   pathname: string,
   campanas: CampanaSelector[],
   seccion: "establecimientos" | "cultivos" | "costos" | "comercializacion" | "resultados" | "simulador",
+  recordada?: string | null,
 ): string | null {
-  const id = idCampanaEnShell(pathname, campanas);
+  const id = idCampanaEnShell(pathname, campanas, recordada);
   return id ? `/mi-campana/${id}/${seccion}` : null;
 }
 

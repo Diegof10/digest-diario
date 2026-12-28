@@ -10,9 +10,11 @@ import {
   destinoCampanaCreada,
   etiquetaEstadoCampana,
   GUIA_CAMPANA_CREADA,
+  hrefCambioCampana,
   hrefModuloCampana,
   hrefResumenCampana,
   idCampanaEnShell,
+  navegacionPendiente,
   TEXTO_CAMPANA_CREADA,
   textoOpcionCampana,
   type CampanaSelector,
@@ -76,6 +78,19 @@ describe("navegación del panel según la campaña abierta", () => {
     assert.equal(hrefResumenCampana("/mi-campana/nueva", campanas), "/mi-campana/trigo");
     assert.equal(hrefResumenCampana("/mi-campana", campanas), "/mi-campana/trigo");
     assert.equal(hrefResumenCampana("/mi-campana/campanas", []), "/mi-campana");
+    assert.equal(idCampanaEnShell("/mi-campana/asistente", campanas, "diego"), "diego");
+    assert.equal(hrefCambioCampana("/mi-campana/trigo/costos", "diego"), "/mi-campana/diego/costos");
+    assert.equal(hrefCambioCampana("/mi-campana/asistente", "diego"), "/mi-campana/asistente");
+  });
+
+  it("el indicador de carga se apaga cuando la ruta ya cambió, aunque haya habido un redirect", () => {
+    assert.equal(navegacionPendiente("/mi-campana/trigo/cultivos", "/mi-campana/trigo", "/mi-campana/trigo"), true);
+    assert.equal(navegacionPendiente("/mi-campana/campanas", "/mi-campana/trigo/cultivos", "/mi-campana/trigo"), false);
+    assert.equal(navegacionPendiente("/mi-campana/trigo/cultivos", "/mi-campana/trigo/cultivos", "/mi-campana/trigo"), false);
+    assert.equal(navegacionPendiente(null, "/mi-campana/trigo/cultivos", "/mi-campana/trigo"), false);
+    const shell = readFileSync(join(process.cwd(), "src/components/mi-campana/AppShell.tsx"), "utf8");
+    assert.match(shell, /navegacionPendiente\(destino, pathname, origen\)/);
+    assert.match(shell, /pathname !== rutaVista/);
   });
 
   it("distingue campañas abiertas y cerradas en el selector", () => {
@@ -93,11 +108,14 @@ describe("navegación del panel según la campaña abierta", () => {
   it("el layout del panel lee el estado de cada campaña", () => {
     const layout = readFileSync(join(process.cwd(), "src/app/mi-campana/(panel)/layout.tsx"), "utf8");
     const shell = readFileSync(join(process.cwd(), "src/components/mi-campana/AppShell.tsx"), "utf8");
-    assert.match(layout, /select\("id, name, status"\)/);
+    assert.match(layout, /select\("id, name, status, start_date, end_date, base_currency"\)/);
     assert.match(shell, /hrefResumenCampana/);
     assert.match(shell, />\s*Campaña\s*</);
     assert.equal(shell.includes("Campaña activa"), false);
-    assert.match(shell, /optgroup label="Activas"/);
-    assert.match(shell, /optgroup label="Cerradas"/);
+    assert.equal(shell.includes("/mi-campana/campanas"), false);
+    assert.equal(shell.includes("Elegí una campaña"), false);
+    const selector = readFileSync(join(process.cwd(), "src/components/mi-campana/SelectorCampana.tsx"), "utf8");
+    assert.match(selector, /\+ Nueva campaña/);
+    assert.match(selector, /Escape/);
   });
 });

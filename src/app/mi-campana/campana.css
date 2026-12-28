@@ -102,6 +102,114 @@ html[data-mc-theme="light"] .mc-root {
   margin-bottom: 0;
 }
 
+.mc-switch {
+  position: relative;
+}
+
+.mc-switch-btn {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mc-border);
+  background: var(--mc-bg);
+  color: var(--mc-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mc-switch-btn span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-switch-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: min(420px, 70vh);
+  overflow: auto;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--mc-border);
+  background: var(--mc-surface);
+  box-shadow: 0 12px 30px color-mix(in srgb, #000 28%, transparent);
+}
+
+.mc-switch-grupo {
+  margin: 6px 6px 4px;
+  color: var(--mc-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mc-switch-fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+}
+
+.mc-switch-fila.on {
+  background: color-mix(in srgb, var(--mc-accent) 12%, transparent);
+}
+
+.mc-switch-nombre {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--mc-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-switch-nombre span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.mc-switch-nombre small {
+  color: var(--mc-muted);
+  font-size: 11px;
+}
+
+.mc-switch-acciones,
+.mc-switch-confirma {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 4px;
+}
+
+.mc-switch-pie {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mc-border);
+}
+
+.mc-switch-pie .mc-btn {
+  width: 100%;
+}
+
 .mc-badge.abierta {
   color: var(--mc-accent);
   border-color: color-mix(in srgb, var(--mc-accent) 40%, transparent);
