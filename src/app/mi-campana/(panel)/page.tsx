@@ -29,8 +29,8 @@ export default async function InicioCampana({
       <section className="mc-welcome">
         <h2>Bienvenido a Mi Campaña</h2>
         <p>Empezá a conocer cuánto cuesta producir y cuánto podés ganar.</p>
-        <Link href="/mi-campana/nueva" className="mc-btn mc-btn-primary">
-          Crear mi primera campaña
+        <Link href="/mi-campana?panel=nueva" className="mc-btn mc-btn-primary">
+          + Nueva campaña
         </Link>
       </section>
     );
@@ -60,8 +60,8 @@ export default async function InicioCampana({
       <section className="mc-panel">
         <div className="mc-panel-head">
           <h2>Campañas recientes</h2>
-          <Link href="/mi-campana/campanas" className="mc-btn">
-            Ver todas
+          <Link href={`/mi-campana/${ultima.id}`} className="mc-btn">
+            Abrir campaña
           </Link>
         </div>
         <TablaCampana>

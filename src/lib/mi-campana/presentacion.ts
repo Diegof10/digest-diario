@@ -38,7 +38,10 @@ export function accionPrimaria(pathname: string): { href: string; etiqueta: stri
     return { href: `/mi-campana/${detalle[1]}/establecimientos`, etiqueta: "Campos y lotes" };
   }
   if (pathname.startsWith("/mi-campana/ingresar") || pathname.startsWith("/mi-campana/asistente")) return null;
-  return { href: "/mi-campana/campanas?panel=nueva", etiqueta: "+ Nueva campaña" };
+  if (pathname === "/mi-campana" || pathname.startsWith("/mi-campana/campanas") || pathname.startsWith("/mi-campana/nueva")) {
+    return { href: "/mi-campana?panel=nueva", etiqueta: "+ Nueva campaña" };
+  }
+  return null;
 }
 
 export function idCampanaActiva(pathname: string): string | null {

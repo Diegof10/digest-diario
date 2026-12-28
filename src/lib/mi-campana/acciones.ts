@@ -152,6 +152,36 @@ export async function reabrirCampana(_prev: EstadoFormulario, form: FormData): P
   redirect(`/mi-campana/${campanaId}`);
 }
 
+export async function eliminarCampana(form: FormData): Promise<void> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  if (!esUuid(campanaId)) return;
+  const { supabase, userId } = await sesion();
+  const { data: actual } = await supabase
+    .from("campaigns")
+    .select("id, status")
+    .eq("id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!actual || actual.status === "closed") return;
+  const { error } = await supabase
+    .from("campaigns")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null);
+  if (error) return;
+  refrescarCampanas(campanaId);
+  const { data: restantes } = await supabase
+    .from("campaigns")
+    .select("id, status")
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
+  const siguiente = (restantes ?? []).find((campana) => campana.status !== "closed") ?? restantes?.[0];
+  redirect(siguiente ? `/mi-campana/${siguiente.id}` : "/mi-campana");
+}
+
 export async function guardarEscenario(_prev: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {
   const campanaId = String(form.get("campanaId") ?? "");
   if (!esUuid(campanaId)) return { mensaje: "La campaña no es válida." };

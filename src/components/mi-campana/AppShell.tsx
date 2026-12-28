@@ -1,25 +1,43 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { etiquetaPlan, type Plan } from "@/lib/mi-campana/acceso";
 import { cerrarSesion } from "@/lib/mi-campana/acciones";
 import {
-  agruparCampanasSelector,
-  campanasDelSelector,
   etiquetaEstadoCampana,
+  hrefCambioCampana,
   hrefModuloCampana,
   hrefResumenCampana,
   idCampanaEnShell,
-  textoOpcionCampana,
+  navegacionPendiente,
   type CampanaSelector,
 } from "@/lib/mi-campana/navegacion";
 import { accionPrimaria, idCampanaActiva, tituloSeccion } from "@/lib/mi-campana/presentacion";
 import { ICONO, Icono } from "./Iconos";
 import BotonExportarExcel from "./BotonExportarExcel";
 import BotonExportarPdf from "./BotonExportarPdf";
+import SelectorCampana from "./SelectorCampana";
 import TemaToggle from "./TemaToggle";
+
+const CLAVE_CAMPANA = "mi-campana-activa";
+const EVENTO_CAMPANA = "mi-campana-activa";
+
+function leerCampanaRecordada(): string | null {
+  if (typeof sessionStorage === "undefined") return null;
+  return sessionStorage.getItem(CLAVE_CAMPANA);
+}
+
+function suscribirCampana(aviso: () => void) {
+  window.addEventListener(EVENTO_CAMPANA, aviso);
+  return () => window.removeEventListener(EVENTO_CAMPANA, aviso);
+}
+
+function recordarCampana(id: string) {
+  sessionStorage.setItem(CLAVE_CAMPANA, id);
+  window.dispatchEvent(new Event(EVENTO_CAMPANA));
+}
 
 export default function AppShell({
   plan,
@@ -33,18 +51,34 @@ export default function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const params = useSearchParams();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [destino, setDestino] = useState<string | null>(null);
-  const navegando = Boolean(destino && destino.split("?")[0] !== pathname);
+  const [origen, setOrigen] = useState<string | null>(null);
+  const [rutaVista, setRutaVista] = useState(pathname);
+  const recordada = useSyncExternalStore(suscribirCampana, leerCampanaRecordada, () => null);
+  const [nuevaManual, setNuevaManual] = useState(false);
+  const [nuevaDescartada, setNuevaDescartada] = useState(false);
+  const panelNueva = params.get("panel") === "nueva";
+  const [panelVisto, setPanelVisto] = useState(panelNueva);
+  if (pathname !== rutaVista) {
+    setRutaVista(pathname);
+    setDestino(null);
+    setOrigen(null);
+  }
+  if (panelNueva !== panelVisto) {
+    setPanelVisto(panelNueva);
+    setNuevaDescartada(false);
+  }
+  const nueva = nuevaManual || (panelNueva && !nuevaDescartada);
+  const navegando = navegacionPendiente(destino, pathname, origen);
   const idEnRuta = idCampanaActiva(pathname);
-  const activa = idCampanaEnShell(pathname, campanas);
-  const opciones = campanasDelSelector(campanas, idEnRuta);
-  const grupos = agruparCampanasSelector(opciones);
-  const campanaSeleccionada = opciones.find((campana) => campana.id === activa) ?? null;
+  const activa = idCampanaEnShell(pathname, campanas, idEnRuta ?? recordada);
+  const campanaSeleccionada = campanas.find((campana) => campana.id === activa) ?? null;
   const nombreActiva = campanaSeleccionada?.nombre ?? null;
   const primaria = accionPrimaria(pathname);
-  const hrefResumen = hrefResumenCampana(pathname, campanas);
+  const hrefResumen = hrefResumenCampana(pathname, campanas, recordada);
   const cerrarMenu = () => setMenu(false);
   const enResumen = pathname === "/mi-campana" || (idCampanaActiva(pathname) != null && /^\/mi-campana\/[^/]+$/.test(pathname));
   const enAsistente = pathname.startsWith("/mi-campana/asistente");
@@ -52,7 +86,19 @@ export default function AppShell({
   const enCostos = pathname.endsWith("/costos");
   const enComercializacion = pathname.endsWith("/comercializacion");
   const enResultados = pathname.endsWith("/resultados");
-  const valorSelector = idEnRuta ?? (pathname === "/mi-campana" ? activa ?? "" : "");
+
+  useEffect(() => {
+    if (idEnRuta && leerCampanaRecordada() !== idEnRuta) recordarCampana(idEnRuta);
+  }, [idEnRuta]);
+
+  function ir(href: string) {
+    if (href.split("?")[0] !== pathname) {
+      setOrigen(pathname);
+      setDestino(href);
+    }
+    router.push(href);
+    cerrarMenu();
+  }
 
   return (
     <div className="mc-shell">
@@ -73,48 +119,28 @@ export default function AppShell({
         </div>
         <div className="mc-side-block">
           <div className="mc-side-campana">
-            <label className="mc-label" htmlFor="campana-activa">
-              Campaña
-            </label>
-            {campanaSeleccionada && (idEnRuta || pathname === "/mi-campana") ? (
+            <span className="mc-label">Campaña</span>
+            {campanaSeleccionada ? (
               <span className={`mc-badge ${campanaSeleccionada.estado === "closed" ? "cerrada" : "abierta"}`}>
                 {etiquetaEstadoCampana(campanaSeleccionada.estado)}
               </span>
             ) : null}
           </div>
-          <select
-            id="campana-activa"
-            className="mc-input"
-            value={valorSelector}
-            onChange={(evento) => {
-              const id = evento.target.value;
-              if (!id) return;
-              const seccion = pathname.match(/\/(establecimientos|cultivos|costos|comercializacion|resultados|simulador)\/?$/)?.[1];
-              const destino = seccion ? `/mi-campana/${id}/${seccion}` : `/mi-campana/${id}`;
-              router.push(destino);
-              cerrarMenu();
+          <SelectorCampana
+            campanas={campanas}
+            activa={activa}
+            abrirNueva={nueva}
+            onNueva={() => setNuevaManual(true)}
+            onCerrarNueva={() => {
+              setNuevaManual(false);
+              setNuevaDescartada(true);
+              if (panelNueva) router.replace(pathname);
             }}
-          >
-            <option value="">{campanas.length === 0 ? "Sin campañas" : "Elegí una campaña"}</option>
-            {grupos.abiertas.length > 0 ? (
-              <optgroup label="Activas">
-                {grupos.abiertas.map((campana) => (
-                  <option key={campana.id} value={campana.id}>
-                    {textoOpcionCampana(campana)}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {grupos.cerradas.length > 0 ? (
-              <optgroup label="Cerradas">
-                {grupos.cerradas.map((campana) => (
-                  <option key={campana.id} value={campana.id}>
-                    {textoOpcionCampana(campana)}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-          </select>
+            onElegir={(id) => {
+              recordarCampana(id);
+              ir(hrefCambioCampana(pathname, id));
+            }}
+          />
         </div>
         <nav
           className="mc-nav"
@@ -122,7 +148,10 @@ export default function AppShell({
           onClick={(evento) => {
             const enlace = (evento.target as HTMLElement).closest("a");
             const href = enlace?.getAttribute("href");
-            if (href && href.split("?")[0] !== pathname) setDestino(href);
+            if (href && href.split("?")[0] !== pathname) {
+              setOrigen(pathname);
+              setDestino(href);
+            }
             cerrarMenu();
           }}
         >
@@ -132,17 +161,12 @@ export default function AppShell({
             Resumen
             <EstadoLink />
           </Link>
-          <Link href="/mi-campana/campanas" prefetch aria-current={pathname.startsWith("/mi-campana/campanas") || pathname.endsWith("/nueva") ? "page" : undefined}>
-            <Icono d={ICONO.campanas} />
-            Campañas
-            <EstadoLink />
-          </Link>
-          <LinkModulo href={hrefModuloCampana(pathname, campanas, "establecimientos")} actual={enCampos} icono={ICONO.campos} etiqueta="Campos y lotes" />
-          <LinkModulo href={hrefModuloCampana(pathname, campanas, "cultivos")} actual={pathname.endsWith("/cultivos")} icono={ICONO.cultivos} etiqueta="Cultivos" />
-          <LinkModulo href={hrefModuloCampana(pathname, campanas, "costos")} actual={enCostos} icono={ICONO.costos} etiqueta="Costos" />
-          <LinkModulo href={hrefModuloCampana(pathname, campanas, "comercializacion")} actual={enComercializacion} icono={ICONO.comercializacion} etiqueta="Comercialización" />
-          <LinkModulo href={hrefModuloCampana(pathname, campanas, "resultados")} actual={enResultados} icono={ICONO.resultados} etiqueta="Resultados" />
-          <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador")} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "establecimientos", recordada)} actual={enCampos} icono={ICONO.campos} etiqueta="Campos y lotes" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "cultivos", recordada)} actual={pathname.endsWith("/cultivos")} icono={ICONO.cultivos} etiqueta="Cultivos" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "costos", recordada)} actual={enCostos} icono={ICONO.costos} etiqueta="Costos" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "comercializacion", recordada)} actual={enComercializacion} icono={ICONO.comercializacion} etiqueta="Comercialización" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "resultados", recordada)} actual={enResultados} icono={ICONO.resultados} etiqueta="Resultados" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador", recordada)} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
           <Link href="/mi-campana/asistente" prefetch aria-current={enAsistente ? "page" : undefined}>
             <Icono d={ICONO.llave} />
             Asistente Agrario
@@ -196,7 +220,10 @@ export default function AppShell({
         onClick={(evento) => {
           const enlace = (evento.target as HTMLElement).closest("a");
           const href = enlace?.getAttribute("href");
-          if (href && href.split("?")[0] !== pathname) setDestino(href);
+          if (href && href.split("?")[0] !== pathname) {
+            setOrigen(pathname);
+            setDestino(href);
+          }
         }}
       >
         <Link href={hrefResumen} prefetch className={enResumen && !enCampos && !enCostos && !enComercializacion && !enResultados ? "on" : undefined}>
@@ -205,51 +232,24 @@ export default function AppShell({
           </span>
           Resumen
         </Link>
-        {activa ? (
-          <Link href={`/mi-campana/${activa}/establecimientos`} prefetch className={enCampos ? "on" : undefined}>
-            <span className="mc-bx">
-              <Icono d={ICONO.campos} size={19} />
-            </span>
-            Campos
-          </Link>
-        ) : (
-          <Link href="/mi-campana/campanas" prefetch>
-            <span className="mc-bx">
-              <Icono d={ICONO.campos} size={19} />
-            </span>
-            Campos
-          </Link>
-        )}
-        {activa ? (
-          <Link href={`/mi-campana/${activa}/costos`} prefetch className={enCostos ? "on" : undefined}>
-            <span className="mc-bx">
-              <Icono d={ICONO.costos} size={19} />
-            </span>
-            Costos
-          </Link>
-        ) : (
-          <Link href="/mi-campana/campanas" prefetch>
-            <span className="mc-bx">
-              <Icono d={ICONO.costos} size={19} />
-            </span>
-            Costos
-          </Link>
-        )}
-        {activa ? (
-          <Link href={`/mi-campana/${activa}/resultados`} prefetch className={enResultados ? "on" : undefined}>
-            <span className="mc-bx">
-              <Icono d={ICONO.resultados} size={19} />
-            </span>
-            Resultados
-          </Link>
-        ) : (
-          <Link href="/mi-campana/campanas" prefetch>
-            <span className="mc-bx">
-              <Icono d={ICONO.resultados} size={19} />
-            </span>
-            Resultados
-          </Link>
-        )}
+        <Link href={activa ? `/mi-campana/${activa}/establecimientos` : "/mi-campana"} prefetch className={enCampos ? "on" : undefined}>
+          <span className="mc-bx">
+            <Icono d={ICONO.campos} size={19} />
+          </span>
+          Campos
+        </Link>
+        <Link href={activa ? `/mi-campana/${activa}/costos` : "/mi-campana"} prefetch className={enCostos ? "on" : undefined}>
+          <span className="mc-bx">
+            <Icono d={ICONO.costos} size={19} />
+          </span>
+          Costos
+        </Link>
+        <Link href={activa ? `/mi-campana/${activa}/resultados` : "/mi-campana"} prefetch className={enResultados ? "on" : undefined}>
+          <span className="mc-bx">
+            <Icono d={ICONO.resultados} size={19} />
+          </span>
+          Resultados
+        </Link>
         <button type="button" className={menu ? "on" : undefined} onClick={() => setMenu(true)}>
           <span className="mc-bx">
             <Icono d={ICONO.mas} size={19} />
