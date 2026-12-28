@@ -1,0 +1,184 @@
+import { z } from "zod";
+import {
+  DECLARACIONES_HERRAMIENTAS,
+  ejecutarHerramientaLectura,
+  type FuenteLectura,
+} from "@/lib/mi-campana/asistente-herramientas";
+import { fuenteLecturaSesion } from "@/lib/mi-campana/asistente-datos";
+
+export const MAX_PASOS_HERRAMIENTAS = 5;
+export const MAX_MENSAJES_HORA = 30;
+export const MENSAJE_SIN_GEMINI =
+  "Falta configurar GEMINI_API_KEY en Vercel para usar el chat del Asistente Agrario.";
+
+const mensajeSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(4000),
+});
+
+export const pedidoChatSchema = z.object({
+  campaign_id: z.string().uuid().optional().nullable(),
+  messages: z.array(mensajeSchema).min(1).max(20),
+});
+
+const usos = new Map<string, number[]>();
+
+export function geminiConfigurado(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+export function modeloGemini(): string {
+  return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+}
+
+export function permitirMensaje(userId: string, ahora = Date.now()): boolean {
+  const desde = ahora - 60 * 60 * 1000;
+  const previos = (usos.get(userId) ?? []).filter((marca) => marca > desde);
+  if (previos.length >= MAX_MENSAJES_HORA) {
+    usos.set(userId, previos);
+    return false;
+  }
+  previos.push(ahora);
+  usos.set(userId, previos);
+  return true;
+}
+
+export function reiniciarLimiteChat() {
+  usos.clear();
+}
+
+type ParteGemini = {
+  text?: string;
+  functionCall?: { name?: string; args?: Record<string, unknown> };
+  functionResponse?: { name?: string; response?: unknown };
+  thoughtSignature?: string;
+};
+
+type ContenidoGemini = { role: string; parts: ParteGemini[] };
+
+export type GenerarGemini = (pedido: {
+  modelo: string;
+  system: string;
+  contents: ContenidoGemini[];
+}) => Promise<ContenidoGemini>;
+
+export type DependenciasChat = {
+  sesion: () => Promise<{ userId: string; fuente: FuenteLectura } | null>;
+  generar: GenerarGemini;
+  claveLista: () => boolean;
+};
+
+export async function manejarChatAsistente(request: Request, deps?: Partial<DependenciasChat>): Promise<Response> {
+  if (request.method !== "POST") {
+    return Response.json({ error: "Método no permitido." }, { status: 405 });
+  }
+  let cuerpo: unknown;
+  try {
+    cuerpo = await request.json();
+  } catch {
+    return Response.json({ error: "El pedido no es JSON válido." }, { status: 400 });
+  }
+  const validado = pedidoChatSchema.safeParse(cuerpo);
+  if (!validado.success) {
+    return Response.json({ error: "El historial del chat no es válido o es demasiado largo." }, { status: 400 });
+  }
+  const total = validado.data.messages.reduce((suma, mensaje) => suma + mensaje.content.length, 0);
+  if (total > 20000) {
+    return Response.json({ error: "El historial del chat es demasiado largo." }, { status: 400 });
+  }
+
+  const sesion = deps?.sesion ? await deps.sesion() : await fuenteLecturaSesion();
+  if (!sesion) return Response.json({ error: "Hace falta iniciar sesión." }, { status: 401 });
+  if (!permitirMensaje(sesion.userId)) {
+    return Response.json({ error: "Llegaste al límite de 30 mensajes por hora. Probá de nuevo más tarde." }, { status: 429 });
+  }
+  const claveLista = deps?.claveLista ?? geminiConfigurado;
+  if (!claveLista()) {
+    return Response.json({ error: MENSAJE_SIN_GEMINI }, { status: 503 });
+  }
+
+  const campaignId = validado.data.campaign_id ?? null;
+  const contents: ContenidoGemini[] = validado.data.messages.map((mensaje) => ({
+    role: mensaje.role === "assistant" ? "model" : "user",
+    parts: [{ text: mensaje.content }],
+  }));
+  const system = promptSistema(campaignId);
+  const generar = deps?.generar ?? generarGemini;
+  const herramientas: string[] = [];
+
+  try {
+    for (let paso = 0; paso < MAX_PASOS_HERRAMIENTAS; paso += 1) {
+      const respuesta = await generar({ modelo: modeloGemini(), system, contents });
+      const llamadas = respuesta.parts.filter((parte) => parte.functionCall?.name);
+      if (llamadas.length === 0) {
+        const texto = respuesta.parts.map((parte) => parte.text ?? "").join("").trim();
+        return Response.json({
+          texto: texto || "No pude armar una respuesta con los datos de la campaña.",
+          herramientas,
+        });
+      }
+      contents.push(respuesta);
+      const respuestas: ParteGemini[] = [];
+      for (const parte of llamadas) {
+        const nombre = parte.functionCall?.name ?? "";
+        herramientas.push(nombre);
+        const resultado = await ejecutarHerramientaLectura(
+          nombre,
+          parte.functionCall?.args ?? {},
+          sesion.fuente,
+          campaignId,
+        );
+        respuestas.push({ functionResponse: { name: nombre, response: { result: resultado } } });
+      }
+      contents.push({ role: "user", parts: respuestas });
+    }
+    return Response.json({
+      texto: "Consulté las herramientas de la campaña, pero no llegué a una respuesta final. Probá de nuevo con una pregunta más concreta.",
+      herramientas,
+    });
+  } catch {
+    return Response.json({ error: "No se pudo consultar al Asistente Agrario. Probá de nuevo en un momento." }, { status: 502 });
+  }
+}
+
+export function promptSistema(campaignId: string | null): string {
+  return [
+    "Sos el Asistente Agrario de Mi Campaña. Respondé en español rioplatense, claro y conciso.",
+    "Antes de dar cualquier cifra, consultá las herramientas de lectura. Nunca inventes precios, rindes, costos ni resultados.",
+    "Diferenciá resultado bruto y resultado operativo según RT 54: ingresos, menos costos de producción, igual resultado bruto, menos gastos, igual resultado operativo (EBITDA).",
+    "El Estimado de la campaña no se pisa con las ventas. Si hay comercialización, distinguí Estimado, Realizado, Proyectado y Desvío.",
+    "Las simulaciones no son resultados reales: aclaralo cuando uses simulate_crop_scenario.",
+    "No podés crear, editar ni borrar datos. Solo lectura y simulación.",
+    "Cuando ayude, respondé con números claros y tablas Markdown.",
+    campaignId
+      ? `La campaña de contexto es ${campaignId}. Usala salvo que el productor pida otra.`
+      : "Si el productor no nombra una campaña, listá las campañas y preguntá cuál usar.",
+  ].join(" ");
+}
+
+async function generarGemini(pedido: { modelo: string; system: string; contents: ContenidoGemini[] }): Promise<ContenidoGemini> {
+  const clave = process.env.GEMINI_API_KEY?.trim();
+  if (!clave) throw new Error("sin clave");
+  const respuesta = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(pedido.modelo)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": clave,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: pedido.system }] },
+        contents: pedido.contents,
+        tools: [{ functionDeclarations: DECLARACIONES_HERRAMIENTAS }],
+      }),
+    },
+  );
+  if (!respuesta.ok) throw new Error("gemini");
+  const json = (await respuesta.json()) as {
+    candidates?: { content?: ContenidoGemini }[];
+  };
+  const contenido = json.candidates?.[0]?.content;
+  if (!contenido?.parts) throw new Error("gemini vacio");
+  return { role: contenido.role || "model", parts: contenido.parts };
+}

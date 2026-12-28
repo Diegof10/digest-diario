@@ -30,40 +30,60 @@ export default function KpisRt54({
     if (!hay || valor == null) return "s/d";
     return `${negativo ? "−" : ""}USD ${presentar(Math.abs(valor), 2)}`;
   };
-  return (
-    <KpiStrip
-      items={[
-        { etiqueta: "Ingresos brutos", valor: usd(ingresos), detalle: ingresos == null ? "s/d" : ha(ingresos), icono: "billetera" },
-        {
-          etiqueta: "(−) Costos de producción",
-          valor: usd(costosProduccion, true),
-          detalle: `${ha(costosProduccion)} · directos + alquileres`,
-          icono: "costos",
-          tono: "resta",
-        },
-        {
-          etiqueta: "= Resultado bruto",
-          valor: usd(resultadoBruto),
-          detalle: ha(resultadoBruto),
-          icono: "resultados",
-          barra: hay && ingresos ? (resultadoBruto / ingresos) * 100 : null,
-        },
-        {
-          etiqueta: "(−) Gastos",
-          valor: usd(gastos, true),
-          detalle: `${ha(gastos)} · comercialización + administración`,
-          icono: "recibo",
-          tono: "resta",
-        },
-        {
-          etiqueta: "= Resultado operativo (EBITDA)",
-          valor: usd(resultado),
-          detalle: `${resultado == null ? "s/d" : ha(resultado)}${resultadoPct == null ? "" : ` · margen ${presentar(resultadoPct, 1)} % s/ ingresos`}`,
-          icono: "tendencia",
-          hero: true,
-          anillo: hay ? resultadoPct : null,
-        },
-      ]}
-    />
-  );
+  return <KpiStrip items={itemsKpiRt54({ hay, hectareas, ingresos, costosProduccion, resultadoBruto, gastos, resultado, resultadoPct, ha, usd })} />;
+}
+
+export const ETIQUETAS_KPI_RT54 = [
+  "Resultado operativo (EBITDA)",
+  "Ingresos brutos",
+  "(−) Costos de producción",
+  "= Resultado bruto",
+  "(−) Gastos",
+] as const;
+
+export function itemsKpiRt54(input: {
+  hay: boolean;
+  hectareas: number;
+  ingresos: number | null;
+  costosProduccion: number;
+  resultadoBruto: number;
+  gastos: number;
+  resultado: number | null;
+  resultadoPct: number | null;
+  ha: (valor: number) => string;
+  usd: (valor: number | null, negativo?: boolean) => string;
+}) {
+  const { hay, ingresos, costosProduccion, resultadoBruto, gastos, resultado, resultadoPct, ha, usd } = input;
+  return [
+    {
+      etiqueta: ETIQUETAS_KPI_RT54[0],
+      valor: usd(resultado),
+      detalle: `${resultado == null ? "s/d" : ha(resultado)}${resultadoPct == null ? "" : ` · margen ${presentar(resultadoPct, 1)} % s/ ingresos`}`,
+      icono: "tendencia" as const,
+      hero: true,
+      anillo: hay ? resultadoPct : null,
+    },
+    { etiqueta: ETIQUETAS_KPI_RT54[1], valor: usd(ingresos), detalle: ingresos == null ? "s/d" : ha(ingresos), icono: "billetera" as const },
+    {
+      etiqueta: ETIQUETAS_KPI_RT54[2],
+      valor: usd(costosProduccion, true),
+      detalle: `${ha(costosProduccion)} · directos + alquileres`,
+      icono: "costos" as const,
+      tono: "resta" as const,
+    },
+    {
+      etiqueta: ETIQUETAS_KPI_RT54[3],
+      valor: usd(resultadoBruto),
+      detalle: ha(resultadoBruto),
+      icono: "resultados" as const,
+      barra: hay && ingresos ? (resultadoBruto / ingresos) * 100 : null,
+    },
+    {
+      etiqueta: ETIQUETAS_KPI_RT54[4],
+      valor: usd(gastos, true),
+      detalle: `${ha(gastos)} · comercialización + administración`,
+      icono: "recibo" as const,
+      tono: "resta" as const,
+    },
+  ];
 }
