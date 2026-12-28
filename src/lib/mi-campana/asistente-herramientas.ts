@@ -27,18 +27,21 @@ const campaignId = z.string().uuid();
 const cultivo = z.string().min(1).max(80).optional();
 const base = z.enum(["directos", "totales"]).optional();
 
+const CAMPANA = { type: "STRING", description: "UUID de la campaña" } as const;
+const CULTIVO = { type: "STRING", description: "Nombre o id del cultivo" } as const;
+const BASE = { type: "STRING", enum: ["directos", "totales"] } as const;
+
 export const DECLARACIONES_HERRAMIENTAS = [
   {
     name: "list_campaigns",
     description: "Lista las campañas del productor autenticado: id, nombre, estado, superficie, cultivos y fechas.",
-    parameters: { type: "object", properties: {} },
   },
   {
     name: "get_campaign",
     description: "Detalle de una campaña: campos, lotes, cultivos, supuestos y tipo de cambio A3500.",
     parameters: {
-      type: "object",
-      properties: { campaign_id: { type: "string", description: "UUID de la campaña" } },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA },
       required: ["campaign_id"],
     },
   },
@@ -46,8 +49,8 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "get_campaign_summary",
     description: "Resumen RT 54 y, si hay ventas, Estimado versus Proyectado y Desvío. El Estimado no se pisa.",
     parameters: {
-      type: "object",
-      properties: { campaign_id: { type: "string" } },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA },
       required: ["campaign_id"],
     },
   },
@@ -55,8 +58,8 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "get_crop_profitability",
     description: "Rentabilidad por cultivo y desglose por lote.",
     parameters: {
-      type: "object",
-      properties: { campaign_id: { type: "string" }, cultivo: { type: "string" } },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA, cultivo: CULTIVO },
       required: ["campaign_id"],
     },
   },
@@ -64,8 +67,8 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "get_costs",
     description: "Costos directos por lote y rubro, fletes, comercialización, alquileres e indirectos.",
     parameters: {
-      type: "object",
-      properties: { campaign_id: { type: "string" } },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA },
       required: ["campaign_id"],
     },
   },
@@ -73,26 +76,21 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "get_commercialization_position",
     description: "Posición física: total, cerrado, a fijar, disponible, precio promedio ponderado y MtM.",
     parameters: {
-      type: "object",
-      properties: { campaign_id: { type: "string" }, cultivo: { type: "string" } },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA, cultivo: CULTIVO },
       required: ["campaign_id"],
     },
   },
   {
     name: "get_market_prices",
     description: "Cotizaciones de Resumen Agrario y de la curva, con precio, moneda, unidad, fuente y fecha.",
-    parameters: { type: "object", properties: {} },
   },
   {
     name: "calculate_break_even_yield",
     description: "Rinde de indiferencia en qq/ha.",
     parameters: {
-      type: "object",
-      properties: {
-        campaign_id: { type: "string" },
-        cultivo: { type: "string" },
-        base: { type: "string", enum: ["directos", "totales"] },
-      },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA, cultivo: CULTIVO, base: BASE },
       required: ["campaign_id"],
     },
   },
@@ -100,12 +98,8 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "calculate_break_even_price",
     description: "Precio de indiferencia en USD/t.",
     parameters: {
-      type: "object",
-      properties: {
-        campaign_id: { type: "string" },
-        cultivo: { type: "string" },
-        base: { type: "string", enum: ["directos", "totales"] },
-      },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA, cultivo: CULTIVO, base: BASE },
       required: ["campaign_id"],
     },
   },
@@ -113,14 +107,14 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "simulate_crop_scenario",
     description: "Simula variaciones de rinde, precio y costos. No guarda el escenario ni modifica el Estimado.",
     parameters: {
-      type: "object",
+      type: "OBJECT",
       properties: {
-        campaign_id: { type: "string" },
-        cultivo: { type: "string" },
-        modo: { type: "string", enum: ["estimado", "posicion_actual"] },
-        rinde_pct: { type: "number" },
-        precio_pct: { type: "number" },
-        costos_pct: { type: "number" },
+        campaign_id: CAMPANA,
+        cultivo: CULTIVO,
+        modo: { type: "STRING", enum: ["estimado", "posicion_actual"] },
+        rinde_pct: { type: "NUMBER" },
+        precio_pct: { type: "NUMBER" },
+        costos_pct: { type: "NUMBER" },
       },
       required: ["campaign_id"],
     },
@@ -129,8 +123,8 @@ export const DECLARACIONES_HERRAMIENTAS = [
     name: "compare_crops",
     description: "Compara la rentabilidad de los cultivos de una campaña.",
     parameters: {
-      type: "object",
-      properties: { campaign_id: { type: "string" } },
+      type: "OBJECT",
+      properties: { campaign_id: CAMPANA },
       required: ["campaign_id"],
     },
   },

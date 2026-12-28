@@ -3,12 +3,16 @@ import { describe, it } from "node:test";
 import { ETIQUETAS_KPI_RT54, itemsKpiRt54 } from "@/components/mi-campana/KpisRt54";
 import { armarCargaCampana, campanaDesdeFila, type CargaCampana } from "./armar-carga";
 import {
+  ErrorGemini,
   manejarChatAsistente,
+  MENSAJE_CLAVE_GEMINI,
+  MENSAJE_CUOTA_GEMINI,
+  MENSAJE_MODELO_GEMINI,
   MENSAJE_SIN_GEMINI,
   reiniciarLimiteChat,
   type GenerarGemini,
 } from "./asistente-chat";
-import { ejecutarHerramientaLectura, type FuenteLectura } from "./asistente-herramientas";
+import { DECLARACIONES_HERRAMIENTAS, ejecutarHerramientaLectura, type FuenteLectura } from "./asistente-herramientas";
 import { resumenCampanaMcp } from "./mcp-herramientas";
 import { tableroCampana } from "./resumen";
 
@@ -190,5 +194,44 @@ describe("chat del asistente", () => {
     assert.equal(llamadas, 2);
     const directo = await ejecutarHerramientaLectura("get_campaign_summary", {}, fuenteFixture(carga), CAMPANA);
     assert.deepEqual(directo, resumenCampanaMcp(carga));
+  });
+
+  it("declara herramientas compatibles con Gemini v1beta", () => {
+    for (const herramienta of DECLARACIONES_HERRAMIENTAS) {
+      if (herramienta.name === "list_campaigns" || herramienta.name === "get_market_prices") {
+        assert.equal("parameters" in herramienta, false, herramienta.name);
+        continue;
+      }
+      assert.equal("parameters" in herramienta, true, herramienta.name);
+      if (!("parameters" in herramienta)) continue;
+      assert.equal(herramienta.parameters.type, "OBJECT");
+      assert.ok(Object.keys(herramienta.parameters.properties).length > 0, herramienta.name);
+      for (const propiedad of Object.values(herramienta.parameters.properties)) {
+        assert.ok(propiedad.type === "STRING" || propiedad.type === "NUMBER", herramienta.name);
+        if ("enum" in propiedad) assert.equal(propiedad.type, "STRING");
+      }
+    }
+  });
+
+  it("traduce errores 401, 403, 429 y 404 de Gemini", async () => {
+    const casos = [
+      { status: 401, http: 502, error: MENSAJE_CLAVE_GEMINI, user: "user-401" },
+      { status: 403, http: 502, error: MENSAJE_CLAVE_GEMINI, user: "user-403" },
+      { status: 429, http: 429, error: MENSAJE_CUOTA_GEMINI, user: "user-429" },
+      { status: 404, http: 502, error: MENSAJE_MODELO_GEMINI, user: "user-404" },
+    ];
+    for (const caso of casos) {
+      reiniciarLimiteChat();
+      const respuesta = await manejarChatAsistente(pedido({ messages: [{ role: "user", content: "Hola" }] }), {
+        sesion: async () => ({ userId: caso.user, fuente: fuenteFixture(cargaFixture()) }),
+        claveLista: () => true,
+        generar: async () => {
+          throw new ErrorGemini(caso.status);
+        },
+      });
+      assert.equal(respuesta.status, caso.http, String(caso.status));
+      const json = (await respuesta.json()) as { error: string };
+      assert.equal(json.error, caso.error);
+    }
   });
 });
