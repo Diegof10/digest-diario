@@ -119,11 +119,13 @@ export async function manejarChatAsistente(request: Request, deps?: Partial<Depe
   }
 
   const campaignId = validado.data.campaign_id ?? null;
+  const campanas = campaignId ? await sesion.fuente.listarCampanas() : [];
+  const campanaNombre = campanas.find((campana) => campana.id === campaignId)?.nombre ?? null;
   const contents: ContenidoGemini[] = validado.data.messages.map((mensaje) => ({
     role: mensaje.role === "assistant" ? "model" : "user",
     parts: [{ text: mensaje.content }],
   }));
-  const system = promptSistema(campaignId);
+  const system = promptSistema(campanaNombre);
   const generar = deps?.generar ?? generarGemini;
   const herramientas: string[] = [];
 
@@ -134,7 +136,7 @@ export async function manejarChatAsistente(request: Request, deps?: Partial<Depe
       if (llamadas.length === 0) {
         const texto = respuesta.parts.map((parte) => parte.text ?? "").join("").trim();
         return Response.json({
-          texto: texto || "No pude armar una respuesta con los datos de la campaña.",
+          texto: ocultarIdsInternos(texto || "No pude armar una respuesta con los datos de la campaña."),
           herramientas,
         });
       }
@@ -168,19 +170,31 @@ export async function manejarChatAsistente(request: Request, deps?: Partial<Depe
   }
 }
 
-export function promptSistema(campaignId: string | null): string {
+export function promptSistema(campanaNombre: string | null): string {
   return [
     "Sos el Asistente Agrario de Mi Campaña. Respondé en español rioplatense, claro y conciso.",
     "Antes de dar cualquier cifra, consultá las herramientas de lectura. Nunca inventes precios, rindes, costos ni resultados.",
-    "Diferenciá resultado bruto y resultado operativo según RT 54: ingresos, menos costos de producción, igual resultado bruto, menos gastos, igual resultado operativo (EBITDA).",
+    "Usá siempre este orden RT 54, el de la cascada de Resultados: Ingresos brutos, menos Costos de producción (directos + alquileres), igual Resultado bruto, menos Gastos de comercialización, menos Gastos de administración/estructura, igual Resultado operativo (EBITDA).",
+    "No uses Ingreso neto ni calcules el resultado bruto después de la comercialización.",
+    "Mostrá los montos calculados en USD, con la unidad. Si un precio o costo original está en ARS, decilo.",
+    "En una simulación mostrá Estimado, Simulado y la diferencia. La simulación no es un resultado real.",
+    "Nunca muestres identificadores internos ni UUIDs. Nombrá la campaña, el campo, el lote y el cultivo.",
     "El Estimado de la campaña no se pisa con las ventas. Si hay comercialización, distinguí Estimado, Realizado, Proyectado y Desvío.",
-    "Las simulaciones no son resultados reales: aclaralo cuando uses simulate_crop_scenario.",
+    "El precio promedio ponderado usa solo las ventas con precio cerrado. El ingreso proyectado dividido por la producción total se llama precio promedio de la proyección.",
     "No podés crear, editar ni borrar datos. Solo lectura y simulación.",
     "Cuando ayude, respondé con números claros y tablas Markdown.",
-    campaignId
-      ? `La campaña de contexto es ${campaignId}. Usala salvo que el productor pida otra.`
+    campanaNombre
+      ? `La campaña de contexto es ${campanaNombre}. Usala salvo que el productor pida otra.`
       : "Si el productor no nombra una campaña, listá las campañas y preguntá cuál usar.",
   ].join(" ");
+}
+
+export function ocultarIdsInternos(texto: string): string {
+  return texto
+    .replace(/\s*\(?\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b\)?/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +([,.;:])/g, "$1")
+    .trim();
 }
 
 async function generarGemini(pedido: { modelo: string; system: string; contents: ContenidoGemini[] }): Promise<ContenidoGemini> {

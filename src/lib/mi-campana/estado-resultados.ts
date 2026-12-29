@@ -52,3 +52,64 @@ export function margenOperativoPct(resultado: number, ingreso: number): number |
   if (!(ingreso > 0) || !Number.isFinite(resultado) || !Number.isFinite(ingreso)) return null;
   return (resultado / ingreso) * 100;
 }
+
+export type BloqueRt54 = {
+  moneda: "USD";
+  ingresos: number;
+  costosProduccion: number;
+  costosDirectos: number;
+  alquileres: number;
+  resultadoBruto: number;
+  gastosComercializacion: number;
+  gastosAdministracion: number;
+  resultadoOperativo: number;
+  margenPct: number | null;
+  filas: FilaEstadoResultados[];
+};
+
+export function bloqueRt54(input: {
+  ingresos: number;
+  directos: number;
+  alquiler: number;
+  comercializacion: number;
+  indirectos: number;
+  hectareas: number;
+}): BloqueRt54 {
+  const filas = armarEstadoResultados(input);
+  const costosProduccion = input.directos + input.alquiler;
+  const resultadoBruto = input.ingresos - costosProduccion;
+  const resultadoOperativo = resultadoBruto - input.comercializacion - input.indirectos;
+  return {
+    moneda: "USD",
+    ingresos: input.ingresos,
+    costosProduccion,
+    costosDirectos: input.directos,
+    alquileres: input.alquiler,
+    resultadoBruto,
+    gastosComercializacion: input.comercializacion,
+    gastosAdministracion: input.indirectos,
+    resultadoOperativo,
+    margenPct: margenOperativoPct(resultadoOperativo, input.ingresos),
+    filas,
+  };
+}
+
+export function rt54DeFilas(
+  filas: { ingreso: number; directos: number; alquiler: number; comercializacion: number; indirectos: number; hectareas: number }[],
+): BloqueRt54 | null {
+  if (filas.length === 0) return null;
+  const suma = (campo: "ingreso" | "directos" | "alquiler" | "comercializacion" | "indirectos" | "hectareas") =>
+    filas.reduce((total, fila) => total + fila[campo], 0);
+  return bloqueRt54({
+    ingresos: suma("ingreso"),
+    directos: suma("directos"),
+    alquiler: suma("alquiler"),
+    comercializacion: suma("comercializacion"),
+    indirectos: suma("indirectos"),
+    hectareas: suma("hectareas"),
+  });
+}
+
+export function presentarUsd(valor: number): string {
+  return `USD ${new Intl.NumberFormat("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor)}`;
+}

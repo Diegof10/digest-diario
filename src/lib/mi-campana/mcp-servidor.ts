@@ -123,7 +123,7 @@ export function crearServidorMcp(hash: string, fuente: FuenteMcp): McpServer {
     "get_commercialization_position",
     {
       title: "Posición comercial",
-      description: "Posición física por cultivo: total, cerrado, a fijar, disponible, precio promedio ponderado y MtM.",
+      description: "Posición física por cultivo: total, cerrado, a fijar, disponible, precio promedio ponderado de las ventas cerradas, precio promedio de la proyección y MtM.",
       inputSchema: { campaign_id: z.string().uuid(), cultivo: z.string().min(1).optional() },
       annotations: { readOnlyHint: true, destructiveHint: false },
     },

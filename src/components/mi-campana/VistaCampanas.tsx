@@ -48,7 +48,7 @@ export default function VistaCampanas({
         items={[
           { etiqueta: "Resultado operativo", valor: indicadores.resultado, detalle: indicadores.resultadoHa, icono: "tendencia", hero: true, anillo: indicadores.resultadoPct },
           { etiqueta: "Hectáreas", valor: indicadores.hectareas === "s/d" ? "s/d" : `${indicadores.hectareas} ha`, detalle: indicadores.campana ?? "s/d", icono: "hectareas" },
-          { etiqueta: "Margen bruto", valor: indicadores.margen, detalle: indicadores.margenHa, icono: "resultados" },
+          { etiqueta: "Resultado bruto", valor: indicadores.margen, detalle: indicadores.margenHa, icono: "resultados" },
         ]}
       />
       <section className="mc-panel">

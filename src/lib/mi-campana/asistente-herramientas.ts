@@ -74,7 +74,7 @@ export const DECLARACIONES_HERRAMIENTAS = [
   },
   {
     name: "get_commercialization_position",
-    description: "Posición física: total, cerrado, a fijar, disponible, precio promedio ponderado y MtM.",
+    description: "Posición física: total, cerrado, a fijar, disponible, precio promedio ponderado de las ventas cerradas, precio promedio de la proyección y MtM.",
     parameters: {
       type: "OBJECT",
       properties: { campaign_id: CAMPANA, cultivo: CULTIVO },
@@ -144,8 +144,11 @@ export async function ejecutarHerramientaLectura(
     const precios = await fuente.precios();
     return preciosMercadoMcp(precios.cotizaciones, precios.errores);
   }
-  const id = campaignId.safeParse(args.campaign_id ?? campaignIdContexto);
-  if (!id.success || !esUuid(id.data)) return { error: "Falta un campaign_id válido." };
+  const pedidoId = typeof args.campaign_id === "string" ? args.campaign_id.trim() : "";
+  const campanas = pedidoId && !esUuid(pedidoId) ? await fuente.listarCampanas() : [];
+  const porNombre = campanas.find((campana) => campana.nombre.trim().toLowerCase() === pedidoId.toLowerCase());
+  const id = campaignId.safeParse(esUuid(pedidoId) ? pedidoId : (porNombre?.id ?? campaignIdContexto));
+  if (!id.success || !esUuid(id.data)) return { error: "Falta indicar la campaña." };
   const carga = await fuente.cargarCampana(id.data);
   if (!carga) return { error: "La campaña no existe o no pertenece a esta sesión." };
   const cultivoPedido = cultivo.safeParse(args.cultivo);
