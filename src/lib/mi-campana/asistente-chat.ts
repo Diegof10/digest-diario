@@ -5,6 +5,15 @@ import {
   type FuenteLectura,
 } from "@/lib/mi-campana/asistente-herramientas";
 import { fuenteLecturaSesion } from "@/lib/mi-campana/asistente-datos";
+import {
+  claveTabla,
+  comentarioConMontosValidos,
+  montosDeHerramientas,
+  payloadParaModelo,
+  quitarTablasMarkdown,
+  tablasDeHerramienta,
+  type TablaChat,
+} from "@/lib/mi-campana/asistente-tablas";
 
 export const MAX_PASOS_HERRAMIENTAS = 5;
 export const MAX_MENSAJES_HORA = 30;
@@ -128,15 +137,22 @@ export async function manejarChatAsistente(request: Request, deps?: Partial<Depe
   const system = promptSistema(campanaNombre);
   const generar = deps?.generar ?? generarGemini;
   const herramientas: string[] = [];
+  const tablas: TablaChat[] = [];
+  const claves = new Set<string>();
+  const resultados: unknown[] = [];
 
   try {
     for (let paso = 0; paso < MAX_PASOS_HERRAMIENTAS; paso += 1) {
       const respuesta = await generar({ modelo: modeloGemini(), system, contents });
       const llamadas = respuesta.parts.filter((parte) => parte.functionCall?.name);
       if (llamadas.length === 0) {
-        const texto = respuesta.parts.map((parte) => parte.text ?? "").join("").trim();
+        const crudo = respuesta.parts.map((parte) => parte.text ?? "").join("").trim();
+        const sinTabla = tablas.length > 0 ? quitarTablasMarkdown(crudo) : crudo;
+        const limpio = ocultarIdsInternos(sinTabla || (tablas.length > 0 ? "Los números están en la tabla." : ""));
+        const comentario = resultados.length > 0 ? comentarioConMontosValidos(limpio, montosDeHerramientas(resultados)) : limpio;
         return Response.json({
-          texto: ocultarIdsInternos(texto || "No pude armar una respuesta con los datos de la campaña."),
+          texto: comentario || "No pude armar una respuesta con los datos de la campaña.",
+          tablas,
           herramientas,
         });
       }
@@ -144,14 +160,19 @@ export async function manejarChatAsistente(request: Request, deps?: Partial<Depe
       const respuestas: ParteGemini[] = [];
       for (const parte of llamadas) {
         const nombre = parte.functionCall?.name ?? "";
+        const args = parte.functionCall?.args ?? {};
         herramientas.push(nombre);
-        const resultado = await ejecutarHerramientaLectura(
-          nombre,
-          parte.functionCall?.args ?? {},
-          sesion.fuente,
-          campaignId,
-        );
-        respuestas.push({ functionResponse: { name: nombre, response: { result: resultado } } });
+        const resultado = await ejecutarHerramientaLectura(nombre, args, sesion.fuente, campaignId);
+        resultados.push(resultado);
+        const nuevas = tablasDeHerramienta(nombre, resultado, args);
+        const clave = claveTabla(nombre, args);
+        if (nuevas.length > 0 && !claves.has(clave)) {
+          claves.add(clave);
+          tablas.push(...nuevas);
+        }
+        respuestas.push({
+          functionResponse: { name: nombre, response: { result: payloadParaModelo(nombre, resultado, nuevas) } },
+        });
       }
       contents.push({ role: "user", parts: respuestas });
     }
@@ -177,12 +198,13 @@ export function promptSistema(campanaNombre: string | null): string {
     "Usá siempre este orden RT 54, el de la cascada de Resultados: Ingresos brutos, menos Costos de producción (directos + alquileres), igual Resultado bruto, menos Gastos de comercialización, menos Gastos de administración/estructura, igual Resultado operativo (EBITDA).",
     "No uses Ingreso neto ni calcules el resultado bruto después de la comercialización.",
     "Mostrá los montos calculados en USD, con la unidad. Si un precio o costo original está en ARS, decilo.",
-    "En una simulación mostrá Estimado, Simulado y la diferencia. La simulación no es un resultado real.",
+    "La simulación no es un resultado real. La aplicación arma las tablas con los datos de las herramientas.",
+    "No reescribas tablas ni repitas la tabla en Markdown. Comentá el resultado en 2 o 3 frases, usando solo los montos formateados que te devolvieron las herramientas.",
     "Nunca muestres identificadores internos ni UUIDs. Nombrá la campaña, el campo, el lote y el cultivo.",
     "El Estimado de la campaña no se pisa con las ventas. Si hay comercialización, distinguí Estimado, Realizado, Proyectado y Desvío.",
     "El precio promedio ponderado usa solo las ventas con precio cerrado. El ingreso proyectado dividido por la producción total se llama precio promedio de la proyección.",
     "No podés crear, editar ni borrar datos. Solo lectura y simulación.",
-    "Cuando ayude, respondé con números claros y tablas Markdown.",
+    "Respondé en prosa breve. No armes tablas.",
     campanaNombre
       ? `La campaña de contexto es ${campanaNombre}. Usala salvo que el productor pida otra.`
       : "Si el productor no nombra una campaña, listá las campañas y preguntá cuál usar.",
@@ -212,6 +234,7 @@ async function generarGemini(pedido: { modelo: string; system: string; contents:
         systemInstruction: { parts: [{ text: pedido.system }] },
         contents: pedido.contents,
         tools: [{ functionDeclarations: DECLARACIONES_HERRAMIENTAS }],
+        generationConfig: { temperature: 0.2 },
       }),
     },
   );

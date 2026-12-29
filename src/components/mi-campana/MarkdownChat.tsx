@@ -14,42 +14,6 @@ export default function MarkdownChat({ texto }: { texto: string }) {
 function Bloque({ texto }: { texto: string }) {
   if (!texto) return null;
   const lineas = texto.split("\n");
-  if (lineas.every((linea) => linea.trim().startsWith("|"))) {
-    const filas = lineas
-      .map((linea) => linea.trim())
-      .filter((linea) => !/^\|?\s*:?-{3,}/.test(linea.replace(/\|/g, "").trim()) && !/^\|?\s*[-:| ]+\|?$/.test(linea))
-      .map((linea) =>
-        linea
-          .replace(/^\|/, "")
-          .replace(/\|$/, "")
-          .split("|")
-          .map((celda) => celda.trim()),
-      );
-    if (filas.length === 0) return null;
-    const [cabeza, ...cuerpo] = filas;
-    return (
-      <div className="mc-tabla">
-        <table className="mc-table">
-          <thead>
-            <tr>
-              {cabeza.map((celda, indice) => (
-                <th key={indice}>{inline(celda)}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {cuerpo.map((fila, indice) => (
-              <tr key={indice}>
-                {fila.map((celda, celdaIndice) => (
-                  <td key={celdaIndice}>{inline(celda)}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
   if (lineas.every((linea) => /^\s*([-*]|\d+\.)\s+/.test(linea))) {
     const ordenada = /^\s*\d+\./.test(lineas[0] ?? "");
     const items = lineas.map((linea) => linea.replace(/^\s*([-*]|\d+\.)\s+/, ""));
@@ -66,11 +30,14 @@ function Bloque({ texto }: { texto: string }) {
 }
 
 function inline(texto: string): ReactNode[] {
-  const partes = texto.split(/(\*\*[^*]+\*\*)/g);
+  const partes = texto.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return partes.map((parte, indice) => {
     if (parte.startsWith("**") && parte.endsWith("**") && parte.length > 4) {
       return <strong key={indice}>{parte.slice(2, -2)}</strong>;
     }
-    return <span key={indice}>{parte}</span>;
+    if (parte.startsWith("*") && parte.endsWith("*") && parte.length > 2) {
+      return <em key={indice}>{parte.slice(1, -1)}</em>;
+    }
+    return <span key={indice}>{parte.replace(/\*/g, "")}</span>;
   });
 }

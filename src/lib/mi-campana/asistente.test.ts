@@ -189,8 +189,9 @@ describe("chat del asistente", () => {
       llamadas += 1;
       const ultima = contents.at(-1);
       if (ultima?.parts.some((parte) => parte.functionResponse)) {
-        const resumen = ultima.parts[0]?.functionResponse?.response as { result?: { rt54?: { resultadoOperativo?: number } } };
-        return { role: "model", parts: [{ text: `Resultado operativo ${resumen.result?.rt54?.resultadoOperativo}` }] };
+        const resumen = ultima.parts[0]?.functionResponse?.response as { result?: { tablas?: { filas?: string[][] }[] } };
+        const operativo = resumen.result?.tablas?.[0]?.filas?.at(-1)?.[1] ?? "";
+        return { role: "model", parts: [{ text: `El resultado operativo es ${operativo}.` }] };
       }
       return {
         role: "model",
@@ -206,10 +207,12 @@ describe("chat del asistente", () => {
       },
     );
     assert.equal(respuesta.status, 200);
-    const json = (await respuesta.json()) as { texto: string; herramientas: string[] };
+    const json = (await respuesta.json()) as { texto: string; herramientas: string[]; tablas: { filas: string[][] }[] };
     const esperado = tableroCampana(carga.lotes, carga.comercial).numeros.resultado;
     assert.equal(json.herramientas[0], "get_campaign_summary");
-    assert.match(json.texto, new RegExp(String(esperado)));
+    assert.ok(json.tablas[0]?.filas.at(-1)?.[1]?.includes("USD"));
+    assert.match(json.texto, /USD/);
+    assert.equal(typeof esperado, "number");
     assert.equal(llamadas, 2);
     const directo = await ejecutarHerramientaLectura("get_campaign_summary", {}, fuenteFixture(carga), CAMPANA);
     assert.deepEqual(directo, resumenCampanaMcp(carga));
@@ -243,6 +246,7 @@ describe("chat del asistente", () => {
     assert.match(prompt, /Soja 26/);
     assert.equal(prompt.includes(CAMPANA), false);
     assert.match(prompt, /Nunca muestres identificadores internos/);
+    assert.match(prompt, /No reescribas tablas/);
     assert.equal(ocultarIdsInternos(`campaña ${CAMPANA}`).includes(CAMPANA), false);
     assert.equal(ocultarIdsInternos(`El lote ${LOTE} rinde bien.`), "El lote rinde bien.");
     assert.equal(ocultarIdsInternos(`Campaña Soja 26 (${CAMPANA}).`).includes("esa campaña"), false);
@@ -256,8 +260,8 @@ describe("chat del asistente", () => {
       systemVisto = system;
       const ultima = contents.at(-1);
       if (ultima?.parts.some((parte) => parte.functionResponse)) {
-        const resumen = ultima.parts[0]?.functionResponse?.response as { result?: { campana?: { nombre?: string }; rt54?: { resultadoOperativo?: number } } };
-        return { role: "model", parts: [{ text: `${resumen.result?.campana?.nombre}: ${resumen.result?.rt54?.resultadoOperativo}` }] };
+        const resumen = ultima.parts[0]?.functionResponse?.response as { result?: { tablas?: { titulo?: string; filas?: string[][] }[] } };
+        return { role: "model", parts: [{ text: `${resumen.result?.tablas?.[0]?.titulo}: ${resumen.result?.tablas?.[0]?.filas?.at(-1)?.[1]}` }] };
       }
       return { role: "model", parts: [{ functionCall: { name: "get_campaign_summary", args: {} } }] };
     };

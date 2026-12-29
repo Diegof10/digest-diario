@@ -848,8 +848,38 @@ html[data-mc-theme="light"] .mc-root {
 }
 
 .mc-chat-burbuja.assistant {
-  align-self: flex-start;
+  align-self: stretch;
+  max-width: 100%;
   background: var(--mc-surface);
+}
+
+.mc-chat-tabla {
+  margin: 0 0 10px;
+}
+
+.mc-chat-tabla h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.mc-chat-tabla .mc-tabla {
+  max-width: 100%;
+}
+
+.mc-chat-tabla .mc-table {
+  min-width: 520px;
+}
+
+.mc-chat-md em {
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .mc-chat-tabla .mc-table {
+    min-width: 460px;
+    font-size: 12px;
+  }
 }
 
 .mc-chat-burbuja p,
