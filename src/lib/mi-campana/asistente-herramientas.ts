@@ -74,7 +74,7 @@ export const DECLARACIONES_HERRAMIENTAS = [
   },
   {
     name: "get_commercialization_position",
-    description: "Posición física: total, cerrado, a fijar, disponible, precio promedio ponderado y MtM.",
+    description: "Posición física: total, cerrado, a fijar, disponible, precio promedio ponderado de las ventas cerradas, precio promedio de la proyección y MtM.",
     parameters: {
       type: "OBJECT",
       properties: { campaign_id: CAMPANA, cultivo: CULTIVO },

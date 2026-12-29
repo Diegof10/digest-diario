@@ -242,7 +242,7 @@ export function posicionCultivo(input: {
     ingresoPrecioCerradoUsd,
     precioMercadoUsdTn,
     precioPactadoUsdTn,
-    precioPromedioPonderadoUsdTn: precioProyectadoUsdTn,
+    precioPromedioPonderadoUsdTn: precioPactadoUsdTn,
     precioPromedioCerradoUsdTn: precioPactadoUsdTn,
     ingresoEstimadoUsd,
     ingresoRealizadoUsd: ingresoPrecioCerradoUsd,
@@ -303,7 +303,7 @@ export function resumenPosicion(posiciones: PosicionCultivo[]) {
     precioProyectadoUsdTn: produccionTn > 0 && ingresoProyectado != null ? ingresoProyectado / produccionTn : null,
     desvioUsd,
     desvioPct: desvioUsd == null || ingresoEstimado === 0 ? null : desvioUsd / ingresoEstimado,
-    precioPromedioPonderadoUsdTn: produccionTn > 0 && ingresoProyectado != null ? ingresoProyectado / produccionTn : null,
+    precioPromedioPonderadoUsdTn: cerradoTn > 0 ? ingresoRealizado / cerradoTn : null,
     ingresoRealizadoMasMtmUsd: ingresoProyectado,
   };
 }

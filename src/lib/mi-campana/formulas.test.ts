@@ -4,7 +4,7 @@ import { convertARSToUSD } from "@/lib/economics/conversions";
 import { FUENTE_A3500 } from "@/lib/economics/types";
 import { asignarCosto } from "@/lib/economics/costs";
 import { armarCargaCampana, campanaDesdeFila, type CargaCampana } from "./armar-carga";
-import { posicionCultivo } from "./comercializacion";
+import { posicionCultivo, resumenPosicion } from "./comercializacion";
 import { calculateBreakEvenPrice, calculateBreakEvenYield } from "@/lib/economics/break-even";
 import { costoSeguroHa, desgloseFlete, plantilla } from "./estructura";
 import { validarVenta } from "./comercializacion";
@@ -318,9 +318,74 @@ describe("caso don mateo y fórmulas de Mi Campaña", () => {
     assert.equal(posicion.ingresoEstimadoUsd, 400 * 350);
     assert.equal(posicion.ingresoRealizadoUsd, 100 * 320 + 100 * 380);
     assert.equal(posicion.precioPromedioCerradoUsdTn, 350);
+    assert.equal(posicion.precioPromedioPonderadoUsdTn, 350);
     assert.equal(posicion.remanenteTn, 200);
     assert.equal(posicion.ingresoProyectadoUsd, 70000 + 200 * 350);
     assert.equal(posicion.desvioUsd, posicion.ingresoProyectadoUsd! - posicion.ingresoEstimadoUsd!);
+  });
+
+  it("el promedio ponderado usa solo ventas cerradas y el proyectado usa toda la producción", () => {
+    const posicion = posicionCultivo({
+      cropId: SOJA,
+      cultivo: "Soja",
+      tasa: null,
+      lotes: [
+        {
+          id: LOTE,
+          cropId: SOJA,
+          cultivo: "Soja",
+          hectareas: 500,
+          rindeQqHa: 35,
+          precio: 327,
+          monedaPrecio: "USD",
+          tasaPrecio: null,
+        },
+      ],
+      ventas: [
+        {
+          id: "v1",
+          cropId: SOJA,
+          saleDate: "2026-12-20",
+          modality: "disponible",
+          quantityTn: 10,
+          currency: "USD",
+          unitPrice: 385,
+          fixedAt: null,
+          counterparty: null,
+          notes: null,
+        },
+        {
+          id: "v2",
+          cropId: SOJA,
+          saleDate: "2026-12-21",
+          modality: "forward",
+          quantityTn: 20,
+          currency: "USD",
+          unitPrice: 325,
+          fixedAt: null,
+          counterparty: null,
+          notes: null,
+        },
+      ],
+    });
+    assert.equal(posicion.produccionTn, 1750);
+    assert.equal(posicion.remanenteTn, 1720);
+    assert.equal(posicion.precioPromedioPonderadoUsdTn, 345);
+    assert.equal(posicion.precioPromedioPonderadoUsdTn, (10 * 385 + 20 * 325) / 30);
+    assert.ok(Math.abs((posicion.precioProyectadoUsdTn ?? 0) - 327.3085714286) < 1e-6);
+    assert.equal(posicion.ingresoProyectadoUsd, 10 * 385 + 20 * 325 + 1720 * 327);
+    const resumen = resumenPosicion([posicion]);
+    assert.equal(resumen.precioPromedioPonderadoUsdTn, 345);
+    assert.ok(Math.abs((resumen.precioProyectadoUsdTn ?? 0) - 327.3085714286) < 1e-6);
+
+    const sinCierre = posicionCultivo({
+      cropId: SOJA,
+      cultivo: "Soja",
+      tasa: null,
+      lotes: [{ id: LOTE, cropId: SOJA, cultivo: "Soja", hectareas: 500, rindeQqHa: 35, precio: 327, monedaPrecio: "USD", tasaPrecio: null }],
+      ventas: [],
+    });
+    assert.equal(sinCierre.precioPromedioPonderadoUsdTn, null);
   });
 
   it("el margen de las tarjetas es resultado operativo sobre ingreso bruto", () => {

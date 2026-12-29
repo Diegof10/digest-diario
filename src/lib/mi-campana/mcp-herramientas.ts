@@ -218,6 +218,7 @@ export function posicionComercialMcp(carga: CargaCampana, cultivo?: string | nul
       disponibleTn: fila.remanenteTn,
       precioPromedioPonderadoUsdTn: fila.precioPromedioPonderadoUsdTn,
       precioPromedioCerradoUsdTn: fila.precioPromedioCerradoUsdTn,
+      precioProyectadoUsdTn: fila.precioProyectadoUsdTn,
       precioPresupuestadoUsdTn: fila.precioMercadoUsdTn,
       mtmUsd: fila.remanenteMtmUsd,
       estimadoUsd: fila.ingresoEstimadoUsd,

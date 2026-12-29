@@ -180,6 +180,7 @@ export function promptSistema(campanaNombre: string | null): string {
     "En una simulación mostrá Estimado, Simulado y la diferencia. La simulación no es un resultado real.",
     "Nunca muestres identificadores internos ni UUIDs. Nombrá la campaña, el campo, el lote y el cultivo.",
     "El Estimado de la campaña no se pisa con las ventas. Si hay comercialización, distinguí Estimado, Realizado, Proyectado y Desvío.",
+    "El precio promedio ponderado usa solo las ventas con precio cerrado. El ingreso proyectado dividido por la producción total se llama precio promedio de la proyección.",
     "No podés crear, editar ni borrar datos. Solo lectura y simulación.",
     "Cuando ayude, respondé con números claros y tablas Markdown.",
     campanaNombre

@@ -49,7 +49,7 @@ Todas son de solo lectura o cálculo. No hay `create_cost`, `create_scenario` ni
 3. `get_campaign_summary` — RT 54 (ingresos, costos de producción, resultado bruto, gastos, resultado operativo) y, si hay ventas, Estimado vs Proyectado y Desvío. Argumento: `campaign_id`.
 4. `get_crop_profitability` — rentabilidad por cultivo y por lote. Argumentos: `campaign_id`, `cultivo` opcional.
 5. `get_costs` — directos por lote y rubro, fletes, comercialización, alquileres e indirectos. Argumento: `campaign_id`.
-6. `get_commercialization_position` — total, cerrado, a fijar, disponible, precio promedio ponderado y MtM. Argumentos: `campaign_id`, `cultivo` opcional.
+6. `get_commercialization_position` — total, cerrado, a fijar, disponible, precio promedio ponderado de las ventas cerradas, precio promedio de la proyección y MtM. Argumentos: `campaign_id`, `cultivo` opcional.
 7. `get_market_prices` — cotizaciones de Resumen Agrario y de la curva, con precio, moneda, unidad, fuente y fecha.
 8. `calculate_break_even_yield` — rinde de indiferencia en qq/ha. Argumentos: `campaign_id`, `cultivo` opcional, `base` (`directos` o `totales`).
 9. `calculate_break_even_price` — precio de indiferencia en USD/t. Mismos argumentos.
