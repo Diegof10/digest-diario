@@ -5,7 +5,12 @@ import { FUENTE_A3500 } from "@/lib/economics/types";
 import { asignarCosto } from "@/lib/economics/costs";
 import { armarCargaCampana, campanaDesdeFila, type CargaCampana } from "./armar-carga";
 import { posicionCultivo } from "./comercializacion";
-import { costoSeguroHa, desgloseFlete } from "./estructura";
+import { calculateBreakEvenPrice, calculateBreakEvenYield } from "@/lib/economics/break-even";
+import { costoSeguroHa, desgloseFlete, plantilla } from "./estructura";
+import { validarVenta } from "./comercializacion";
+import { totalesMotor } from "./exportar-excel";
+import { armarInformePdf } from "./exportar-pdf";
+import { matrizSensibilidad, PASOS_SENSIBILIDAD } from "./simulador";
 import { armarEstadoResultados, rt54DeFilas } from "./estado-resultados";
 import { resumenCampanaMcp, simularEscenarioMcp } from "./mcp-herramientas";
 import { armarResultados } from "./operacion";
@@ -323,5 +328,178 @@ describe("caso don mateo y fórmulas de Mi Campaña", () => {
     const tablero = tableroCampana(carga.lotes, carga.comercial);
     assert.equal(tablero.resultadoPct, (tablero.numeros.resultado! / tablero.numeros.ingresos!) * 100);
     assert.equal(tablero.numeros.hectareas, 500);
+  });
+
+  it("producción, rubros, suma de lotes y cultivos, e indiferencia cierran con cuentas a mano", () => {
+    const lote = (id: string, cultivo: string, ha: number, rinde: number, precio: number, directoHa: number): LoteSimulable => ({
+      id,
+      planId: id,
+      nombre: id,
+      campo: "don mateo",
+      hectareas: ha,
+      cultivo,
+      tenencia: "own",
+      rindeQqHa: rinde,
+      precio,
+      monedaPrecio: "USD",
+      tasaPrecio: null,
+      directos: [{ importe: directoHa, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null }],
+      indirectos: [],
+      comercializacionPorHa: 10,
+      alquiler: null,
+      estructura: null,
+    });
+    const calculo = armarResultados([lote("a", "Soja", 100, 40, 350, 400), lote("b", "Maíz", 50, 80, 180, 300)]);
+    assert.equal(calculo.filas[0].ingreso, 100 * 4 * 350);
+    assert.equal(calculo.filas[1].ingreso, 50 * 8 * 180);
+    const total = calculo.filas.reduce((suma, fila) => suma + fila.resultado, 0);
+    const porCultivo = calculo.porCultivo.reduce((suma, fila) => suma + fila.resultado, 0);
+    assert.equal(porCultivo, total);
+    assert.equal(total, calculo.filas[0].resultado + calculo.filas[1].resultado);
+
+    const soja = calculo.filas[0];
+    const rinde = calculateBreakEvenYield(400 + 10, 400 + 10, 350, "directos");
+    assert.ok(Math.abs(soja.rindeDirecto - rinde) < 1e-9);
+    const enEquilibrio = armarResultados([{ ...lote("a", "Soja", 100, rinde, 350, 400) }]);
+    assert.ok(Math.abs(enEquilibrio.filas[0].margenBruto) < 1e-6);
+    const precio = calculateBreakEvenPrice(410, 4);
+    const precioCero = armarResultados([{ ...lote("a", "Soja", 100, 40, precio, 400) }]);
+    assert.ok(Math.abs(precioCero.filas[0].margenBruto) < 1e-6);
+  });
+
+  it("al simular rinde, seguro, flete y comercialización en % se mueven y el fijo por ha no", () => {
+    const lineas = [
+      { clave: "fijo", grupo: "direct" as const, clasificacion: "labores" as const, nombre: "Labores", modo: "quantity" as const, unidad: "ha", dosis: 1, costoUnitario: 100, porcentaje: null, orden: 1 },
+      { clave: "seguro", grupo: "direct" as const, clasificacion: "seguro" as const, nombre: "Seguro", modo: "insured_percent" as const, unidad: "%", dosis: null, costoUnitario: null, porcentaje: 3.9, orden: 2 },
+      { clave: "com", grupo: "commercial" as const, clasificacion: "gastos" as const, nombre: "Comisión", modo: "income_percent" as const, unidad: "%", dosis: null, costoUnitario: null, porcentaje: 2, orden: 3 },
+      { clave: "flete", grupo: "commercial" as const, clasificacion: "flete" as const, nombre: "Flete", modo: "freight" as const, unidad: "tn", dosis: null, costoUnitario: null, porcentaje: null, orden: 4 },
+    ];
+    const lote: LoteSimulable = {
+      id: "l1",
+      planId: "p1",
+      nombre: "don mateo",
+      campo: "don mateo",
+      hectareas: 500,
+      cultivo: "Soja",
+      tenencia: "own",
+      rindeQqHa: 35,
+      precio: 327,
+      monedaPrecio: "USD",
+      tasaPrecio: null,
+      directos: [],
+      indirectos: [],
+      estructura: { cultivo: "soja", lineas, km: 15, largo: 29925, tc: 1618, tramos: [], cortoArsTn: 8769.59 },
+      alquiler: null,
+    };
+    const base = simularCampana([lote], { rindePct: 0, precioPct: 0, costosPct: 0 });
+    const baja = simularCampana([lote], { rindePct: -10, precioPct: 0, costosPct: 0 });
+    const carga = cargaDonMateo();
+    carga.lotes[0] = lote;
+    const chat = simularEscenarioMcp(carga, { rindePct: -10 });
+    assert.equal(base.filas[0].directos, baja.filas[0].directos - (baja.filas[0].directos - base.filas[0].directos));
+    const seguroBase = 500 * 35 * 32.7 * 0.039;
+    const seguroBaja = 500 * 31.5 * 32.7 * 0.039;
+    assert.ok(Math.abs(base.filas[0].directos - (500 * 100 + seguroBase)) < 1e-6);
+    assert.ok(Math.abs(baja.filas[0].directos - (500 * 100 + seguroBaja)) < 1e-6);
+    assert.ok(Math.abs(baja.filas[0].comercializacion - base.filas[0].comercializacion * 0.9) < 1e-6);
+    assert.ok(Math.abs((chat.simulado?.gastosComercializacion ?? 0) - baja.filas[0].comercializacion) < 1e-6);
+    assert.ok(Math.abs((chat.simulado?.resultadoOperativo ?? 0) - baja.filas[0].resultado) < 1e-6);
+    assert.ok(Math.abs((chat.estimado?.gastosComercializacion ?? 0) - base.filas[0].comercializacion) < 1e-6);
+
+    const fijo: LoteSimulable = { ...lote, estructura: null, comercializacionPorHa: 59018.88 / 500, directos: [{ importe: 100, moneda: "USD", unidad: "per_ha", tasa: null, fecha: null }] };
+    const fijoBaja = simularCampana([fijo], { rindePct: -10, precioPct: 0, costosPct: 0 });
+    assert.equal(fijoBaja.filas[0].comercializacion, 59018.88);
+    assert.equal(fijoBaja.filas[0].directos, 50000);
+  });
+
+  it("el simulador 9x9 en estimado y en posición usa el mismo motor", () => {
+    const carga = cargaDonMateo();
+    const estimado = matrizSensibilidad(carga.lotes, { modo: "estimado" });
+    assert.equal(estimado.celdas.length, 9);
+    assert.equal(estimado.celdas.flat().length, 81);
+    assert.deepEqual([...PASOS_SENSIBILIDAD], [-20, -15, -10, -5, 0, 5, 10, 15, 20]);
+    const centro = simularCampana(carga.lotes, { rindePct: 0, precioPct: 0, costosPct: 0 }, carga.comercial, "estimado");
+    assert.equal(estimado.base.resultado, centro.totales.resultado);
+    const ventas = {
+      ventas: [{ id: "v1", cropId: SOJA, saleDate: "2026-12-20", modality: "disponible" as const, quantityTn: 100, currency: "USD" as const, unitPrice: 300, fixedAt: null, counterparty: null, notes: null }],
+      tasa: null,
+      lotesCampana: carga.lotes,
+    };
+    const posicion = matrizSensibilidad(carga.lotes, { modo: "posicion", comercial: ventas });
+    const centroPosicion = simularCampana(carga.lotes, { rindePct: 0, precioPct: 0, costosPct: 0 }, ventas, "posicion");
+    assert.equal(posicion.celdas.flat().length, 81);
+    assert.equal(posicion.base.resultado, centroPosicion.totales.resultado);
+    assert.notEqual(posicion.base.resultado, estimado.base.resultado);
+  });
+
+  it("disponible, forward, a fijar y canje respetan precio y saldo", () => {
+    const base = {
+      cropId: SOJA,
+      cultivosPermitidos: [SOJA],
+      saleDate: "2026-12-20",
+      cantidad: "10",
+      unidad: "tn" as const,
+      currency: "USD",
+      counterparty: "",
+      notes: "",
+      saldoTn: 100,
+      tasa: null,
+    };
+    assert.equal(validarVenta({ ...base, modality: "disponible", unitPrice: "320" }).ok, true);
+    assert.equal(validarVenta({ ...base, modality: "forward", unitPrice: "330" }).ok, true);
+    assert.equal(validarVenta({ ...base, modality: "canje", unitPrice: "310" }).ok, true);
+    assert.equal(validarVenta({ ...base, modality: "a_fijar", unitPrice: "" }).ok, true);
+    assert.equal(validarVenta({ ...base, modality: "disponible", unitPrice: "" }).ok, false);
+    assert.equal(validarVenta({ ...base, modality: "disponible", unitPrice: "320", cantidad: "120" }).ok, false);
+  });
+
+  it("Excel y PDF repiten el resultado de la UI y el precio cero no divide", () => {
+    const datos = {
+      campana: { id: CAMPANA, nombre: "don mateo", inicio: "2026-07-01", fin: "2027-06-30", moneda: "USD", estado: "active" as const },
+      tasa: null,
+      lotes: [{
+        id: LOTE,
+        nombre: "don mateo",
+        campo: "don mateo",
+        cropId: SOJA,
+        cultivo: "Soja",
+        cultivoClave: "soja" as const,
+        hectareas: 100,
+        tenencia: "own" as const,
+        rindeQqHa: 40,
+        precio: 350,
+        monedaPrecio: "USD" as const,
+        alquilerUnidad: null,
+        alquilerImporte: null,
+        alquilerMoneda: null,
+        alquilerQqHa: null,
+        alquilerPrecio: null,
+        alquilerMonedaPrecio: null,
+        alquilerFecha: null,
+        alquilerTasa: null,
+      }],
+      estructuras: [{
+        loteId: LOTE,
+        loteNombre: "don mateo",
+        campo: "don mateo",
+        cultivo: "soja" as const,
+        lineas: plantilla("soja").filter((linea) => linea.modo !== "freight"),
+        km: 15,
+        largo: 0,
+        tc: 1000,
+        cortoArsTn: null,
+        tramos: [],
+      }],
+      indirectos: [],
+      exportadoEn: new Date("2026-12-29T00:00:00.000Z"),
+    };
+    const motor = totalesMotor(datos);
+    const informe = armarInformePdf(datos);
+    const ui = motor.filas.reduce((suma, fila) => suma + fila.resultado, 0);
+    assert.equal(informe.resultado, ui);
+    assert.equal(informe.ingresos, motor.filas.reduce((suma, fila) => suma + fila.ingreso, 0));
+    assert.equal(informe.estadoResultados.at(-1)?.usd, ui);
+    assert.throws(() => calculateBreakEvenYield(100, 100, 0, "totales"));
+    assert.throws(() => calculateBreakEvenPrice(100, 0));
   });
 });

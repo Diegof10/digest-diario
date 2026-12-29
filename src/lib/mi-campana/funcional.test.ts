@@ -91,7 +91,7 @@ describe("recorrido funcional de Mi Campaña", () => {
         alquiler: null,
       },
     ]);
-    assert.equal(resultados.filas[0].margenBruto, 98000);
+    assert.equal(resultados.filas[0].margenBruto, 93000);
     assert.equal(resultados.filas[0].resultado, 93000);
 
     const loteSimulado: LoteSimulable = {

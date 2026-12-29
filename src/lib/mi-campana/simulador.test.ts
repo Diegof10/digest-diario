@@ -42,8 +42,9 @@ describe("simulador", () => {
     const optimista = escenarios.find((item) => item.clave === "optimista");
     const simulado = escenarios.find((item) => item.clave === "simulado");
     assert.ok(base && pesimista && optimista && simulado);
-    assert.equal(base.totales.margenBruto, 100000);
+    assert.equal(base.totales.margenBruto, 95000);
     assert.equal(base.totales.resultado, 95000);
+    assert.equal(base.totales.margenBruto, base.totales.resultado);
     assert.equal(base.diferenciaAbsoluta, 0);
     assert.ok(pesimista.totales.resultado < base.totales.resultado);
     assert.ok(optimista.totales.resultado > base.totales.resultado);
@@ -54,7 +55,7 @@ describe("simulador", () => {
 
   it("con comercialización el margen bruto ya la descuenta y el resultado sigue igual", () => {
     const calculo = simularCampana([lote], AJUSTE_BASE);
-    assert.equal(calculo.filas[0].margenBruto, calculo.filas[0].ingreso - calculo.filas[0].directos - calculo.filas[0].alquiler);
+    assert.equal(calculo.filas[0].margenBruto, calculo.filas[0].ingreso - calculo.filas[0].comercializacion - calculo.filas[0].directos);
     assert.equal(calculo.filas[0].resultado, 95000);
   });
 

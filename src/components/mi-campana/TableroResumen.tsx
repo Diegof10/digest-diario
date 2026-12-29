@@ -105,8 +105,8 @@ export default function TableroResumen({
       </div>
       <section className="mc-panel">
         <div className="mc-panel-head">
-          <h2>Resultado bruto por lote</h2>
-          <span className="mc-panel-meta">ordenado por resultado bruto</span>
+          <h2>Margen bruto por lote</h2>
+          <span className="mc-panel-meta">ordenado por margen</span>
           <Link href={`/mi-campana/${campanaId}/resultados`} className="mc-btn">
             Ver resultados
           </Link>
@@ -122,8 +122,8 @@ export default function TableroResumen({
                   <th>Campo</th>
                   <th>Cultivo</th>
                   <th className="num">Sup. (ha)</th>
-                  <th className="num">Resultado bruto USD</th>
-                  <th className="num">USD/ha</th>
+                  <th className="num">MB USD</th>
+                  <th className="num">MB USD/ha</th>
                 </tr>
               </thead>
               <tbody>

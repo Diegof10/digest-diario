@@ -190,7 +190,7 @@ export default function VistaEstructura({
         </div>
       </div>
       <div className="mc-kpis">
-        <article className="mc-kpi"><span>Resultado bruto USD/ha</span><strong>{formatoHa(calculo.margenHa)}</strong></article>
+        <article className="mc-kpi"><span>Margen bruto USD/ha</span><strong>{formatoHa(calculo.margenHa)}</strong></article>
         <article className="mc-kpi"><span>Resultado USD/ha</span><strong>{formatoHa(calculo.resultadoHa)}</strong></article>
         <article className="mc-kpi"><span>Indif. directos qq/ha</span><strong>{calculo.indiferenciaDirectoQq == null ? "s/d" : formatoHa(calculo.indiferenciaDirectoQq)}</strong></article>
         <article className="mc-kpi"><span>Indif. totales qq/ha</span><strong>{calculo.indiferenciaQq == null ? "s/d" : formatoHa(calculo.indiferenciaQq)}</strong></article>

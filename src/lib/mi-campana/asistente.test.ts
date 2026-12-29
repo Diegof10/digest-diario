@@ -244,6 +244,38 @@ describe("chat del asistente", () => {
     assert.equal(prompt.includes(CAMPANA), false);
     assert.match(prompt, /Nunca muestres identificadores internos/);
     assert.equal(ocultarIdsInternos(`campaña ${CAMPANA}`).includes(CAMPANA), false);
+    assert.equal(ocultarIdsInternos(`El lote ${LOTE} rinde bien.`), "El lote rinde bien.");
+    assert.equal(ocultarIdsInternos(`Campaña Soja 26 (${CAMPANA}).`).includes("esa campaña"), false);
+  });
+
+  it("sin UUID en el prompt, el chat usa la campaña seleccionada aunque la herramienta no mande el id", async () => {
+    reiniciarLimiteChat();
+    const carga = cargaFixture();
+    let systemVisto = "";
+    const generar: GenerarGemini = async ({ system, contents }) => {
+      systemVisto = system;
+      const ultima = contents.at(-1);
+      if (ultima?.parts.some((parte) => parte.functionResponse)) {
+        const resumen = ultima.parts[0]?.functionResponse?.response as { result?: { campana?: { nombre?: string }; rt54?: { resultadoOperativo?: number } } };
+        return { role: "model", parts: [{ text: `${resumen.result?.campana?.nombre}: ${resumen.result?.rt54?.resultadoOperativo}` }] };
+      }
+      return { role: "model", parts: [{ functionCall: { name: "get_campaign_summary", args: {} } }] };
+    };
+    const respuesta = await manejarChatAsistente(
+      pedido({ campaign_id: CAMPANA, messages: [{ role: "user", content: "¿Cómo viene el resultado?" }] }),
+      {
+        sesion: async () => ({ userId: "user-contexto", fuente: fuenteFixture(carga) }),
+        claveLista: () => true,
+        generar,
+      },
+    );
+    assert.equal(respuesta.status, 200);
+    const json = (await respuesta.json()) as { texto: string };
+    assert.equal(systemVisto.includes(CAMPANA), false);
+    assert.match(systemVisto, /Soja 26/);
+    assert.match(json.texto, /Soja 26/);
+    const porNombre = await ejecutarHerramientaLectura("get_campaign_summary", { campaign_id: "Soja 26" }, fuenteFixture(carga), null);
+    assert.deepEqual(porNombre, resumenCampanaMcp(carga));
   });
 
   it("traduce errores 401, 403, 429 y 404 de Gemini", async () => {

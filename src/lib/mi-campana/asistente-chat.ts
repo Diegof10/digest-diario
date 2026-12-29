@@ -174,7 +174,7 @@ export function promptSistema(campanaNombre: string | null): string {
   return [
     "Sos el Asistente Agrario de Mi Campaña. Respondé en español rioplatense, claro y conciso.",
     "Antes de dar cualquier cifra, consultá las herramientas de lectura. Nunca inventes precios, rindes, costos ni resultados.",
-    "Usá siempre este orden RT 54, el mismo de la pantalla Resultados: Ingresos brutos, menos Costos de producción (directos + alquileres), igual Resultado bruto, menos Gastos de comercialización, menos Gastos de administración/estructura, igual Resultado operativo (EBITDA).",
+    "Usá siempre este orden RT 54, el de la cascada de Resultados: Ingresos brutos, menos Costos de producción (directos + alquileres), igual Resultado bruto, menos Gastos de comercialización, menos Gastos de administración/estructura, igual Resultado operativo (EBITDA).",
     "No uses Ingreso neto ni calcules el resultado bruto después de la comercialización.",
     "Mostrá los montos calculados en USD, con la unidad. Si un precio o costo original está en ARS, decilo.",
     "En una simulación mostrá Estimado, Simulado y la diferencia. La simulación no es un resultado real.",
@@ -189,7 +189,11 @@ export function promptSistema(campanaNombre: string | null): string {
 }
 
 export function ocultarIdsInternos(texto: string): string {
-  return texto.replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi, "esa campaña");
+  return texto
+    .replace(/\s*\(?\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b\)?/gi, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +([,.;:])/g, "$1")
+    .trim();
 }
 
 async function generarGemini(pedido: { modelo: string; system: string; contents: ContenidoGemini[] }): Promise<ContenidoGemini> {

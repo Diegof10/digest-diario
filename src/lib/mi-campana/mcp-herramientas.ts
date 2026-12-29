@@ -217,6 +217,8 @@ export function posicionComercialMcp(carga: CargaCampana, cultivo?: string | nul
       aFijarTn: fila.aFijarSinPrecioTn,
       disponibleTn: fila.remanenteTn,
       precioPromedioPonderadoUsdTn: fila.precioPromedioPonderadoUsdTn,
+      precioPromedioCerradoUsdTn: fila.precioPromedioCerradoUsdTn,
+      precioPresupuestadoUsdTn: fila.precioMercadoUsdTn,
       mtmUsd: fila.remanenteMtmUsd,
       estimadoUsd: fila.ingresoEstimadoUsd,
       realizadoUsd: fila.ingresoRealizadoUsd,
@@ -350,7 +352,7 @@ function agregarCultivo(carga: CargaCampana, cultivo?: string | null) {
     cultivo: cultivo?.trim() || (calculo.filas.length === 1 ? calculo.filas[0].cultivo : "campaña"),
     precioUsdT: ingreso / toneladas,
     toneladasHa: toneladas / hectareas,
-    directosHa: (directos + alquiler) / hectareas,
+    directosHa: (directos + comercializacion) / hectareas,
     totalesHa: (directos + comercializacion + alquiler + indirectos) / hectareas,
   };
 }

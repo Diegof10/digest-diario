@@ -140,10 +140,10 @@ describe("resultados", () => {
     assert.equal(fila.directos, 40000);
     assert.equal(fila.comercializacion, 5000);
     assert.equal(fila.ingresoNeto, 135000);
-    assert.equal(fila.margenBruto, 100000);
+    assert.equal(fila.margenBruto, 95000);
     assert.equal(fila.resultado, 95000);
-    assert.equal(fila.margenBruto, fila.ingreso - fila.directos - fila.alquiler);
-    assert.ok(Math.abs(fila.rindeDirecto - (400 / 350) * 10) < 1e-9);
+    assert.equal(fila.margenBruto, fila.ingreso - fila.comercializacion - fila.directos);
+    assert.ok(Math.abs(fila.rindeDirecto - ((400 + 50) / 350) * 10) < 1e-9);
     assert.ok(Math.abs(fila.rindeTotal - ((400 + 50) / 350) * 10) < 1e-9);
   });
 
@@ -167,8 +167,7 @@ describe("resultados", () => {
       },
     ]);
     const fila = calculo.filas[0];
-    assert.equal(fila.margenBruto, 100000);
-    assert.equal(fila.resultado, 100000);
+    assert.equal(fila.margenBruto, fila.resultado);
     assert.equal(fila.comercializacion, 0);
     assert.equal(fila.alquiler, 0);
     assert.equal(fila.indirectos, 0);
@@ -206,14 +205,14 @@ describe("resultados", () => {
     const fila = calculo.filas[0];
     assert.equal(calculo.avisos.length, 0);
     assert.equal(fila.ingresoNeto, 135000);
-    assert.equal(fila.margenBruto, 92000);
-    assert.equal(fila.margenNetoAlquiler, 92000);
+    assert.equal(fila.margenBruto, 95000);
+    assert.equal(fila.margenNetoAlquiler, 87000);
     assert.equal(fila.comercializacion, 5000);
     assert.equal(fila.alquiler, 8000);
     assert.equal(fila.indirectos, 2000);
-    assert.equal(fila.resultado, fila.margenBruto - fila.comercializacion - fila.indirectos);
+    assert.equal(fila.resultado, fila.margenNetoAlquiler - fila.indirectos);
     assert.equal(fila.resultado, 85000);
-    assert.ok(Math.abs(fila.rindeDirecto - ((400 + 80) / 350) * 10) < 1e-9);
+    assert.ok(Math.abs(fila.rindeDirecto - ((400 + 50) / 350) * 10) < 1e-9);
     assert.ok(Math.abs(fila.rindeTotal - ((400 + 50 + 80 + 20) / 350) * 10) < 1e-9);
   });
 });
