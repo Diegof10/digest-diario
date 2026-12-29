@@ -5,7 +5,8 @@ import MarkdownChat from "./MarkdownChat";
 
 export type CampanaChat = { id: string; nombre: string; estado: string };
 
-type Mensaje = { role: "user" | "assistant"; content: string };
+type TablaChat = { titulo: string; columnas: string[]; filas: string[][] };
+type Mensaje = { role: "user" | "assistant"; content: string; tablas?: TablaChat[] };
 
 const CHIPS = [
   "¿Cómo viene el resultado operativo y la posición comercial?",
@@ -44,12 +45,12 @@ export default function VistaChatAsistente({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ campaign_id: campanaId || null, messages: siguientes }),
       });
-      const json = (await respuesta.json()) as { texto?: string; error?: string };
+      const json = (await respuesta.json()) as { texto?: string; tablas?: TablaChat[]; error?: string };
       if (!respuesta.ok) {
         setError(json.error ?? "No se pudo consultar al asistente.");
         return;
       }
-      setMensajes([...siguientes, { role: "assistant", content: json.texto ?? "" }]);
+      setMensajes([...siguientes, { role: "assistant", content: json.texto ?? "", tablas: json.tablas ?? [] }]);
     } catch {
       setError("No se pudo consultar al asistente.");
     } finally {
@@ -90,7 +91,40 @@ export default function VistaChatAsistente({
           {mensajes.length === 0 ? <p className="mc-note">Preguntá por el resultado, la posición comercial o una simulación.</p> : null}
           {mensajes.map((mensaje, indice) => (
             <article key={indice} className={`mc-chat-burbuja ${mensaje.role}`}>
-              {mensaje.role === "assistant" ? <MarkdownChat texto={mensaje.content} /> : <p>{mensaje.content}</p>}
+              {mensaje.role === "assistant" ? (
+                <>
+                  {(mensaje.tablas ?? []).map((tabla) => (
+                    <div key={tabla.titulo} className="mc-chat-tabla">
+                      <h3>{tabla.titulo}</h3>
+                      <div className="mc-tabla">
+                        <table className="mc-table">
+                          <thead>
+                            <tr>
+                              {tabla.columnas.map((columna) => (
+                                <th key={columna}>{columna}</th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {tabla.filas.map((fila, filaIndice) => (
+                              <tr key={filaIndice}>
+                                {fila.map((celda, celdaIndice) => (
+                                  <td key={celdaIndice} className={celdaIndice === 0 ? undefined : "num"}>
+                                    {celda}
+                                  </td>
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  ))}
+                  <MarkdownChat texto={mensaje.content} />
+                </>
+              ) : (
+                <p>{mensaje.content}</p>
+              )}
             </article>
           ))}
           {cargando ? <p className="mc-note">Consultando las herramientas de la campaña…</p> : null}
