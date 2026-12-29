@@ -12,6 +12,8 @@ import {
   MENSAJE_MODELO_GEMINI,
   MENSAJE_SIN_GEMINI,
   modeloGemini,
+  ocultarIdsInternos,
+  promptSistema,
   reiniciarLimiteChat,
   type GenerarGemini,
 } from "./asistente-chat";
@@ -228,6 +230,20 @@ describe("chat del asistente", () => {
         if ("enum" in propiedad) assert.equal(propiedad.type, "STRING");
       }
     }
+  });
+
+  it("el prompt exige el orden RT 54 y no pone el UUID de la campaña", () => {
+    const prompt = promptSistema("Soja 26");
+    assert.match(prompt, /Ingresos brutos/);
+    assert.match(prompt, /Costos de producción/);
+    assert.match(prompt, /Resultado bruto/);
+    assert.match(prompt, /Gastos de comercialización/);
+    assert.match(prompt, /Gastos de administración/);
+    assert.match(prompt, /Resultado operativo/);
+    assert.match(prompt, /Soja 26/);
+    assert.equal(prompt.includes(CAMPANA), false);
+    assert.match(prompt, /Nunca muestres identificadores internos/);
+    assert.equal(ocultarIdsInternos(`campaña ${CAMPANA}`).includes(CAMPANA), false);
   });
 
   it("traduce errores 401, 403, 429 y 404 de Gemini", async () => {

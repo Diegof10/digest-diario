@@ -247,9 +247,11 @@ describe("consistencia con el motor", () => {
       indirectos: tablero.numeros.indirectos!,
       hectareas: tablero.numeros.hectareas!,
     });
-    assert.equal(resumen.rt54.ingresos, tablero.numeros.ingresos);
-    assert.equal(resumen.rt54.resultadoOperativo, tablero.numeros.resultado);
-    assert.equal(resumen.rt54.filas[0]?.usd, filas[0]?.usd);
+    assert.ok(resumen.rt54);
+    assert.equal(resumen.rt54?.ingresos, tablero.numeros.ingresos);
+    assert.equal(resumen.rt54?.resultadoOperativo, tablero.numeros.resultado);
+    assert.equal(resumen.rt54?.resultadoBruto, tablero.numeros.margen);
+    assert.equal(resumen.rt54?.filas[0]?.usd, filas[0]?.usd);
     assert.ok(resumen.comercializacion && "desvio" in resumen.comercializacion);
     const posiciones = posicionesCampana(carga.lotes, carga.ventas, carga.tasaGeneral);
     if ("posicion" in resumen.comercializacion && resumen.comercializacion.posicion) {
@@ -262,6 +264,9 @@ describe("consistencia con el motor", () => {
     const mcp = simularEscenarioMcp(carga, { modo: "posicion_actual", rindePct: -10, precioPct: 5, costosPct: 0 });
     const motor = simularCampana(carga.lotes, { rindePct: -10, precioPct: 5, costosPct: 0 }, carga.comercial, "posicion");
     assert.equal("totales" in mcp ? mcp.totales?.resultado : null, motor.totales.resultado);
+    assert.equal("simulado" in mcp ? mcp.simulado?.resultadoOperativo : null, motor.totales.resultado);
+    assert.ok("estimado" in mcp && mcp.estimado);
+    assert.ok("diferencia" in mcp && mcp.diferencia);
   });
 });
 

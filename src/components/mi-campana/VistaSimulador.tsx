@@ -23,7 +23,7 @@ import Formulario from "./Formulario";
 
 const METRICAS: { id: MetricaSensibilidad; etiqueta: string }[] = [
   { id: "resultado_ha", etiqueta: "Resultado operativo (USD/ha)" },
-  { id: "margen_ha", etiqueta: "Margen bruto (USD/ha)" },
+  { id: "margen_ha", etiqueta: "Resultado bruto (USD/ha)" },
   { id: "margen_pct", etiqueta: "Margen (%)" },
 ];
 

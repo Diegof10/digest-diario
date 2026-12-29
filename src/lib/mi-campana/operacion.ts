@@ -268,7 +268,7 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
       };
       const resultado = resultadoDePlan(plan);
       const directo = equilibrioDelPlan(
-        { ...plan, directosPorHa: plan.directosPorHa + (plan.comercializacionPorHa ?? 0) },
+        { ...plan, directosPorHa: plan.directosPorHa + plan.alquilerPorHa },
         "directos",
       );
       const costoTotalPorHa =
@@ -287,7 +287,7 @@ export function armarResultados(lotes: LoteResultado[]): { filas: FilaResultado[
         alquiler: resultado.alquiler,
         indirectos: resultado.indirectos,
         margenBruto: resultado.margenBruto,
-        margenNetoAlquiler: resultado.margenBruto - resultado.alquiler,
+        margenNetoAlquiler: resultado.margenBruto,
         resultado: resultado.resultadoOperativo,
         rindeDirecto: directo.rindeQqHa,
         rindeTotal,

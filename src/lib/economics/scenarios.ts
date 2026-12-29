@@ -18,8 +18,8 @@ export function resultadoDePlan(plan: PlanCultivo): ResultadoCultivo {
   const ingreso = calculateRevenue(plan.hectareas, plan.rindeQqHa, plan.precioUsdT);
   const costos = costosDelPlan(plan);
   const comercializacion = (plan.comercializacionPorHa ?? 0) * plan.hectareas;
-  const margenBruto = calculateGrossMargin(ingreso.ingresoTotal - comercializacion, costos.directos);
-  const resultadoOperativo = margenBruto - costos.alquiler - costos.indirectos;
+  const margenBruto = calculateGrossMargin(ingreso.ingresoTotal, costos.directos + costos.alquiler);
+  const resultadoOperativo = margenBruto - comercializacion - costos.indirectos;
   const costosOperativos = costos.directos + costos.alquiler + costos.indirectos;
   const porHa = (total: number) => (plan.hectareas === 0 ? 0 : total / plan.hectareas);
   return {

@@ -9,7 +9,8 @@ import {
   resumenPosicion,
 } from "@/lib/mi-campana/comercializacion";
 import { calcularEstructura, desgloseFlete } from "@/lib/mi-campana/estructura";
-import { armarEstadoResultados } from "@/lib/mi-campana/estado-resultados";
+import { bloqueRt54, presentarUsd, rt54DeFilas } from "@/lib/mi-campana/estado-resultados";
+import { AJUSTE_BASE } from "@/lib/mi-campana/simulador";
 import { armarResultados } from "@/lib/mi-campana/operacion";
 import { tableroCampana } from "@/lib/mi-campana/resumen";
 import { simularCampana, type LoteSimulable, type ModoSimulacion } from "@/lib/mi-campana/simulador";
@@ -78,8 +79,8 @@ export function resumenCampanaMcp(carga: CargaCampana) {
   const tablero = tableroCampana(carga.lotes, carga.comercial);
   const numeros = tablero.numeros;
   const hay = numeros.ingresos != null && numeros.directos != null && numeros.alquiler != null && numeros.comercializacion != null && numeros.indirectos != null && numeros.hectareas != null;
-  const estado = hay
-    ? armarEstadoResultados({
+  const rt54 = hay
+    ? bloqueRt54({
         ingresos: numeros.ingresos!,
         directos: numeros.directos!,
         alquiler: numeros.alquiler!,
@@ -87,20 +88,25 @@ export function resumenCampanaMcp(carga: CargaCampana) {
         indirectos: numeros.indirectos!,
         hectareas: numeros.hectareas!,
       })
-    : [];
+    : null;
   const posiciones = posicionesCampana(carga.comercial.lotesCampana ?? carga.lotes, carga.ventas, carga.tasaGeneral);
   return {
     campana: { id: carga.campana.id, nombre: carga.campana.nombre, estado: carga.campana.estado },
     hectareas: numeros.hectareas,
-    rt54: {
-      ingresos: numeros.ingresos,
-      costosProduccion: hay ? numeros.directos! + numeros.alquiler! : null,
-      resultadoBruto: hay ? numeros.ingresos! - (numeros.directos! + numeros.alquiler!) : null,
-      gastosComercializacion: numeros.comercializacion,
-      gastosAdministracion: numeros.indirectos,
-      resultadoOperativo: numeros.resultado,
-      filas: estado,
-    },
+    moneda: "USD",
+    rt54: rt54
+      ? {
+          ...rt54,
+          montos: {
+            ingresos: presentarUsd(rt54.ingresos),
+            costosProduccion: presentarUsd(rt54.costosProduccion),
+            resultadoBruto: presentarUsd(rt54.resultadoBruto),
+            gastosComercializacion: presentarUsd(rt54.gastosComercializacion),
+            gastosAdministracion: presentarUsd(rt54.gastosAdministracion),
+            resultadoOperativo: presentarUsd(rt54.resultadoOperativo),
+          },
+        }
+      : null,
     comercializacion: campanaTieneVentas(carga.ventas)
       ? {
           nota: NOTA_ESTIMADO_INTACTO,
@@ -124,25 +130,31 @@ export function rentabilidadCultivosMcp(carga: CargaCampana, cultivo?: string | 
   const filas = cultivo
     ? calculo.filas.filter((fila) => mismoCultivo(fila.cultivo, cultivo) || fila.id === cultivo)
     : calculo.filas;
-  const grupos = new Map<string, { cultivo: string; hectareas: number; ingreso: number; resultado: number; lotes: typeof filas }>();
+  const grupos = new Map<string, typeof filas>();
   for (const fila of filas) {
-    const actual = grupos.get(fila.cultivo) ?? { cultivo: fila.cultivo, hectareas: 0, ingreso: 0, resultado: 0, lotes: [] };
-    actual.hectareas += fila.hectareas;
-    actual.ingreso += fila.ingreso;
-    actual.resultado += fila.resultado;
-    actual.lotes.push(fila);
+    const actual = grupos.get(fila.cultivo) ?? [];
+    actual.push(fila);
     grupos.set(fila.cultivo, actual);
   }
   return {
     avisos: calculo.avisos,
-    cultivos: [...grupos.values()].map((grupo) => ({
-      cultivo: grupo.cultivo,
-      hectareas: grupo.hectareas,
-      ingresoUsd: grupo.ingreso,
-      resultadoUsd: grupo.resultado,
-      resultadoUsdHa: grupo.hectareas > 0 ? grupo.resultado / grupo.hectareas : null,
-      lotes: grupo.lotes,
-    })),
+    moneda: "USD",
+    cultivos: [...grupos.entries()].map(([cultivoNombre, lotes]) => {
+      const rt54 = rt54DeFilas(lotes);
+      return {
+        cultivo: cultivoNombre,
+        hectareas: rt54 ? lotes.reduce((suma, fila) => suma + fila.hectareas, 0) : 0,
+        rt54,
+        resultadoOperativo: rt54 ? presentarUsd(rt54.resultadoOperativo) : null,
+        lotes: lotes.map((fila) => ({
+          lote: fila.nombre,
+          campo: fila.campo,
+          cultivo: fila.cultivo,
+          hectareas: fila.hectareas,
+          rt54: rt54DeFilas([fila]),
+        })),
+      };
+    }),
   };
 }
 
@@ -262,26 +274,34 @@ export function simularEscenarioMcp(
   const modo: ModoSimulacion = input.modo === "posicion_actual" ? "posicion" : "estimado";
   const lotes = filtrarLotes(carga.lotes, input.cultivo);
   if (lotes.length === 0) return { error: "No hay lotes para simular con ese cultivo." };
-  const calculo = simularCampana(
-    lotes,
-    {
-      rindePct: input.rindePct ?? 0,
-      precioPct: input.precioPct ?? 0,
-      costosPct: input.costosPct ?? 0,
-    },
-    carga.comercial,
-    modo,
-  );
+  const ajuste = {
+    rindePct: input.rindePct ?? 0,
+    precioPct: input.precioPct ?? 0,
+    costosPct: input.costosPct ?? 0,
+  };
+  const estimado = simularCampana(lotes, AJUSTE_BASE, carga.comercial, modo);
+  const simulado = simularCampana(lotes, ajuste, carga.comercial, modo);
+  const rt54Estimado = rt54DeFilas(estimado.filas);
+  const rt54Simulado = rt54DeFilas(simulado.filas);
   return {
     modo: input.modo === "posicion_actual" ? "posicion_actual" : "estimado",
-    ajuste: {
-      rindePct: input.rindePct ?? 0,
-      precioPct: input.precioPct ?? 0,
-      costosPct: input.costosPct ?? 0,
-    },
-    avisos: calculo.avisos,
-    totales: calculo.totales,
-    filas: calculo.filas,
+    ajuste,
+    moneda: "USD",
+    avisos: simulado.avisos,
+    estimado: rt54Estimado,
+    simulado: rt54Simulado,
+    diferencia:
+      rt54Estimado && rt54Simulado
+        ? {
+            ingresos: rt54Simulado.ingresos - rt54Estimado.ingresos,
+            costosProduccion: rt54Simulado.costosProduccion - rt54Estimado.costosProduccion,
+            resultadoBruto: rt54Simulado.resultadoBruto - rt54Estimado.resultadoBruto,
+            gastosComercializacion: rt54Simulado.gastosComercializacion - rt54Estimado.gastosComercializacion,
+            gastosAdministracion: rt54Simulado.gastosAdministracion - rt54Estimado.gastosAdministracion,
+            resultadoOperativo: rt54Simulado.resultadoOperativo - rt54Estimado.resultadoOperativo,
+          }
+        : null,
+    totales: simulado.totales,
   };
 }
 
@@ -290,13 +310,17 @@ export function compararCultivosMcp(carga: CargaCampana) {
   return {
     avisos: rentabilidad.avisos,
     cultivos: [...rentabilidad.cultivos]
-      .sort((a, b) => (b.resultadoUsdHa ?? -Infinity) - (a.resultadoUsdHa ?? -Infinity))
+      .sort((a, b) => {
+        const porHa = (fila: (typeof rentabilidad.cultivos)[number]) =>
+          fila.rt54 && fila.hectareas > 0 ? fila.rt54.resultadoOperativo / fila.hectareas : -Infinity;
+        return porHa(b) - porHa(a);
+      })
       .map((fila) => ({
         cultivo: fila.cultivo,
         hectareas: fila.hectareas,
-        ingresoUsd: fila.ingresoUsd,
-        resultadoUsd: fila.resultadoUsd,
-        resultadoUsdHa: fila.resultadoUsdHa,
+        rt54: fila.rt54,
+        resultadoOperativo: fila.resultadoOperativo,
+        resultadoUsdHa: fila.rt54 && fila.hectareas > 0 ? fila.rt54.resultadoOperativo / fila.hectareas : null,
       })),
   };
 }
@@ -326,7 +350,7 @@ function agregarCultivo(carga: CargaCampana, cultivo?: string | null) {
     cultivo: cultivo?.trim() || (calculo.filas.length === 1 ? calculo.filas[0].cultivo : "campaña"),
     precioUsdT: ingreso / toneladas,
     toneladasHa: toneladas / hectareas,
-    directosHa: directos / hectareas,
+    directosHa: (directos + alquiler) / hectareas,
     totalesHa: (directos + comercializacion + alquiler + indirectos) / hectareas,
   };
 }

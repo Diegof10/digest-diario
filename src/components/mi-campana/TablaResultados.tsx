@@ -29,17 +29,14 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
                 <th>Lote</th>
                 <th>Cultivo</th>
                 <th className="num">ha</th>
-                <th className="num">Ingreso</th>
+                <th className="num">Ingresos brutos</th>
+                <th className="num">Costos de producción</th>
+                <th className="num">Resultado bruto</th>
                 <th className="num">Comercialización</th>
-                <th className="num">Ingreso neto</th>
-                <th className="num">Directos</th>
-                <th className="num">Margen bruto</th>
-                <th className="num">Alquiler</th>
-                <th className="num">MB neto alquiler</th>
-                <th className="num">Indirectos</th>
-                <th className="num">Resultado</th>
-                <th className="num">Indif. directos</th>
-                <th className="num">Indif. totales</th>
+                <th className="num">Administración</th>
+                <th className="num">Resultado operativo</th>
+                <th className="num">Indif. producción</th>
+                <th className="num">Indif. operativo</th>
                 <th>Margen</th>
               </tr>
             </thead>
@@ -55,12 +52,9 @@ export default function TablaResultados({ filas, avisos }: { filas: FilaResultad
                   <td>{fila.cultivo}</td>
                   <td className="num">{presentar(fila.hectareas, 2)}</td>
                   <td className="num">{presentar(fila.ingreso, 2)}</td>
-                  <td className="num">{presentar(fila.comercializacion, 2)}</td>
-                  <td className="num">{presentar(fila.ingresoNeto, 2)}</td>
-                  <td className="num">{presentar(fila.directos, 2)}</td>
+                  <td className="num">{presentar(fila.directos + fila.alquiler, 2)}</td>
                   <td className="num">{presentar(fila.margenBruto, 2)}</td>
-                  <td className="num">{presentar(fila.alquiler, 2)}</td>
-                  <td className="num">{presentar(fila.margenNetoAlquiler, 2)}</td>
+                  <td className="num">{presentar(fila.comercializacion, 2)}</td>
                   <td className="num">{presentar(fila.indirectos, 2)}</td>
                   <td className="num">{presentar(fila.resultado, 2)}</td>
                   <td className="num">{presentar(fila.rindeDirecto, 2)}</td>
