@@ -1,42 +1,42 @@
 {
- "asOf": "2026-12-28T09:55:00.000Z",
- "asOfArg": "28/12/2026, 06:55",
+ "asOf": "2026-12-29T09:43:11.903Z",
+ "asOfArg": "29/12/2026, 06:43",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 28/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 29/12/2026 ARG",
  "items": [
   {
-   "title": "Inundaciones en el Litoral por El Niño: la AFE contabiliza 18.141 personas afectadas en seis provincias (Formosa, Chaco, Corrientes, Santa Fe, Entre Ríos y Misiones) por crecidas históricas del Paraguay y el Paraná; también hubo anegamientos en Córdoba y Tucumán y la crecida avanza hacia el norte bonaerense",
-   "source": "Cadena 3 (Agencia Federal de Emergencias)",
-   "handle": "Cadena 3",
-   "url": "https://www.cadena3.com/noticia/super-nino-en-argentina-en-vivo/el-supernino-no-da-tregua-mas-de-18000-afectados-y-una-emergencia-que-avanza-hacia-el-sur_625373",
-   "publishedAt": "2026-12-27T22:32:00.000Z",
-   "publishedAtArg": "27/12 19:32",
-   "text": "Inundaciones en el Litoral por El Niño: la AFE contabiliza 18.141 personas afectadas en seis provincias (Formosa, Chaco, Corrientes, Santa Fe, Entre Ríos y Misiones) por crecidas históricas del Paraguay y el Paraná; también hubo anegamientos en Córdoba y Tucumán y la crecida avanza hacia el norte bonaerense",
+   "title": "Retenciones: desde enero de 2027 entra en vigor la baja escalonada de derechos de exportación para soja, maíz, sorgo y girasol (Decreto 423/2026); Agricultura estima una mejora de unos US$15/t para el productor de soja en 2027 y las entidades piden acelerar la eliminación",
+   "source": "La Nación",
+   "handle": "La Nación",
+   "url": "https://www.lanacion.com.ar/economia/campo/desde-2027-comienza-el-cronograma-de-baja-de-las-retenciones-agricolas-y-piden-acelerar-el-proceso-nid28122026/",
+   "publishedAt": "2026-12-28T20:10:00.000Z",
+   "publishedAtArg": "28/12 17:10",
+   "text": "Retenciones: desde enero de 2027 entra en vigor la baja escalonada de derechos de exportación para soja, maíz, sorgo y girasol (Decreto 423/2026); Agricultura estima una mejora de unos US$15/t para el productor de soja en 2027 y las entidades piden acelerar la eliminación",
    "rank": 1
   },
   {
-   "title": "Excesos hídricos de El Niño: BCR y Bolsa de Cereales advierten que las lluvias de la segunda quincena de diciembre complican la cosecha de trigo y frenan la siembra de soja de segunda, con riesgo para los rindes",
-   "source": "Infocampo (BCR · BCBA)",
-   "handle": "Infocampo",
-   "url": "https://www.infocampo.com.ar/el-nino-confirma-uno-de-los-mayores-temores-se-complican-la-cosecha-de-trigo-y-la-siembra-de-soja/",
-   "publishedAt": "2026-12-28T01:33:26.000Z",
-   "publishedAtArg": "27/12 22:33",
-   "text": "Excesos hídricos de El Niño: BCR y Bolsa de Cereales advierten que las lluvias de la segunda quincena de diciembre complican la cosecha de trigo y frenan la siembra de soja de segunda, con riesgo para los rindes",
+   "title": "Inundaciones en el Litoral por El Niño: nuevo informe de la Agencia Federal de Emergencias eleva a 20.359 los desplazados en seis provincias por crecidas extraordinarias del Paraná, Uruguay, Paraguay e Iguazú; Formosa y Corrientes, las más afectadas",
+   "source": "La Voz (Agencia Federal de Emergencias)",
+   "handle": "La Voz",
+   "url": "https://www.lavoz.com.ar/ciudadanos/20-mil-desplazados-litoral-espera-nino-cordoba-resto-argentina-2027_0_CNsQfZUjAR.html",
+   "publishedAt": "2026-12-28T20:45:00.000Z",
+   "publishedAtArg": "28/12 17:45",
+   "text": "Inundaciones en el Litoral por El Niño: nuevo informe de la Agencia Federal de Emergencias eleva a 20.359 los desplazados en seis provincias por crecidas extraordinarias del Paraná, Uruguay, Paraguay e Iguazú; Formosa y Corrientes, las más afectadas",
    "rank": 2
   },
   {
-   "title": "Brasil: aviso rojo de calor del INMET en más de 2.200 municipios hasta el lunes 28/12, con soja en floración y llenado; preocupa el Matopiba por falta de lluvia y StoneX estima la soja en 184,9 Mt",
-   "titleOriginal": "Calor extremo eleva risco para soja, milho e café e põe lavouras em alerta às vésperas do fim do ano",
-   "source": "Times Brasil · CNBC (INMET) · traducido del portugués",
-   "handle": "Times Brasil",
-   "url": "https://timesbrasil.com.br/brasil/calor-afeta-agro-soja-milho-cafe/",
-   "publishedAt": "2026-12-27T11:28:00.000Z",
-   "publishedAtArg": "27/12 08:28",
-   "text": "Brasil: aviso rojo de calor del INMET en más de 2.200 municipios hasta el lunes 28/12, con soja en floración y llenado; preocupa el Matopiba por falta de lluvia y StoneX estima la soja en 184,9 Mt",
+   "title": "China: compradores estatales adquirieron hasta 11 cargamentos (más de 700.000 t) de soja de EE. UU. en una noche, según tres operadores",
+   "titleOriginal": "Chinese state buyers snap up US soybeans despite concerns about AI chip bill",
+   "source": "Reuters · traducido del inglés",
+   "handle": "Reuters",
+   "url": "https://www.reuters.com/world/china/chinese-state-buyers-snap-up-us-soybeans-despite-concerns-about-ai-chip-bill-2026-12-29/",
+   "publishedAt": "2026-12-29T06:23:00.000Z",
+   "publishedAtArg": "29/12 03:23",
+   "text": "China: compradores estatales adquirieron hasta 11 cargamentos (más de 700.000 t) de soja de EE. UU. en una noche, según tres operadores",
    "rank": 3
   }
  ],
- "fetchedAt": "2026-12-28T09:44:36.305Z"
+ "fetchedAt": "2026-12-29T09:43:11.903Z"
 }

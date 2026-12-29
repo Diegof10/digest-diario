@@ -1,7 +1,7 @@
-fecha: 2026-12-28 ART
+fecha: 2026-12-29 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición mar-27, electrónico lun 28/12 6:32 ART; var. vs cierre anticipado jue 24/12): soja 462,4 US$/t (−1,6%) · maíz 174,1 (−0,8%) · trigo 200,5 (−0,8%)
-FX (DolarAPI; oficial act. 24/12 15:55 ART, MEP act. 25/12 16:55 ART, blue y CCL act. 27/12 21:15 ART): oficial 1.655 · blue 1.705 · MEP 1.664,8 · CCL 1.751,3 · riesgo país 791 (25/12, ArgentinaDatos)
-Mercados (último cierre jue 24/12, rueda anticipada; WTI y Brent electrónico lun 28/12 6:32 ART): S&P +0,7% · Nasdaq +0,6% · Dow +0,9% · UST 10a 5,03% · WTI 81,0 (+0,1% vs 24/12) · Brent 88,4
-Nota: Inundaciones en el Litoral por El Niño: la Agencia Federal de Emergencias contabilizó 18.141 personas afectadas en Formosa, Chaco, Corrientes, Santa Fe, Entre Ríos y Misiones por crecidas históricas del Paraguay y el Paraná (Cadena 3, 27/12 19:32 ART).
+CBOT (Yahoo, futuro 1ª posición mar-27, electrónico mar 29/12 6:31 ART; var. vs cierre lun 28/12): soja 462,1 US$/t (+0,3%) · maíz 173,6 (+0,8%) · trigo 199,2 (+0,7%)
+FX (DolarAPI; oficial act. 28/12 18:55 ART, blue, MEP y CCL act. 28/12 19:18 ART): oficial 1.655 · blue 1.720 · MEP 1.652 · CCL 1.743,5 · riesgo país 791 (25/12, ArgentinaDatos)
+Mercados (cierre lun 28/12; WTI y Brent electrónico mar 29/12 6:31 ART): S&P −0,2% · Nasdaq −0,4% · Dow −0,1% · UST 10a 5,04% · WTI 80,9 (+1,2% vs 28/12) · Brent 88,8 (−1,6% vs 28/12)
+Nota: Desde enero de 2027 rige la baja escalonada de retenciones a soja, maíz, sorgo y girasol (Decreto 423/2026); Agricultura estima una mejora de unos US$15/t para el productor de soja en 2027 (La Nación, 28/12 17:10 ART).
