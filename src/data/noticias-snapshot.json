@@ -1,19 +1,19 @@
 {
- "asOf": "2026-12-30T09:46:27.405Z",
- "asOfArg": "30/12/2026, 06:46",
+ "asOf": "2026-12-31T09:45:44.217Z",
+ "asOfArg": "31/12/2026, 06:45",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 30/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 31/12/2026 ARG",
  "items": [
   {
-   "title": "Retenciones: desde enero de 2027 entra en vigor la baja escalonada de derechos de exportación para soja, maíz, sorgo y girasol (Decreto 423/2026); Agricultura estima una mejora de unos US$15/t para el productor de soja en 2027 y las entidades piden acelerar la eliminación",
-   "source": "La Nación",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/economia/campo/desde-2027-comienza-el-cronograma-de-baja-de-las-retenciones-agricolas-y-piden-acelerar-el-proceso-nid28122026/",
-   "publishedAt": "2026-12-28T20:10:00.000Z",
-   "publishedAtArg": "28/12 17:10",
-   "text": "Retenciones: desde enero de 2027 entra en vigor la baja escalonada de derechos de exportación para soja, maíz, sorgo y girasol (Decreto 423/2026); Agricultura estima una mejora de unos US$15/t para el productor de soja en 2027 y las entidades piden acelerar la eliminación",
+   "title": "Retenciones: desde el viernes 1/1 la soja baja 0,25 puntos por mes (de 24% en diciembre de 2026 a 21% en diciembre de 2027 y 15% en diciembre de 2028; harina y aceite de 22,5% a 14%); maíz y sorgo con rebajas trimestrales, de 8,5% a 7,5% a fines de 2027 (Decreto 423)",
+   "source": "TN",
+   "handle": "TN",
+   "url": "https://tn.com.ar/economia/2026/12/30/el-gobierno-pone-en-marcha-la-reduccion-gradual-de-las-retenciones-al-campo-que-pasara-con-la-soja-el-maiz-y-el-girasol/",
+   "publishedAt": "2026-12-30T08:46:00.000Z",
+   "publishedAtArg": "30/12 05:46",
+   "text": "Retenciones: desde el viernes 1/1 la soja baja 0,25 puntos por mes (de 24% en diciembre de 2026 a 21% en diciembre de 2027 y 15% en diciembre de 2028; harina y aceite de 22,5% a 14%); maíz y sorgo con rebajas trimestrales, de 8,5% a 7,5% a fines de 2027 (Decreto 423)",
    "rank": 1
   },
   {
@@ -37,6 +37,17 @@
    "text": "El Niño: un relevamiento satelital del INTA Corrientes registra 860.652 ha cubiertas por agua en Santa Fe (392.248), Corrientes (277.760), Formosa (97.848) y Chaco (92.796), con nuevas lluvias pronosticadas para fin de año"
   },
   {
+   "title": "China: exportadores privados de EE. UU. informaron al USDA ventas de 339.000 t de soja con entrega a China en la campaña 2026/27, más 100.000 t de maíz a destinos desconocidos",
+   "titleOriginal": "Export Sales to China and Unknown Destinations (FAS-ESR-125-26)",
+   "source": "USDA FAS · traducido del inglés",
+   "handle": "USDA FAS",
+   "url": "https://www.fas.usda.gov/newsroom/export-sales-china-and-unknown-destinations-46",
+   "publishedAt": "2026-12-30T03:00:00.000Z",
+   "publishedAtArg": "30/12",
+   "text": "China: exportadores privados de EE. UU. informaron al USDA ventas de 339.000 t de soja con entrega a China en la campaña 2026/27, más 100.000 t de maíz a destinos desconocidos",
+   "rank": 4
+  },
+  {
    "title": "Brasil: AgResource recorta la cosecha de soja 2026/27 a 176,7 Mt (antes 179 Mt) por sequía en el Matopiba; queda 4,9 Mt debajo de CONAB (181,6 Mt) y 9,3 Mt debajo del USDA (186 Mt)",
    "titleOriginal": "Safra de soja pode ser 4 milhões de toneladas menor do que estima a Conab",
    "source": "Globo Rural · traducido del portugués",
@@ -44,19 +55,8 @@
    "url": "https://globorural.globo.com/agricultura/soja/noticia/2026/12/safra-de-soja-pode-ser-4-milhoes-de-toneladas-menor-do-que-estima-a-conab.ghtml",
    "publishedAt": "2026-12-29T16:20:00.000Z",
    "publishedAtArg": "29/12 13:20",
-   "rank": 4,
+   "rank": 5,
    "text": "Brasil: AgResource recorta la cosecha de soja 2026/27 a 176,7 Mt (antes 179 Mt) por sequía en el Matopiba; queda 4,9 Mt debajo de CONAB (181,6 Mt) y 9,3 Mt debajo del USDA (186 Mt)"
-  },
-  {
-   "title": "China: compradores estatales adquirieron hasta 11 cargamentos (más de 700.000 t) de soja de EE. UU. en una noche, según tres operadores",
-   "titleOriginal": "Chinese state buyers snap up US soybeans despite concerns about AI chip bill",
-   "source": "Reuters · traducido del inglés",
-   "handle": "Reuters",
-   "url": "https://www.reuters.com/world/china/chinese-state-buyers-snap-up-us-soybeans-despite-concerns-about-ai-chip-bill-2026-12-29/",
-   "publishedAt": "2026-12-29T06:23:00.000Z",
-   "publishedAtArg": "29/12 03:23",
-   "text": "China: compradores estatales adquirieron hasta 11 cargamentos (más de 700.000 t) de soja de EE. UU. en una noche, según tres operadores",
-   "rank": 5
   }
  ],
  "fetchedAt": "2026-12-29T09:43:11.903Z"

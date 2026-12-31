@@ -1,7 +1,7 @@
-fecha: 2026-12-30 ART
+fecha: 2026-12-31 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición mar-27, electrónico mié 30/12 6:34 ART; var. vs cierre mar 29/12): soja 462,1 US$/t (−0,6%) · maíz 175,2 (−0,2%) · trigo 202,2 (+0,4%)
-FX (DolarAPI; oficial act. 29/12 18:55 ART; blue, MEP y CCL act. 29/12 22:16 ART): oficial 1.655 · blue 1.720 · MEP 1.652,7 · CCL 1.741,1 · riesgo país 803 (29/12, ArgentinaDatos)
-Mercados (cierre mar 29/12; WTI y Brent electrónico mié 30/12 6:34 ART): S&P −0,3% · Nasdaq −0,6% · Dow −0,05% · UST 10a 5,06% · WTI 77,6 (−1,7% vs 29/12) · Brent 85,8
-Nota: Según la BCR, al 23/12 restaba sembrar el 42% de la soja de segunda en la región núcleo (unas 670.000 ha), el mayor atraso de las últimas cinco campañas por excesos hídricos (TN, 29/12 08:58 ART).
+CBOT (Yahoo, futuro 1ª posición mar-27, electrónico jue 31/12 6:04 ART; var. vs cierre mié 30/12): soja 467,6 US$/t (+0,9%) · maíz 174,8 (−0,4%) · trigo 202,4 (+0,5%)
+FX (DolarAPI; oficial act. 30/12 18:55 ART; blue, MEP y CCL act. 30/12 21:57 ART): oficial 1.655 · blue 1.715 · MEP 1.667,5 · CCL 1.750,6 · riesgo país 801 (30/12, ArgentinaDatos)
+Mercados (cierre mié 30/12; WTI y Brent electrónico jue 31/12 6:04 ART): S&P −0,8% · Nasdaq −0,8% · Dow −1,0% · UST 10a 5,06% · WTI 80,6 (+2,2% vs 30/12) · Brent 88,9 (+2,0%)
+Nota: Desde el viernes 1/1 empiezan a bajar las retenciones a la soja, 0,25 puntos por mes: de 24% en diciembre de 2026 a 21% en diciembre de 2027 (Decreto 423; TN, 30/12 05:46 ART).
