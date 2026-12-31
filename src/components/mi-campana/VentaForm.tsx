@@ -158,6 +158,11 @@ export default function VentaForm({
         Fecha
       </label>
       <input id="venta-fecha" className="mc-input" type="date" name="saleDate" defaultValue={venta?.saleDate ?? hoy} required />
+      <label className="mc-label" htmlFor="venta-cobro">
+        Fecha de cobro (opcional)
+      </label>
+      <input id="venta-cobro" className="mc-input" type="date" name="collectionDate" defaultValue={venta?.collectionDate ?? ""} />
+      <p className="mc-note">Si no hay fecha de cobro, la caja usa la fecha de la venta. El Estimado no cambia.</p>
       <label className="mc-label" htmlFor="venta-contra">
         Contraparte
       </label>

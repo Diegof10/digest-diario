@@ -79,6 +79,8 @@ describe("estado de resultados RT 54", () => {
         "(-) Gastos de comercialización",
         "(-) Gastos de administración / estructura",
         "(=) Resultado operativo",
+        "(-) Resultados financieros",
+        "(=) Resultado antes de impuestos",
       ],
     );
     assert.equal(filas[1].usd, 300);

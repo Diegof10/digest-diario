@@ -2131,6 +2131,73 @@ button.mc-chip {
   width: auto;
 }
 
+.mc-caja-grafico {
+  padding: 8px 14px 4px;
+}
+
+.mc-caja-grafico svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mc-caja-eje {
+  stroke: var(--mc-border);
+  stroke-width: 1;
+}
+
+.mc-caja-barra {
+  fill: color-mix(in srgb, var(--mc-accent) 75%, transparent);
+}
+
+.mc-caja-barra.neg {
+  fill: color-mix(in srgb, var(--mc-danger) 75%, transparent);
+}
+
+.mc-caja-linea {
+  stroke: #38bdf8;
+  stroke-width: 2;
+}
+
+.mc-caja-punto {
+  fill: #38bdf8;
+}
+
+.mc-caja-mes {
+  fill: var(--mc-muted, #94a3b8);
+  font-size: 10px;
+}
+
+.mc-fin-rubros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  padding: 0 14px 12px;
+}
+
+.mc-fin-rubro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--mc-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--mc-surface);
+}
+
+.mc-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.mc-cal-mes {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
 @keyframes mc-giro {
   to { transform: rotate(360deg); }
 }

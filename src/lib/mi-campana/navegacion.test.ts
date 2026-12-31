@@ -67,6 +67,8 @@ describe("navegación del panel según la campaña abierta", () => {
     assert.equal(hrefModuloCampana("/mi-campana/diego/costos", campanas, "establecimientos"), "/mi-campana/diego/establecimientos");
     assert.equal(hrefModuloCampana("/mi-campana/diego/resultados", campanas, "simulador"), "/mi-campana/diego/simulador");
     assert.equal(hrefModuloCampana("/mi-campana/diego/costos", campanas, "comercializacion"), "/mi-campana/diego/comercializacion");
+    assert.equal(hrefModuloCampana("/mi-campana/diego/costos", campanas, "finanzas"), "/mi-campana/diego/finanzas");
+    assert.equal(hrefCambioCampana("/mi-campana/trigo/finanzas", "diego"), "/mi-campana/diego/finanzas");
     assert.equal(idCampanaEnShell("/mi-campana/diego/cultivos", campanas), "diego");
   });
 

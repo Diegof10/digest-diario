@@ -5,13 +5,15 @@ import { presentar } from "@/lib/economics/conversions";
 import ComparacionPresupuesto from "@/components/mi-campana/ComparacionPresupuesto";
 import { campanaTieneVentas, NOTA_ESTIMADO_INTACTO } from "@/lib/mi-campana/comercializacion";
 import { cargarLotesSimulables, lotesConEstructura } from "@/lib/mi-campana/cargar-campana";
+import { flujoDeCarga } from "@/lib/mi-campana/finanzas";
 import { armarResultados } from "@/lib/mi-campana/operacion";
 import { tableroCampana } from "@/lib/mi-campana/resumen";
 import TablaCampana from "@/components/mi-campana/TablaCampana";
 
 export default async function ResultadosPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { campana, lotes, tasaGeneral, planesArs, ventas, comercial } = await cargarLotesSimulables(id);
+  const carga = await cargarLotesSimulables(id);
+  const { campana, lotes, tasaGeneral, planesArs, ventas, comercial } = carga;
   const calculo = armarResultados(lotesConEstructura(lotes));
   const tablero = tableroCampana(lotes, comercial);
   const avisos = [...calculo.avisos];
@@ -38,6 +40,7 @@ export default async function ResultadosPage({ params }: { params: Promise<{ id:
         alquiler,
         indirectos,
         hectareas,
+        resultadoFinanciero: flujoDeCarga(carga).resultadoFinancieroUsd,
       })
     : [];
   return (

@@ -16,6 +16,9 @@ En el remoto, las migraciones aplicadas tienen estos nombres, en este orden: `mi
 | `20261220190000_reabrir_campana.sql` | Función `reabrir_campana` |
 | `20261220200000_flete_corto_manual.sql` | `campaign_freight_settings.short_ars_tn` |
 | `20261223120000_costos_fletes_por_lote.sql` | `campaign_field_id` en líneas de costo y flete, con copia a cada lote |
+| `20261223180000_comercializacion_ventas.sql` | Ventas de granos |
+| `20261224190000_mcp_api_tokens.sql` | Claves MCP |
+| `20261231180000_finanzas_campana.sql` | Fecha de cobro, calendario de pagos, mes de cobro del stock y créditos |
 
 ## Tablas y columnas
 

@@ -26,7 +26,7 @@ export default async function ComercializacionPage({ params }: { params: Promise
     supabase.from("exchange_rates").select("rate, effective_date").eq("campaign_id", id).is("deleted_at", null).order("effective_date", { ascending: false }),
     supabase
       .from("campaign_sales")
-      .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+      .select("id, crop_id, sale_date, collection_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
       .eq("campaign_id", id)
       .eq("user_id", auth.user.id)
       .is("deleted_at", null)

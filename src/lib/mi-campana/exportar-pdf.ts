@@ -6,6 +6,7 @@ import { campanaTieneVentas, NOTA_ESTIMADO_INTACTO } from "@/lib/mi-campana/come
 import { armarEstadoResultados, margenOperativoPct, NOTA_RT54 } from "@/lib/mi-campana/estado-resultados";
 import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
 import { lotesParaMotor, totalesMotor, totalesProyectados } from "@/lib/mi-campana/exportar-excel";
+import { cronogramaFinanciamiento } from "@/lib/mi-campana/finanzas";
 import { etiquetaPaso, matrizSensibilidad } from "@/lib/mi-campana/simulador";
 import type { FilaResultado } from "@/lib/mi-campana/operacion";
 
@@ -144,6 +145,10 @@ export function armarInformePdf(datos: DatosExportacion): InformePdf {
       comercializacion,
       indirectos,
       hectareas,
+      resultadoFinanciero: (datos.financiamientos ?? []).reduce(
+        (suma, credito) => suma + cronogramaFinanciamiento(credito, datos.tasa).interesTotalUsd,
+        0,
+      ),
     }),
     cultivos,
     lotes: calculo.filas.map((fila) => ({

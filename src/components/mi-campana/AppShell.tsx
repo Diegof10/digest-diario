@@ -85,6 +85,7 @@ export default function AppShell({
   const enCampos = pathname.endsWith("/establecimientos");
   const enCostos = pathname.endsWith("/costos");
   const enComercializacion = pathname.endsWith("/comercializacion");
+  const enFinanzas = pathname.endsWith("/finanzas") || pathname === "/mi-campana/finanzas";
   const enResultados = pathname.endsWith("/resultados");
 
   useEffect(() => {
@@ -165,6 +166,7 @@ export default function AppShell({
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "cultivos", recordada)} actual={pathname.endsWith("/cultivos")} icono={ICONO.cultivos} etiqueta="Cultivos" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "costos", recordada)} actual={enCostos} icono={ICONO.costos} etiqueta="Costos" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "comercializacion", recordada)} actual={enComercializacion} icono={ICONO.comercializacion} etiqueta="Comercialización" />
+          <LinkModulo href={hrefModuloCampana(pathname, campanas, "finanzas", recordada)} actual={enFinanzas} icono={ICONO.billetera} etiqueta="Finanzas" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "resultados", recordada)} actual={enResultados} icono={ICONO.resultados} etiqueta="Resultados" />
           <LinkModulo href={hrefModuloCampana(pathname, campanas, "simulador", recordada)} actual={pathname.endsWith("/simulador")} icono={ICONO.simulador} etiqueta="Simulador" />
           <Link href="/mi-campana/asistente" prefetch aria-current={enAsistente ? "page" : undefined}>

@@ -14,14 +14,20 @@ Cuando el ingreso se carga bruto:
 4. Menos gastos de comercialización: flete corto y largo, comisiones, acopio y entrega.
 5. Menos gastos de administración / estructura: indirectos.
 6. Resultado operativo = resultado bruto − comercialización − administración.
+7. Menos resultados financieros: intereses de créditos y canjes de la campaña. Si no hay créditos, es 0.
+8. Resultado antes de impuestos = resultado operativo − resultados financieros.
 
-El resultado operativo es el mismo total que ingresos − comercialización − directos − alquiler − indirectos. Es EBITDA económico: antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja.
+El resultado operativo es el mismo total que ingresos − comercialización − directos − alquiler − indirectos. Es EBITDA económico: antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja. El hero de Resultados sigue mostrando ese EBITDA.
 
 Los costos y el flete se cargan por lote. Si un lote todavía no tiene filas propias, se usa la estructura vieja del cultivo como respaldo. Si la campaña tiene líneas en `campaign_cost_lines`, los costos directos salen de esa estructura. Las filas viejas de `costs` con `cost_class = direct` no se suman en ese caso.
 
 ## Alquiler en qq/ha
 
 No se convierte con una cotización genérica. Hacen falta grano, cantidad, referencia, fecha, moneda y precio usado. El valor en USD/ha es (qq/ha / 10) × USD/t. Si el precio está en pesos, hace falta la tasa A3500 de esa fecha.
+
+## Flujo de caja
+
+Finanzas arma la caja mensual con el Estimado de costos. Cada rubro (directos, comercialización, alquileres, indirectos) tiene un calendario de % que suma 100. Defaults: semilla y labores al inicio, cosecha y flete al final, alquiler 50 % al inicio y 50 % en cosecha, indirectos parejos. Las ventas entran en la fecha de cobro, o en la fecha de la venta si no hay cobro. El stock no vendido entra al precio de proyección en el mes de cobro estimado (default: mes posterior a la cosecha). Las ventas no modifican el Estimado. El desembolso de un crédito entra a caja y las cuotas salen en sus meses. Pesos se pasan a USD con el A3500 guardado en la campaña.
 
 ## Tipo de cambio
 

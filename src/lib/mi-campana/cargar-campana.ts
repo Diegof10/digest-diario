@@ -45,6 +45,9 @@ export async function consultarFilasCampana(
     { data: ajustesFlete },
     { data: tramosFlete },
     { data: ventasDb },
+    { data: calendarios },
+    { data: caja },
+    { data: financiamientosDb },
   ] = await Promise.all([
     supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null),
     supabase
@@ -77,11 +80,30 @@ export async function consultarFilasCampana(
     supabase.from("campaign_freight_brackets").select("km_from, km_to, rate_ars_tn").eq("campaign_id", id).eq("user_id", userId).is("deleted_at", null),
     supabase
       .from("campaign_sales")
-      .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+      .select("id, crop_id, sale_date, collection_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
       .eq("campaign_id", id)
       .eq("user_id", userId)
       .is("deleted_at", null)
       .order("sale_date", { ascending: false }),
+    supabase
+      .from("campaign_payment_calendars")
+      .select("rubro, months")
+      .eq("campaign_id", id)
+      .eq("user_id", userId)
+      .is("deleted_at", null),
+    supabase
+      .from("campaign_cash_settings")
+      .select("stock_collection_month")
+      .eq("campaign_id", id)
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("campaign_financings")
+      .select("id, kind, name, amount, currency, tna, disbursement_date, maturity_date, payment_system, notes")
+      .eq("campaign_id", id)
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .order("disbursement_date", { ascending: true }),
   ]);
   return {
     campos,
@@ -95,6 +117,9 @@ export async function consultarFilasCampana(
     ajustesFlete,
     tramosFlete,
     ventasDb,
+    calendarios,
+    caja,
+    financiamientosDb,
   };
 }
 

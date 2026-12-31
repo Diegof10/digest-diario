@@ -1,5 +1,5 @@
 export const NOTA_RT54 =
-  "Estructura basada en RT 54 (NUA FACPCE). Antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja.";
+  "Estructura basada en RT 54 (NUA FACPCE). El resultado operativo es EBITDA, antes de amortizaciones. Debajo se restan los resultados financieros (intereses de créditos y canjes). Queda el resultado antes de impuestos, antes de resultados por tenencia e Impuesto a las Ganancias; no es caja.";
 
 export type FilaEstadoResultados = {
   concepto: string;
@@ -17,10 +17,13 @@ export function armarEstadoResultados(input: {
   comercializacion: number;
   indirectos: number;
   hectareas: number;
+  resultadoFinanciero?: number;
 }): FilaEstadoResultados[] {
   const costosProduccion = input.directos + input.alquiler;
   const resultadoBruto = input.ingresos - costosProduccion;
   const resultadoOperativo = resultadoBruto - input.comercializacion - input.indirectos;
+  const resultadoFinanciero = input.resultadoFinanciero ?? 0;
+  const resultadoAntesImpuestos = resultadoOperativo - resultadoFinanciero;
   const ha = (valor: number) => (input.hectareas > 0 ? valor / input.hectareas : null);
   const pct = (valor: number) => (input.ingresos === 0 ? null : valor / input.ingresos);
   const fila = (
@@ -45,6 +48,8 @@ export function armarEstadoResultados(input: {
     fila("(-) Gastos de comercialización", input.comercializacion, 0, "resta"),
     fila("(-) Gastos de administración / estructura", input.indirectos, 0, "resta"),
     fila("(=) Resultado operativo", resultadoOperativo, 0, "subtotal"),
+    fila("(-) Resultados financieros", resultadoFinanciero, 0, "resta"),
+    fila("(=) Resultado antes de impuestos", resultadoAntesImpuestos, 0, "subtotal"),
   ];
 }
 
@@ -63,6 +68,8 @@ export type BloqueRt54 = {
   gastosComercializacion: number;
   gastosAdministracion: number;
   resultadoOperativo: number;
+  resultadoFinanciero: number;
+  resultadoAntesImpuestos: number;
   margenPct: number | null;
   filas: FilaEstadoResultados[];
 };
@@ -74,11 +81,13 @@ export function bloqueRt54(input: {
   comercializacion: number;
   indirectos: number;
   hectareas: number;
+  resultadoFinanciero?: number;
 }): BloqueRt54 {
   const filas = armarEstadoResultados(input);
   const costosProduccion = input.directos + input.alquiler;
   const resultadoBruto = input.ingresos - costosProduccion;
   const resultadoOperativo = resultadoBruto - input.comercializacion - input.indirectos;
+  const resultadoFinanciero = input.resultadoFinanciero ?? 0;
   return {
     moneda: "USD",
     ingresos: input.ingresos,
@@ -89,6 +98,8 @@ export function bloqueRt54(input: {
     gastosComercializacion: input.comercializacion,
     gastosAdministracion: input.indirectos,
     resultadoOperativo,
+    resultadoFinanciero,
+    resultadoAntesImpuestos: resultadoOperativo - resultadoFinanciero,
     margenPct: margenOperativoPct(resultadoOperativo, input.ingresos),
     filas,
   };
@@ -96,6 +107,7 @@ export function bloqueRt54(input: {
 
 export function rt54DeFilas(
   filas: { ingreso: number; directos: number; alquiler: number; comercializacion: number; indirectos: number; hectareas: number }[],
+  resultadoFinanciero = 0,
 ): BloqueRt54 | null {
   if (filas.length === 0) return null;
   const suma = (campo: "ingreso" | "directos" | "alquiler" | "comercializacion" | "indirectos" | "hectareas") =>
@@ -107,6 +119,7 @@ export function rt54DeFilas(
     comercializacion: suma("comercializacion"),
     indirectos: suma("indirectos"),
     hectareas: suma("hectareas"),
+    resultadoFinanciero,
   });
 }
 

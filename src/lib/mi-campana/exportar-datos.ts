@@ -11,6 +11,7 @@ import {
 import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
 import type { CampanaCargada } from "@/lib/mi-campana/cargar-campana";
 import { ventaDesdeFila, type VentaGrano } from "@/lib/mi-campana/comercializacion";
+import { financiamientoDesdeFila, type Financiamiento } from "@/lib/mi-campana/finanzas";
 import { esUuid } from "@/lib/mi-campana/validar";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -68,6 +69,7 @@ export type DatosExportacion = {
   estructuras: EstructuraExportacion[];
   indirectos: IndirectoExportacion[];
   ventas?: VentaGrano[];
+  financiamientos?: Financiamiento[];
   exportadoEn: Date;
 };
 
@@ -153,7 +155,13 @@ export async function cargarDatosExportacion(
     .is("deleted_at", null);
   const { data: ventasDb } = await supabase
     .from("campaign_sales")
-    .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+    .select("id, crop_id, sale_date, collection_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+    .eq("campaign_id", campanaId)
+    .eq("user_id", userId)
+    .is("deleted_at", null);
+  const { data: financiamientosDb } = await supabase
+    .from("campaign_financings")
+    .select("id, kind, name, amount, currency, tna, disbursement_date, maturity_date, payment_system, notes")
     .eq("campaign_id", campanaId)
     .eq("user_id", userId)
     .is("deleted_at", null);
@@ -287,6 +295,10 @@ export async function cargarDatosExportacion(
     ventas: (ventasDb ?? []).flatMap((fila) => {
       const venta = ventaDesdeFila(fila);
       return venta ? [venta] : [];
+    }),
+    financiamientos: (financiamientosDb ?? []).flatMap((fila) => {
+      const credito = financiamientoDesdeFila(fila);
+      return credito ? [credito] : [];
     }),
     exportadoEn: ahora,
   };

@@ -11,6 +11,12 @@ import {
 import type { LoteResultado } from "@/lib/mi-campana/operacion";
 import { estructuraParaLote, type FleteConLote, type LineaConLote } from "@/lib/mi-campana/estructura-por-lote";
 import { ventaDesdeFila, type ContextoComercial, type VentaGrano } from "@/lib/mi-campana/comercializacion";
+import {
+  calendarioDesdeFilas,
+  financiamientoDesdeFila,
+  type AjusteCaja,
+  type Financiamiento,
+} from "@/lib/mi-campana/finanzas";
 import type { LoteSimulable } from "@/lib/mi-campana/simulador";
 
 export type CampanaCargada = {
@@ -90,6 +96,7 @@ export type FilaVenta = {
   id: string;
   crop_id: string;
   sale_date: string;
+  collection_date?: string | null;
   modality: string;
   quantity_tn: number | string;
   currency: string;
@@ -111,6 +118,20 @@ export type FilasCampana = {
   ajustesFlete: FilaFlete[] | null;
   tramosFlete: FilaTramo[] | null;
   ventasDb: FilaVenta[] | null;
+  calendarios?: { rubro: string; months: unknown }[] | null;
+  caja?: { stock_collection_month: string | null } | null;
+  financiamientosDb?: {
+    id: string;
+    kind: string;
+    name: string;
+    amount: number | string;
+    currency: string;
+    tna: number | string;
+    disbursement_date: string;
+    maturity_date: string;
+    payment_system: string;
+    notes: string | null;
+  }[] | null;
 };
 
 export type CargaCampana = {
@@ -120,6 +141,8 @@ export type CargaCampana = {
   planesArs: boolean;
   ventas: VentaGrano[];
   comercial: ContextoComercial;
+  financiamientos: Financiamiento[];
+  caja: AjusteCaja;
 };
 
 export function campanaDesdeFila(fila: {
@@ -252,6 +275,10 @@ export function armarCargaCampana(campana: CampanaCargada, filas: FilasCampana):
     const venta = ventaDesdeFila(fila);
     return venta ? [venta] : [];
   });
+  const financiamientos = (filas.financiamientosDb ?? []).flatMap((fila) => {
+    const credito = financiamientoDesdeFila(fila);
+    return credito ? [credito] : [];
+  });
   return {
     campana,
     lotes: lotesListos,
@@ -259,6 +286,11 @@ export function armarCargaCampana(campana: CampanaCargada, filas: FilasCampana):
     planesArs: (filas.planes ?? []).some((plan) => plan.price_currency === "ARS"),
     ventas,
     comercial: { ventas, tasa: tasaGeneral, lotesCampana: lotesListos },
+    financiamientos,
+    caja: {
+      calendarios: calendarioDesdeFilas(filas.calendarios),
+      mesCobroStock: filas.caja?.stock_collection_month ?? null,
+    },
   };
 }
 

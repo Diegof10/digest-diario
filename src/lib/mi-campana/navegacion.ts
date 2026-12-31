@@ -51,9 +51,10 @@ export function idCampanaEnShell(pathname: string, campanas: CampanaSelector[], 
 }
 
 export function hrefCambioCampana(pathname: string, campanaId: string): string {
-  const seccion = pathname.match(/\/(establecimientos|cultivos|costos|comercializacion|resultados|simulador)\/?$/)?.[1];
+  const seccion = pathname.match(/\/(establecimientos|cultivos|costos|comercializacion|finanzas|resultados|simulador)\/?$/)?.[1];
   if (seccion) return `/mi-campana/${campanaId}/${seccion}`;
   if (pathname.startsWith("/mi-campana/asistente")) return "/mi-campana/asistente";
+  if (pathname === "/mi-campana/finanzas" || pathname.startsWith("/mi-campana/finanzas/")) return `/mi-campana/${campanaId}/finanzas`;
   return `/mi-campana/${campanaId}`;
 }
 
@@ -72,7 +73,7 @@ export function hrefResumenCampana(pathname: string, campanas: CampanaSelector[]
 export function hrefModuloCampana(
   pathname: string,
   campanas: CampanaSelector[],
-  seccion: "establecimientos" | "cultivos" | "costos" | "comercializacion" | "resultados" | "simulador",
+  seccion: "establecimientos" | "cultivos" | "costos" | "comercializacion" | "finanzas" | "resultados" | "simulador",
   recordada?: string | null,
 ): string | null {
   const id = idCampanaEnShell(pathname, campanas, recordada);
