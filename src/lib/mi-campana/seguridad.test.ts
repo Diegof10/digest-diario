@@ -90,6 +90,9 @@ describe("seguridad defensiva de Mi Campaña", () => {
     assert.match(migracion, /campaign_financings/);
     assert.match(migracion, /campaign_payment_calendars/);
     assert.match(migracion, /collection_date/);
+    const ventanas = readFileSync(join(process.cwd(), "supabase/migrations/20261231190000_ventanas_cultivo_caja.sql"), "utf8");
+    assert.match(ventanas, /campaign_crop_windows/);
+    assert.match(ventanas, /force row level security/);
   });
 
   it("las acciones de claves MCP usan la sesión y no un user_id del formulario", () => {

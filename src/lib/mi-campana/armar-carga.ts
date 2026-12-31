@@ -14,8 +14,10 @@ import { ventaDesdeFila, type ContextoComercial, type VentaGrano } from "@/lib/m
 import {
   calendarioDesdeFilas,
   financiamientoDesdeFila,
+  ventanaDesdeFila,
   type AjusteCaja,
   type Financiamiento,
+  type VentanaCultivo,
 } from "@/lib/mi-campana/finanzas";
 import type { LoteSimulable } from "@/lib/mi-campana/simulador";
 
@@ -120,6 +122,12 @@ export type FilasCampana = {
   ventasDb: FilaVenta[] | null;
   calendarios?: { rubro: string; months: unknown }[] | null;
   caja?: { stock_collection_month: string | null } | null;
+  ventanasDb?: {
+    crop_id: string;
+    variant: string;
+    planting_month: number | string;
+    harvest_month: number | string;
+  }[] | null;
   financiamientosDb?: {
     id: string;
     kind: string;
@@ -290,6 +298,11 @@ export function armarCargaCampana(campana: CampanaCargada, filas: FilasCampana):
     caja: {
       calendarios: calendarioDesdeFilas(filas.calendarios),
       mesCobroStock: filas.caja?.stock_collection_month ?? null,
+      ventanas: (filas.ventanasDb ?? []).flatMap((fila) => {
+        const nombre = nombresCultivo.get(fila.crop_id) ?? "";
+        const ventana = ventanaDesdeFila(fila, nombre);
+        return ventana ? [ventana] : [];
+      }) as VentanaCultivo[],
     },
   };
 }

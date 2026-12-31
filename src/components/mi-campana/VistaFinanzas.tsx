@@ -10,9 +10,12 @@ import {
   NOTA_CALENDARIO,
   RUBROS_CAJA,
   etiquetaMes,
+  etiquetaMesNumero,
+  tooltipVentana,
   type Financiamiento,
   type FlujoCaja,
   type RubroCaja,
+  type VentanaCultivo,
 } from "@/lib/mi-campana/finanzas";
 import { borrarFinanciamiento, guardarMesCobroStock } from "@/lib/mi-campana/acciones-finanzas";
 import CalendarioForm from "./CalendarioForm";
@@ -22,9 +25,11 @@ import Formulario from "./Formulario";
 import GraficoCaja from "./GraficoCaja";
 import KpiStrip from "./KpiStrip";
 import TablaCampana from "./TablaCampana";
+import VentanaCultivoForm from "./VentanaCultivoForm";
 
 type Panel =
   | { tipo: "calendario"; rubro: RubroCaja }
+  | { tipo: "ventana"; ventana: VentanaCultivo }
   | { tipo: "alta" }
   | { tipo: "edicion"; credito: Financiamiento }
   | null;
@@ -39,23 +44,25 @@ export default function VistaFinanzas({
   cerrada,
   flujo,
   financiamientos,
-  mesesCalendario,
+  ventanas,
   hoy,
 }: {
   campanaId: string;
   cerrada: boolean;
   flujo: FlujoCaja;
   financiamientos: Financiamiento[];
-  mesesCalendario: string[];
+  ventanas: VentanaCultivo[];
   hoy: string;
 }) {
   const [panel, setPanel] = useState<Panel>(null);
   const titulo =
     panel?.tipo === "calendario"
       ? `Calendario · ${ETIQUETA_RUBRO[panel.rubro]}`
-      : panel?.tipo === "edicion"
-        ? "Editar crédito"
-        : "Nuevo crédito";
+      : panel?.tipo === "ventana"
+        ? `Ventana · ${panel.ventana.nombre}`
+        : panel?.tipo === "edicion"
+          ? "Editar crédito"
+          : "Nuevo crédito";
   return (
     <>
       <KpiStrip
@@ -134,6 +141,31 @@ export default function VistaFinanzas({
             </tbody>
           </table>
         </TablaCampana>
+      </section>
+      <section className="mc-panel">
+        <div className="mc-panel-head">
+          <h2>Siembra y cosecha por cultivo</h2>
+          <span className="mc-panel-meta">Los lotes heredan la ventana del cultivo</span>
+        </div>
+        {ventanas.length === 0 ? (
+          <p className="mc-empty">Cuando haya un cultivo asignado, acá se editan el mes de siembra y el de cosecha.</p>
+        ) : (
+          <div className="mc-fin-rubros">
+            {ventanas.map((ventana) => (
+              <article key={ventana.cropId} className="mc-fin-rubro">
+                <div>
+                  <strong title={tooltipVentana(ventana.variante)}>{ventana.nombre}</strong>
+                  <p className="mc-note" title={tooltipVentana(ventana.variante)}>
+                    Siembra {etiquetaMesNumero(ventana.mesSiembra)} · cosecha {etiquetaMesNumero(ventana.mesCosecha)}
+                  </p>
+                </div>
+                <button type="button" className="mc-btn" disabled={cerrada} onClick={() => setPanel({ tipo: "ventana", ventana })}>
+                  Editar
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
       <section className="mc-panel">
         <div className="mc-panel-head">
@@ -224,8 +256,9 @@ export default function VistaFinanzas({
       </section>
       <Drawer abierto={panel != null} titulo={titulo} onCerrar={() => setPanel(null)}>
         {panel?.tipo === "calendario" ? (
-          <CalendarioForm campanaId={campanaId} rubro={panel.rubro} meses={mesesCalendario} calendario={flujo.calendarios[panel.rubro]} />
+          <CalendarioForm campanaId={campanaId} rubro={panel.rubro} meses={flujo.meses} calendario={flujo.calendarios[panel.rubro]} />
         ) : null}
+        {panel?.tipo === "ventana" ? <VentanaCultivoForm campanaId={campanaId} ventana={panel.ventana} /> : null}
         {panel?.tipo === "alta" ? <FinanciamientoForm campanaId={campanaId} hoy={hoy} /> : null}
         {panel?.tipo === "edicion" ? <FinanciamientoForm campanaId={campanaId} credito={panel.credito} hoy={hoy} /> : null}
       </Drawer>

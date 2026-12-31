@@ -39,14 +39,54 @@ export const ETIQUETA_SISTEMA: Record<SistemaPago, string> = {
 };
 
 export const NOTA_CALENDARIO =
-  "Defaults por cultivo y rubro, ciclo típico argentino. Directos: semilla, fertilizante y labores al inicio; cosecha al final. Comercialización: flete y gastos cerca de la cosecha. Alquiler: 50 % al inicio del ciclo y 50 % en cosecha (qq/ha suele liquidarse contra precio de cosecha; el contrato manda). Indirectos: parejo en cada mes de la campaña. Si hay varios cultivos, se pondera por el costo de ese rubro. Los % de cada rubro tienen que sumar 100.";
+  "Los pagos se anclan a la siembra y la cosecha de cada cultivo, no a un año fijo. Directos: desde el mes anterior a la siembra hasta el mes posterior a la cosecha. Comercialización y flete: cosecha, +1 y +2. Alquiler: 50 % en siembra y 50 % en cosecha. Indirectos: parejos en todo el horizonte. Si hay varios cultivos, se pondera por hectáreas. Los % de cada rubro tienen que sumar 100.";
 
 export const NOTA_CAJA =
   "El flujo usa el Estimado de costos. Las ventas no modifican el Estimado: entran en la fecha de cobro, o en la fecha de la venta si no hay cobro. El stock no vendido entra al precio de proyección en el mes de cobro estimado.";
 
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-export type CultivoCaja = "soja" | "maiz" | "trigo" | "otro";
+export const VARIANTES_CULTIVO = [
+  "soja_1",
+  "soja_2",
+  "maiz_temprano",
+  "maiz_tardio",
+  "girasol",
+  "sorgo",
+  "trigo",
+  "cebada",
+  "otro",
+] as const;
+export type VarianteCultivo = (typeof VARIANTES_CULTIVO)[number];
+
+export type VentanaCultivo = {
+  cropId: string;
+  nombre: string;
+  variante: VarianteCultivo;
+  mesSiembra: number;
+  mesCosecha: number;
+};
+
+export type HitosCultivo = VentanaCultivo & {
+  siembra: string;
+  cosecha: string;
+  peso: number;
+};
+
+export const FICHA_VARIANTE: Record<
+  VarianteCultivo,
+  { etiqueta: string; siembra: number; cosecha: number; ventanaSiembra: string; ventanaCosecha: string; cosechaAConfirmar?: boolean }
+> = {
+  soja_1: { etiqueta: "Soja de 1ª", siembra: 10, cosecha: 4, ventanaSiembra: "sep–nov", ventanaCosecha: "mar–jun" },
+  soja_2: { etiqueta: "Soja de 2ª", siembra: 12, cosecha: 5, ventanaSiembra: "nov–ene", ventanaCosecha: "abr–jul" },
+  maiz_temprano: { etiqueta: "Maíz temprano", siembra: 9, cosecha: 4, ventanaSiembra: "sep–oct", ventanaCosecha: "mar–may" },
+  maiz_tardio: { etiqueta: "Maíz tardío / de 2ª", siembra: 12, cosecha: 5, ventanaSiembra: "nov–dic", ventanaCosecha: "mar–may" },
+  girasol: { etiqueta: "Girasol", siembra: 10, cosecha: 3, ventanaSiembra: "sep–dic", ventanaCosecha: "mar–may" },
+  sorgo: { etiqueta: "Sorgo", siembra: 10, cosecha: 4, ventanaSiembra: "sep–nov", ventanaCosecha: "a confirmar", cosechaAConfirmar: true },
+  trigo: { etiqueta: "Trigo", siembra: 6, cosecha: 12, ventanaSiembra: "otoño–invierno", ventanaCosecha: "nov–ene" },
+  cebada: { etiqueta: "Cebada", siembra: 6, cosecha: 12, ventanaSiembra: "otoño–invierno", ventanaCosecha: "nov–ene" },
+  otro: { etiqueta: "Otro", siembra: 10, cosecha: 4, ventanaSiembra: "según el cultivo", ventanaCosecha: "según el cultivo" },
+};
 
 export type CalendarioRubro = Record<string, number>;
 
@@ -115,36 +155,7 @@ export type FlujoCaja = {
 export type AjusteCaja = {
   calendarios?: Partial<Record<RubroCaja, CalendarioRubro>> | null;
   mesCobroStock?: string | null;
-};
-
-const CICLO: Record<
-  CultivoCaja,
-  { siembra: number; cosecha: number; directos: Record<number, number>; comercializacion: Record<number, number> }
-> = {
-  soja: {
-    siembra: 11,
-    cosecha: 4,
-    directos: { 9: 10, 10: 20, 11: 25, 12: 10, 1: 5, 2: 5, 3: 10, 4: 10, 5: 5 },
-    comercializacion: { 4: 40, 5: 50, 6: 10 },
-  },
-  maiz: {
-    siembra: 9,
-    cosecha: 4,
-    directos: { 8: 10, 9: 20, 10: 25, 11: 15, 12: 5, 1: 5, 2: 5, 3: 10, 4: 5 },
-    comercializacion: { 3: 30, 4: 50, 5: 20 },
-  },
-  trigo: {
-    siembra: 6,
-    cosecha: 12,
-    directos: { 5: 10, 6: 20, 7: 20, 8: 15, 9: 10, 10: 5, 11: 10, 12: 10 },
-    comercializacion: { 12: 40, 1: 50, 2: 10 },
-  },
-  otro: {
-    siembra: 10,
-    cosecha: 4,
-    directos: { 9: 15, 10: 20, 11: 20, 12: 10, 1: 5, 2: 5, 3: 10, 4: 10, 5: 5 },
-    comercializacion: { 4: 40, 5: 45, 6: 15 },
-  },
+  ventanas?: VentanaCultivo[] | null;
 };
 
 function numero(raw: string): number | null {
@@ -206,35 +217,111 @@ export function mesesEntreFechas(desde: string, hasta: string): number {
   return Math.max(1, meses);
 }
 
-export function cultivoCaja(nombre: string | null | undefined): CultivoCaja {
+export function esVarianteCultivo(valor: string): valor is VarianteCultivo {
+  return (VARIANTES_CULTIVO as readonly string[]).includes(valor);
+}
+
+export function variantePorNombre(nombre: string | null | undefined): VarianteCultivo {
   const limpio = (nombre ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-  if (limpio.includes("soja")) return "soja";
-  if (limpio.includes("maiz")) return "maiz";
+  if (limpio.includes("soja") && (limpio.includes("2") || limpio.includes("segunda"))) return "soja_2";
+  if (limpio.includes("soja")) return "soja_1";
+  if (limpio.includes("maiz") && (limpio.includes("tard") || limpio.includes("2"))) return "maiz_tardio";
+  if (limpio.includes("maiz")) return "maiz_temprano";
+  if (limpio.includes("girasol")) return "girasol";
+  if (limpio.includes("sorgo")) return "sorgo";
+  if (limpio.includes("cebada")) return "cebada";
   if (limpio.includes("trigo")) return "trigo";
   return "otro";
 }
 
-function mesCalendarioEnCampana(mesNumero: number, meses: string[]): string | null {
-  const candidatos = meses.filter((mes) => Number(mes.slice(5, 7)) === mesNumero);
-  return candidatos[0] ?? null;
+export function variantesParaCultivo(nombre: string | null | undefined): VarianteCultivo[] {
+  const base = variantePorNombre(nombre);
+  if (base === "soja_1" || base === "soja_2") return ["soja_1", "soja_2"];
+  if (base === "maiz_temprano" || base === "maiz_tardio") return ["maiz_temprano", "maiz_tardio"];
+  return [base];
 }
 
-function mesMasCercano(mesNumero: number, meses: string[]): string {
-  if (meses.length === 0) return "";
-  let mejor = meses[0];
-  let distancia = 99;
-  for (const mes of meses) {
-    const actual = Number(mes.slice(5, 7));
-    const delta = Math.min(Math.abs(actual - mesNumero), 12 - Math.abs(actual - mesNumero));
-    if (delta < distancia) {
-      distancia = delta;
-      mejor = mes;
+export function tooltipVentana(variante: VarianteCultivo): string {
+  const ficha = FICHA_VARIANTE[variante];
+  const cosecha = ficha.cosechaAConfirmar ? "cosecha a confirmar" : `cosecha ${ficha.ventanaCosecha}`;
+  return `${ficha.etiqueta}: siembra ${ficha.ventanaSiembra} (default ${etiquetaMesNumero(ficha.siembra)}), ${cosecha} (default ${etiquetaMesNumero(ficha.cosecha)}).`;
+}
+
+export function etiquetaMesNumero(mes: number): string {
+  return MESES_CORTOS[mes - 1] ?? String(mes);
+}
+
+export function ventanaDefault(cropId: string, nombre: string, guardada?: Partial<VentanaCultivo> | null): VentanaCultivo {
+  const variante = guardada?.variante && esVarianteCultivo(guardada.variante) ? guardada.variante : variantePorNombre(nombre);
+  const ficha = FICHA_VARIANTE[variante];
+  const mesSiembra = guardada?.mesSiembra && guardada.mesSiembra >= 1 && guardada.mesSiembra <= 12 ? guardada.mesSiembra : ficha.siembra;
+  const mesCosecha = guardada?.mesCosecha && guardada.mesCosecha >= 1 && guardada.mesCosecha <= 12 ? guardada.mesCosecha : ficha.cosecha;
+  return { cropId, nombre, variante, mesSiembra, mesCosecha };
+}
+
+function indiceMes(mes: string): number {
+  const [anio, numeroMes] = mes.split("-").map(Number);
+  return anio * 12 + (numeroMes - 1);
+}
+
+export function anclarCiclo(
+  mesSiembra: number,
+  mesCosecha: number,
+  inicio: string | null,
+  fin: string | null,
+): { siembra: string; cosecha: string } {
+  const ref = mesDeFecha(inicio ?? "") ?? mesDeFecha(fin ?? "") ?? "2026-07";
+  const anioRef = Number(ref.slice(0, 4));
+  const campana = inicio && fin ? mesesEntre(inicio, fin) : [];
+  let mejor: { siembra: string; cosecha: string; solape: number; distancia: number } | null = null;
+  for (const anio of [anioRef - 1, anioRef, anioRef + 1]) {
+    const siembra = `${anio}-${String(mesSiembra).padStart(2, "0")}`;
+    const cosechaAnio = mesCosecha > mesSiembra ? anio : anio + 1;
+    const cosecha = `${cosechaAnio}-${String(mesCosecha).padStart(2, "0")}`;
+    const ciclo = mesesEntre(`${siembra}-01`, `${cosecha}-01`);
+    const solape = campana.length === 0 ? ciclo.length : ciclo.filter((mes) => campana.includes(mes)).length;
+    const distancia = Math.abs(indiceMes(siembra) - indiceMes(ref));
+    if (!mejor || solape > mejor.solape || (solape === mejor.solape && distancia < mejor.distancia)) {
+      mejor = { siembra, cosecha, solape, distancia };
     }
   }
-  return mejor;
+  return { siembra: mejor!.siembra, cosecha: mejor!.cosecha };
+}
+
+function sumarPesos(destino: Record<string, number>, origen: Record<string, number>, peso: number) {
+  for (const [mes, valor] of Object.entries(origen)) destino[mes] = (destino[mes] ?? 0) + valor * peso;
+}
+
+export function calendarioDirectosRelativo(siembra: string, cosecha: string): Record<string, number> {
+  const pesos: Record<string, number> = {};
+  const poner = (mes: string, valor: number) => {
+    pesos[mes] = (pesos[mes] ?? 0) + valor;
+  };
+  poner(sumarMeses(siembra, -1), 10);
+  poner(siembra, 25);
+  poner(sumarMeses(siembra, 1), 20);
+  const intermedios = mesesEntre(`${sumarMeses(siembra, 2)}-01`, `${sumarMeses(cosecha, -1)}-01`);
+  if (intermedios.length === 0) poner(sumarMeses(siembra, 1), 20);
+  else for (const mes of intermedios) poner(mes, 20 / intermedios.length);
+  poner(cosecha, 20);
+  poner(sumarMeses(cosecha, 1), 5);
+  return pesos;
+}
+
+export function calendarioComercialRelativo(cosecha: string): Record<string, number> {
+  return {
+    [cosecha]: 40,
+    [sumarMeses(cosecha, 1)]: 45,
+    [sumarMeses(cosecha, 2)]: 15,
+  };
+}
+
+export function calendarioAlquilerRelativo(siembra: string, cosecha: string): Record<string, number> {
+  if (siembra === cosecha) return { [siembra]: 100 };
+  return { [siembra]: 50, [cosecha]: 50 };
 }
 
 function normalizarCalendario(bruto: Record<string, number>, meses: string[]): CalendarioRubro {
@@ -266,54 +353,37 @@ function normalizarCalendario(bruto: Record<string, number>, meses: string[]): C
   return redondeado;
 }
 
-function calendarioPorMesNumero(pesos: Record<number, number>, meses: string[]): CalendarioRubro {
-  const bruto: Record<string, number> = {};
-  for (const mes of meses) bruto[mes] = 0;
-  for (const [clave, valor] of Object.entries(pesos)) {
-    const mesNumero = Number(clave);
-    const destino = mesCalendarioEnCampana(mesNumero, meses) ?? mesMasCercano(mesNumero, meses);
-    if (!destino) continue;
-    bruto[destino] = (bruto[destino] ?? 0) + valor;
-  }
-  return normalizarCalendario(bruto, meses);
-}
-
 function calendarioParejo(meses: string[]): CalendarioRubro {
   return normalizarCalendario(Object.fromEntries(meses.map((mes) => [mes, 1])), meses);
 }
 
-function calendarioAlquiler(cultivo: CultivoCaja, meses: string[]): CalendarioRubro {
-  const ciclo = CICLO[cultivo];
-  const siembra = mesCalendarioEnCampana(ciclo.siembra, meses) ?? mesMasCercano(ciclo.siembra, meses);
-  const cosecha = mesCalendarioEnCampana(ciclo.cosecha, meses) ?? mesMasCercano(ciclo.cosecha, meses);
-  const bruto: Record<string, number> = {};
-  for (const mes of meses) bruto[mes] = 0;
-  if (siembra) bruto[siembra] += 50;
-  if (cosecha) bruto[cosecha] += 50;
-  return normalizarCalendario(bruto, meses);
+export function hitosDeCultivos(
+  cultivos: { cropId?: string; nombre: string; peso: number; ventana?: VentanaCultivo | null }[],
+  inicio: string | null,
+  fin: string | null,
+): HitosCultivo[] {
+  return cultivos.map((cultivo) => {
+    const ventana = ventanaDefault(cultivo.cropId ?? cultivo.nombre, cultivo.nombre, cultivo.ventana);
+    const ciclo = anclarCiclo(ventana.mesSiembra, ventana.mesCosecha, inicio, fin);
+    return { ...ventana, ...ciclo, peso: cultivo.peso };
+  });
 }
 
-export function calendarioDefaultCultivo(cultivo: CultivoCaja, rubro: RubroCaja, meses: string[]): CalendarioRubro {
+export function calendarioDefaultHitos(hitos: HitosCultivo[], rubro: RubroCaja, meses: string[]): CalendarioRubro {
   if (meses.length === 0) return {};
   if (rubro === "indirectos") return calendarioParejo(meses);
-  if (rubro === "alquileres") return calendarioAlquiler(cultivo, meses);
-  if (rubro === "comercializacion") return calendarioPorMesNumero(CICLO[cultivo].comercializacion, meses);
-  return calendarioPorMesNumero(CICLO[cultivo].directos, meses);
-}
-
-export function mezclarCalendarios(
-  partes: { peso: number; calendario: CalendarioRubro }[],
-  meses: string[],
-): CalendarioRubro {
-  const pesoTotal = partes.reduce((suma, parte) => suma + Math.max(0, parte.peso), 0);
-  if (!(pesoTotal > 0) || partes.length === 0) {
-    return calendarioParejo(meses);
-  }
   const bruto: Record<string, number> = {};
-  for (const mes of meses) bruto[mes] = 0;
-  for (const parte of partes) {
-    const peso = Math.max(0, parte.peso) / pesoTotal;
-    for (const mes of meses) bruto[mes] += (parte.calendario[mes] ?? 0) * peso;
+  const pesoTotal = hitos.reduce((suma, hito) => suma + Math.max(0, hito.peso), 0) || 1;
+  const lista = hitos.length > 0 ? hitos : hitosDeCultivos([{ nombre: "otro", peso: 1 }], null, null);
+  for (const hito of lista) {
+    const peso = Math.max(0, hito.peso) / pesoTotal;
+    const relativo =
+      rubro === "alquileres"
+        ? calendarioAlquilerRelativo(hito.siembra, hito.cosecha)
+        : rubro === "comercializacion"
+          ? calendarioComercialRelativo(hito.cosecha)
+          : calendarioDirectosRelativo(hito.siembra, hito.cosecha);
+    sumarPesos(bruto, relativo, peso);
   }
   return normalizarCalendario(bruto, meses);
 }
@@ -334,29 +404,19 @@ export function validarCalendario(calendario: CalendarioRubro, meses: string[]):
   return { ok: true };
 }
 
-export function mesesCampana(inicio: string | null, fin: string | null): string[] {
-  if (inicio && fin) {
-    const meses = mesesEntre(inicio, fin);
-    if (meses.length > 0) return meses;
-  }
-  return mesesEntre("2026-07-01", "2027-06-30");
+export function mesCosechaCampana(hitos: HitosCultivo[]): string {
+  return hitos.map((hito) => hito.cosecha).sort().at(-1) ?? "";
 }
 
-export function mesCosechaCampana(cultivos: string[], meses: string[]): string {
-  if (meses.length === 0) return "";
-  const cosechas = (cultivos.length > 0 ? cultivos : ["otro"]).map((nombre) => CICLO[cultivoCaja(nombre)].cosecha);
-  const candidatos = cosechas
-    .map((mesNumero) => mesCalendarioEnCampana(mesNumero, meses) ?? mesMasCercano(mesNumero, meses))
-    .filter(Boolean);
-  return candidatos.sort().at(-1) ?? meses[meses.length - 1];
+export function mesCobroStockDefault(hitos: HitosCultivo[]): string {
+  const cosecha = mesCosechaCampana(hitos);
+  return cosecha ? sumarMeses(cosecha, 1) : "";
 }
 
-export function mesCobroStockDefault(cultivos: string[], meses: string[]): string {
-  const cosecha = mesCosechaCampana(cultivos, meses);
-  if (!cosecha) return "";
-  const siguiente = sumarMeses(cosecha, 1);
-  if (meses.includes(siguiente)) return siguiente;
-  return meses.includes(cosecha) ? cosecha : meses[meses.length - 1];
+export function horizonteCaja(mesesMovimiento: string[]): string[] {
+  const validos = mesesMovimiento.filter((mes) => /^\d{4}-\d{2}$/.test(mes)).sort();
+  if (validos.length === 0) return [];
+  return mesesEntre(`${validos[0]}-01`, `${validos[validos.length - 1]}-01`);
 }
 
 export function montoUsd(monto: number, moneda: Moneda, tasa: TasaCambio | null): number | null {
@@ -456,15 +516,47 @@ function calendarioEfectivo(
   rubro: RubroCaja,
   meses: string[],
   guardado: CalendarioRubro | undefined,
-  cultivos: { nombre: string; peso: number }[],
+  hitos: HitosCultivo[],
 ): CalendarioRubro {
   if (guardado && validarCalendario(guardado, meses).ok) return normalizarCalendario(guardado, meses);
-  const partes = (cultivos.length > 0 ? cultivos : [{ nombre: "otro", peso: 1 }]).map((cultivo) => ({
-    peso: cultivo.peso,
-    calendario: calendarioDefaultCultivo(cultivoCaja(cultivo.nombre), rubro, meses),
-  }));
-  if (rubro === "indirectos") return calendarioParejo(meses);
-  return mezclarCalendarios(partes, meses);
+  return calendarioDefaultHitos(hitos, rubro, meses);
+}
+
+function mesesConMovimiento(input: {
+  hitos: HitosCultivo[];
+  ventas: VentaGrano[];
+  financiamientos: Financiamiento[];
+  mesCobroStock: string;
+  calendarios?: Partial<Record<RubroCaja, CalendarioRubro>> | null;
+}): string[] {
+  const meses = new Set<string>();
+  for (const hito of input.hitos) {
+    for (const mes of Object.keys(calendarioDirectosRelativo(hito.siembra, hito.cosecha))) meses.add(mes);
+    for (const mes of Object.keys(calendarioComercialRelativo(hito.cosecha))) meses.add(mes);
+    meses.add(hito.siembra);
+    meses.add(hito.cosecha);
+  }
+  if (input.mesCobroStock) meses.add(input.mesCobroStock);
+  for (const venta of input.ventas) {
+    const mes = mesDeFecha(fechaCobroVenta(venta));
+    if (mes) meses.add(mes);
+  }
+  for (const credito of input.financiamientos) {
+    const desembolso = mesDeFecha(credito.fechaDesembolso);
+    const vencimiento = mesDeFecha(credito.fechaVencimiento);
+    if (desembolso) meses.add(desembolso);
+    if (vencimiento) meses.add(vencimiento);
+    if (credito.sistemaPago === "frances" && desembolso && vencimiento) {
+      const n = mesesEntreFechas(credito.fechaDesembolso, credito.fechaVencimiento);
+      for (let k = 1; k <= n; k += 1) meses.add(sumarMeses(desembolso, k));
+    }
+  }
+  for (const calendario of Object.values(input.calendarios ?? {})) {
+    for (const [mes, valor] of Object.entries(calendario ?? {})) {
+      if (valor > 0) meses.add(mes);
+    }
+  }
+  return [...meses];
 }
 
 export function armarFlujoCaja(input: {
@@ -472,7 +564,7 @@ export function armarFlujoCaja(input: {
   fin: string | null;
   hectareas: number;
   costos: Record<RubroCaja, number>;
-  cultivos: { nombre: string; peso: number }[];
+  cultivos: { cropId?: string; nombre: string; peso: number; ventana?: VentanaCultivo | null }[];
   ventas: VentaGrano[];
   posiciones: PosicionCultivo[];
   tasa: TasaCambio | null;
@@ -480,29 +572,32 @@ export function armarFlujoCaja(input: {
   ajuste?: AjusteCaja | null;
 }): FlujoCaja {
   const avisos: string[] = [];
-  const mesesBase = mesesCampana(input.inicio, input.fin);
-  const nombresCultivo = input.cultivos.map((cultivo) => cultivo.nombre);
-  const mesCosecha = mesCosechaCampana(nombresCultivo, mesesBase);
+  const ventanas = new Map((input.ajuste?.ventanas ?? []).map((ventana) => [ventana.cropId, ventana]));
+  const hitos = hitosDeCultivos(
+    input.cultivos.map((cultivo) => ({
+      ...cultivo,
+      ventana: cultivo.ventana ?? (cultivo.cropId ? ventanas.get(cultivo.cropId) : null) ?? null,
+    })),
+    input.inicio,
+    input.fin,
+  );
+  const mesCosecha = mesCosechaCampana(hitos);
   const mesCobroPedido = input.ajuste?.mesCobroStock && /^\d{4}-\d{2}$/.test(input.ajuste.mesCobroStock) ? input.ajuste.mesCobroStock : null;
-  const mesCobroStock = mesCobroPedido ?? mesCobroStockDefault(nombresCultivo, mesesBase);
-  const extras = [
-    mesCobroStock,
-    ...input.ventas.map((venta) => mesDeFecha(fechaCobroVenta(venta))).filter((mes): mes is string => Boolean(mes)),
-    ...input.financiamientos.flatMap((credito) => [mesDeFecha(credito.fechaDesembolso), mesDeFecha(credito.fechaVencimiento)]),
-  ].filter((mes): mes is string => Boolean(mes));
-  const minimo = [mesesBase[0], ...extras].filter(Boolean).sort()[0] ?? mesesBase[0];
-  const maximo = [mesesBase[mesesBase.length - 1], ...extras].filter(Boolean).sort().at(-1) ?? mesesBase[mesesBase.length - 1];
-  const meses = mesesEntre(`${minimo}-01`, `${maximo}-01`);
-  const completar = (calendario: CalendarioRubro): CalendarioRubro => {
-    const salida: CalendarioRubro = {};
-    for (const mes of meses) salida[mes] = calendario[mes] ?? 0;
-    return salida;
-  };
+  const mesCobroStock = mesCobroPedido ?? mesCobroStockDefault(hitos);
+  const meses = horizonteCaja(
+    mesesConMovimiento({
+      hitos,
+      ventas: input.ventas,
+      financiamientos: input.financiamientos,
+      mesCobroStock,
+      calendarios: input.ajuste?.calendarios,
+    }),
+  );
   const calendarios = {
-    directos: completar(calendarioEfectivo("directos", mesesBase, input.ajuste?.calendarios?.directos, input.cultivos)),
-    comercializacion: completar(calendarioEfectivo("comercializacion", mesesBase, input.ajuste?.calendarios?.comercializacion, input.cultivos)),
-    alquileres: completar(calendarioEfectivo("alquileres", mesesBase, input.ajuste?.calendarios?.alquileres, input.cultivos)),
-    indirectos: completar(calendarioEfectivo("indirectos", mesesBase, input.ajuste?.calendarios?.indirectos, input.cultivos)),
+    directos: calendarioEfectivo("directos", meses, input.ajuste?.calendarios?.directos, hitos),
+    comercializacion: calendarioEfectivo("comercializacion", meses, input.ajuste?.calendarios?.comercializacion, hitos),
+    alquileres: calendarioEfectivo("alquileres", meses, input.ajuste?.calendarios?.alquileres, hitos),
+    indirectos: calendarioEfectivo("indirectos", meses, input.ajuste?.calendarios?.indirectos, hitos),
   } satisfies Record<RubroCaja, CalendarioRubro>;
 
   const posicionPorCultivo = new Map(input.posiciones.map((fila) => [fila.cropId, fila]));
@@ -610,12 +705,13 @@ export function armarFlujoCaja(input: {
 export function flujoDeCarga(carga: CargaCampana): FlujoCaja {
   const tablero = tableroCampana(carga.lotes, carga.comercial);
   const posiciones = posicionesCampana(carga.comercial.lotesCampana ?? carga.lotes, carga.ventas, carga.tasaGeneral);
-  const porCultivo = new Map<string, { nombre: string; peso: number }>();
+  const porCultivo = new Map<string, { cropId: string; nombre: string; peso: number }>();
   for (const lote of carga.lotes) {
     if (!lote.cultivo) continue;
-    const actual = porCultivo.get(lote.cultivo) ?? { nombre: lote.cultivo, peso: 0 };
+    const clave = lote.cropId ?? lote.cultivo;
+    const actual = porCultivo.get(clave) ?? { cropId: clave, nombre: lote.cultivo, peso: 0 };
     actual.peso += lote.hectareas ?? 0;
-    porCultivo.set(lote.cultivo, actual);
+    porCultivo.set(clave, actual);
   }
   return armarFlujoCaja({
     inicio: carga.campana.inicio,
@@ -717,6 +813,20 @@ export function financiamientoDesdeFila(fila: {
     sistemaPago: fila.payment_system,
     notas: fila.notes,
   };
+}
+
+export function ventanaDesdeFila(fila: {
+  crop_id: string;
+  variant: string;
+  planting_month: number | string;
+  harvest_month: number | string;
+}, nombre: string): VentanaCultivo | null {
+  if (!esVarianteCultivo(fila.variant)) return null;
+  return ventanaDefault(fila.crop_id, nombre, {
+    variante: fila.variant,
+    mesSiembra: Number(fila.planting_month),
+    mesCosecha: Number(fila.harvest_month),
+  });
 }
 
 export function calendarioDesdeFilas(

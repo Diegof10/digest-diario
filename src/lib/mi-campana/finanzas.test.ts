@@ -2,19 +2,24 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FUENTE_A3500 } from "@/lib/economics/types";
 import {
+  anclarCiclo,
   armarFlujoCaja,
-  calendarioDefaultCultivo,
+  calendarioComercialRelativo,
+  calendarioDefaultHitos,
+  calendarioDirectosRelativo,
   cronogramaFinanciamiento,
   cuotaFrances,
+  hitosDeCultivos,
+  horizonteCaja,
   interesBullet,
-  mesesCampana,
-  mesCobroStockDefault,
+  tooltipVentana,
   validarCalendario,
   validarFinanciamiento,
+  variantePorNombre,
+  ventanaDefault,
   type Financiamiento,
 } from "./finanzas";
 
-const meses = mesesCampana("2026-07-01", "2027-06-30");
 const tasa = { tasa: 1000, fecha: "2026-12-18", unidad: "ARS/USD" as const, fuente: FUENTE_A3500 };
 
 function credito(parcial: Partial<Financiamiento> = {}): Financiamiento {
@@ -33,36 +38,83 @@ function credito(parcial: Partial<Financiamiento> = {}): Financiamiento {
   };
 }
 
-describe("calendario de pagos", () => {
-  it("los defaults de soja, maíz y trigo suman 100 en cada rubro", () => {
-    for (const cultivo of ["soja", "maiz", "trigo"] as const) {
-      for (const rubro of ["directos", "comercializacion", "alquileres", "indirectos"] as const) {
-        const calendario = calendarioDefaultCultivo(cultivo, rubro, meses);
-        const suma = meses.reduce((total, mes) => total + calendario[mes], 0);
-        assert.ok(Math.abs(suma - 100) < 0.05, `${cultivo} ${rubro} suma ${suma}`);
-        assert.equal(validarCalendario(calendario, meses).ok, true);
-      }
-    }
+describe("ventanas y calendario relativo", () => {
+  it("Soja y Maíz sin tipo usan 1ª y temprano, y el tooltip muestra la ventana", () => {
+    assert.equal(variantePorNombre("Soja"), "soja_1");
+    assert.equal(variantePorNombre("Maíz"), "maiz_temprano");
+    assert.equal(ventanaDefault("s", "Soja").mesSiembra, 10);
+    assert.equal(ventanaDefault("s", "Soja").mesCosecha, 4);
+    assert.equal(ventanaDefault("m", "Maíz").mesSiembra, 9);
+    assert.match(tooltipVentana("soja_1"), /sep–nov/);
+    assert.match(tooltipVentana("sorgo"), /a confirmar/);
   });
 
-  it("soja concentra directos al inicio y comercialización en cosecha", () => {
-    const directos = calendarioDefaultCultivo("soja", "directos", meses);
-    const comercial = calendarioDefaultCultivo("soja", "comercializacion", meses);
-    assert.ok(directos["2026-11"] > directos["2027-02"]);
-    assert.ok(comercial["2027-05"] > comercial["2026-11"]);
-    const indirectos = calendarioDefaultCultivo("soja", "indirectos", meses);
-    assert.ok(Math.abs(indirectos["2026-07"] - indirectos["2027-06"]) < 0.01);
+  it("los directos se anclan a la siembra y la comercialización a la cosecha, aunque cruce el año", () => {
+    const ciclo = anclarCiclo(10, 4, "2026-07-01", "2027-06-30");
+    assert.equal(ciclo.siembra, "2026-10");
+    assert.equal(ciclo.cosecha, "2027-04");
+    const directos = calendarioDirectosRelativo(ciclo.siembra, ciclo.cosecha);
+    const comercial = calendarioComercialRelativo(ciclo.cosecha);
+    assert.ok((directos["2026-09"] ?? 0) > 0);
+    assert.ok((directos["2026-10"] ?? 0) > (directos["2027-01"] ?? 0));
+    assert.equal(comercial["2027-04"], 40);
+    assert.equal(comercial["2027-05"], 45);
+    assert.equal(comercial["2027-06"], 15);
+    const suma = Object.values(directos).reduce((total, valor) => total + valor, 0);
+    assert.ok(Math.abs(suma - 100) < 0.05);
+  });
+
+  it("el horizonte mezcla trigo y soja de 2ª y cruza el año, sin julio–junio fijo", () => {
+    const hitos = hitosDeCultivos(
+      [
+        { cropId: "t", nombre: "Trigo", peso: 40, ventana: ventanaDefault("t", "Trigo") },
+        { cropId: "s", nombre: "Soja", peso: 60, ventana: ventanaDefault("s", "Soja", { variante: "soja_2", mesSiembra: 12, mesCosecha: 5 }) },
+      ],
+      "2026-07-01",
+      "2027-06-30",
+    );
+    const trigo = hitos.find((hito) => hito.nombre === "Trigo")!;
+    const soja = hitos.find((hito) => hito.nombre === "Soja")!;
+    assert.equal(trigo.siembra, "2026-06");
+    assert.equal(trigo.cosecha, "2026-12");
+    assert.equal(soja.siembra, "2026-12");
+    assert.equal(soja.cosecha, "2027-05");
+    const flujo = armarFlujoCaja({
+      inicio: "2026-07-01",
+      fin: "2027-06-30",
+      hectareas: 100,
+      costos: { directos: 1000, comercializacion: 400, alquileres: 200, indirectos: 120 },
+      cultivos: [
+        { cropId: "t", nombre: "Trigo", peso: 40 },
+        { cropId: "s", nombre: "Soja", peso: 60, ventana: ventanaDefault("s", "Soja", { variante: "soja_2" }) },
+      ],
+      ventas: [],
+      posiciones: [],
+      tasa: null,
+      financiamientos: [],
+    });
+    assert.equal(flujo.meses[0], "2026-05");
+    assert.ok(flujo.meses.includes("2026-12"));
+    assert.ok(flujo.meses.includes("2027-01"));
+    assert.equal(flujo.meses.at(-1), "2027-07");
+    assert.notEqual(flujo.meses[0], "2026-07");
+    const suma = flujo.meses.reduce((total, mes) => total + flujo.calendarios.directos[mes], 0);
+    assert.ok(Math.abs(suma - 100) < 0.05);
+    assert.equal(validarCalendario(flujo.calendarios.comercializacion, flujo.meses).ok, true);
+    assert.ok((flujo.calendarios.alquileres["2026-06"] ?? 0) > 0);
+    assert.ok((flujo.calendarios.alquileres["2027-05"] ?? 0) > 0);
+    const indirectos = flujo.meses.map((mes) => flujo.calendarios.indirectos[mes]);
+    assert.ok(Math.max(...indirectos) - Math.min(...indirectos) < 0.2);
+    assert.equal(flujo.mesCobroStock, "2027-06");
   });
 
   it("rechaza un calendario que no suma 100", () => {
+    const meses = horizonteCaja(["2026-10", "2027-04"]);
     const malo = Object.fromEntries(meses.map((mes) => [mes, 1]));
-    const resultado = validarCalendario(malo, meses);
-    assert.equal(resultado.ok, false);
-  });
-
-  it("el cobro default del stock es el mes posterior a la cosecha", () => {
-    assert.equal(mesCobroStockDefault(["Soja"], meses), "2027-05");
-    assert.equal(mesCobroStockDefault(["Trigo"], meses), "2027-01");
+    assert.equal(validarCalendario(malo, meses).ok, false);
+    const hitos = hitosDeCultivos([{ nombre: "Soja", peso: 1 }], "2026-07-01", "2027-06-30");
+    const ok = calendarioDefaultHitos(hitos, "directos", meses);
+    assert.equal(validarCalendario(ok, meses).ok, true);
   });
 });
 

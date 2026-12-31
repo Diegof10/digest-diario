@@ -19,6 +19,7 @@ En el remoto, las migraciones aplicadas tienen estos nombres, en este orden: `mi
 | `20261223180000_comercializacion_ventas.sql` | Ventas de granos |
 | `20261224190000_mcp_api_tokens.sql` | Claves MCP |
 | `20261231180000_finanzas_campana.sql` | Fecha de cobro, calendario de pagos, mes de cobro del stock y créditos |
+| `20261231190000_ventanas_cultivo_caja.sql` | Mes de siembra y cosecha por cultivo de la campaña |
 
 ## Tablas y columnas
 

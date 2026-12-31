@@ -48,6 +48,7 @@ export async function consultarFilasCampana(
     { data: calendarios },
     { data: caja },
     { data: financiamientosDb },
+    { data: ventanasDb },
   ] = await Promise.all([
     supabase.from("campaign_farms").select("id, name").eq("campaign_id", id).is("deleted_at", null),
     supabase
@@ -104,6 +105,12 @@ export async function consultarFilasCampana(
       .eq("user_id", userId)
       .is("deleted_at", null)
       .order("disbursement_date", { ascending: true }),
+    supabase
+      .from("campaign_crop_windows")
+      .select("crop_id, variant, planting_month, harvest_month")
+      .eq("campaign_id", id)
+      .eq("user_id", userId)
+      .is("deleted_at", null),
   ]);
   return {
     campos,
@@ -120,6 +127,7 @@ export async function consultarFilasCampana(
     calendarios,
     caja,
     financiamientosDb,
+    ventanasDb,
   };
 }
 

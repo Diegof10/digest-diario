@@ -27,7 +27,7 @@ No se convierte con una cotización genérica. Hacen falta grano, cantidad, refe
 
 ## Flujo de caja
 
-Finanzas arma la caja mensual con el Estimado de costos. Cada rubro (directos, comercialización, alquileres, indirectos) tiene un calendario de % que suma 100. Defaults: semilla y labores al inicio, cosecha y flete al final, alquiler 50 % al inicio y 50 % en cosecha, indirectos parejos. Las ventas entran en la fecha de cobro, o en la fecha de la venta si no hay cobro. El stock no vendido entra al precio de proyección en el mes de cobro estimado (default: mes posterior a la cosecha). Las ventas no modifican el Estimado. El desembolso de un crédito entra a caja y las cuotas salen en sus meses. Pesos se pasan a USD con el A3500 guardado en la campaña.
+Finanzas arma la caja mensual con el Estimado de costos. Cada cultivo de la campaña tiene mes de siembra y mes de cosecha editables; el lote hereda la ventana de su cultivo. Soja y maíz eligen tipo (1ª o 2ª; temprano o tardío) con default 1ª y temprano. Cada rubro tiene un calendario de % que suma 100, anclado a esos hitos: directos desde el mes anterior a la siembra hasta el mes posterior a la cosecha, comercialización y flete en cosecha, +1 y +2, alquiler 50 % siembra y 50 % cosecha, indirectos parejos en el horizonte. El horizonte va del primer pago o desembolso al último cobro o vencimiento. Las ventas entran en la fecha de cobro, o en la fecha de la venta si no hay cobro. El stock no vendido entra al precio de proyección en cosecha +1, editable. Las ventas no modifican el Estimado. El desembolso de un crédito entra a caja y las cuotas salen en sus meses. Pesos se pasan a USD con el A3500 guardado en la campaña.
 
 ## Tipo de cambio
 

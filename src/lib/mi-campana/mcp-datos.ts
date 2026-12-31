@@ -70,6 +70,7 @@ type SnapshotCampana = {
   calendarios?: FilasCampana["calendarios"];
   caja?: FilasCampana["caja"];
   financiamientos?: FilasCampana["financiamientosDb"];
+  ventanas?: FilasCampana["ventanasDb"];
 };
 
 export function fuenteMcpProduccion(): FuenteMcp {
@@ -112,6 +113,7 @@ export function fuenteMcpProduccion(): FuenteMcp {
         calendarios: snapshot.calendarios ?? [],
         caja: snapshot.caja ?? null,
         financiamientosDb: snapshot.financiamientos ?? [],
+        ventanasDb: snapshot.ventanas ?? [],
       });
     },
     async precios() {

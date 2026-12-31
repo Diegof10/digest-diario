@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { FUENTE_A3500, type TasaCambio } from "@/lib/economics/types";
 import {
   esRubroCaja,
-  mesesCampana,
+  esVarianteCultivo,
   validarCalendario,
   validarFinanciamiento,
   type CalendarioRubro,
@@ -58,7 +58,7 @@ export async function guardarCalendario(_prev: EstadoFinanzas, form: FormData): 
   if (sesionActual.cerrada) return { mensaje: "La campaña está cerrada. Reabrila para editar el calendario." };
   const rubro = String(form.get("rubro") ?? "");
   if (!esRubroCaja(rubro)) return { mensaje: "Elegí un rubro de costo." };
-  const meses = mesesCampana(sesionActual.inicio, sesionActual.fin);
+  const meses = [...form.keys()].filter((clave) => clave.startsWith("mes-")).map((clave) => clave.slice(4)).filter((mes) => /^\d{4}-\d{2}$/.test(mes)).sort();
   const calendario: CalendarioRubro = {};
   for (const mes of meses) {
     const raw = String(form.get(`mes-${mes}`) ?? "").trim().replace(",", ".");
@@ -86,6 +86,43 @@ export async function guardarCalendario(_prev: EstadoFinanzas, form: FormData): 
     ? await sesionActual.supabase.from("campaign_payment_calendars").update({ months: calendario }).eq("id", existente.id).eq("user_id", sesionActual.userId)
     : await sesionActual.supabase.from("campaign_payment_calendars").insert(payload);
   if (error) return { mensaje: "No se pudo guardar el calendario." };
+  refrescar(campanaId);
+  redirect(`/mi-campana/${campanaId}/finanzas`);
+}
+
+export async function guardarVentanaCultivo(_prev: EstadoFinanzas, form: FormData): Promise<EstadoFinanzas> {
+  const campanaId = String(form.get("campanaId") ?? "");
+  const sesionActual = await sesion(campanaId);
+  if (!sesionActual) return { mensaje: "No se encontró la campaña." };
+  if (sesionActual.cerrada) return { mensaje: "La campaña está cerrada. Reabrila para editar la ventana del cultivo." };
+  const cropId = String(form.get("cropId") ?? "");
+  if (!esUuid(cropId)) return { mensaje: "Elegí un cultivo de esta campaña." };
+  const varianteRaw = String(form.get("variante") ?? "");
+  if (!esVarianteCultivo(varianteRaw)) return { mensaje: "Elegí el tipo de cultivo." };
+  const mesSiembra = Number(form.get("mesSiembra"));
+  const mesCosecha = Number(form.get("mesCosecha"));
+  if (!Number.isInteger(mesSiembra) || mesSiembra < 1 || mesSiembra > 12) return { mensaje: "El mes de siembra tiene que estar entre 1 y 12." };
+  if (!Number.isInteger(mesCosecha) || mesCosecha < 1 || mesCosecha > 12) return { mensaje: "El mes de cosecha tiene que estar entre 1 y 12." };
+  const { data: existente } = await sesionActual.supabase
+    .from("campaign_crop_windows")
+    .select("id")
+    .eq("campaign_id", campanaId)
+    .eq("user_id", sesionActual.userId)
+    .eq("crop_id", cropId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  const fila = {
+    campaign_id: campanaId,
+    user_id: sesionActual.userId,
+    crop_id: cropId,
+    variant: varianteRaw,
+    planting_month: mesSiembra,
+    harvest_month: mesCosecha,
+  };
+  const { error } = existente
+    ? await sesionActual.supabase.from("campaign_crop_windows").update(fila).eq("id", existente.id).eq("user_id", sesionActual.userId)
+    : await sesionActual.supabase.from("campaign_crop_windows").insert(fila);
+  if (error) return { mensaje: "No se pudo guardar la ventana del cultivo." };
   refrescar(campanaId);
   redirect(`/mi-campana/${campanaId}/finanzas`);
 }
