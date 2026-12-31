@@ -79,9 +79,12 @@ export default function SiteHeader({
         >
           Comercialización
         </Link>
-        <span className="nav-soon rounded-sm px-2.5 py-1 text-[11px] font-semibold tracking-wide">
-          Finanzas · próximamente
-        </span>
+        <Link
+          href="/mi-campana/finanzas"
+          className="nav-tab rounded-sm px-2.5 py-1 text-[11px] font-semibold tracking-wide hover:bg-[#0b1f3a]/5"
+        >
+          Finanzas
+        </Link>
       </nav>
     </>
   );

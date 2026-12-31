@@ -14,12 +14,14 @@ export default function TableroResumen({
   titulo,
   subtitulo,
   nota,
+  resultadoFinanciero = 0,
 }: {
   tablero: Tablero;
   campanaId: string;
   titulo: string;
   subtitulo: string;
   nota?: string | null;
+  resultadoFinanciero?: number;
 }) {
   const pasos = armarPasosCascada({
     ingresos: tablero.numeros.ingresos,
@@ -28,6 +30,7 @@ export default function TableroResumen({
     alquiler: tablero.numeros.alquiler,
     indirectos: tablero.numeros.indirectos,
     hectareas: tablero.numeros.hectareas ?? 0,
+    resultadoFinanciero,
   });
   const haCultivo = tablero.porCultivo.reduce((suma, fila) => suma + fila.hectareas, 0);
   return (

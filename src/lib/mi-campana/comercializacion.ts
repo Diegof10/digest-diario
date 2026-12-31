@@ -20,6 +20,7 @@ export type VentaGrano = {
   id: string;
   cropId: string;
   saleDate: string;
+  collectionDate?: string | null;
   modality: ModalidadVenta;
   quantityTn: number;
   currency: Moneda;
@@ -342,6 +343,7 @@ export function campanaTieneVentas(ventas: VentaGrano[] | null | undefined): boo
 export type VentaValidada = {
   cropId: string;
   saleDate: string;
+  collectionDate: string | null;
   modality: ModalidadVenta;
   quantityTn: number;
   currency: Moneda;
@@ -354,6 +356,7 @@ export function validarVenta(input: {
   cropId: string;
   cultivosPermitidos: string[];
   saleDate: string;
+  collectionDate?: string;
   modality: string;
   cantidad: string;
   unidad: string;
@@ -369,6 +372,8 @@ export function validarVenta(input: {
     return { ok: false, mensaje: "Elegí un cultivo de esta campaña." };
   }
   if (!fechaValida(input.saleDate)) return { ok: false, mensaje: "La fecha de la venta no es válida." };
+  const cobro = (input.collectionDate ?? "").trim();
+  if (cobro && !fechaValida(cobro)) return { ok: false, mensaje: "La fecha de cobro no es válida." };
   if (!esModalidad(input.modality)) return { ok: false, mensaje: "Elegí la modalidad: disponible, forward, a fijar o canje." };
   if (input.unidad !== "tn" && input.unidad !== "qq") return { ok: false, mensaje: "La cantidad tiene que estar en tn o en qq." };
   const cantidad = numero(input.cantidad);
@@ -399,6 +404,7 @@ export function validarVenta(input: {
     valor: {
       cropId: input.cropId,
       saleDate: input.saleDate,
+      collectionDate: cobro || null,
       modality: input.modality,
       quantityTn: Number(quantityTn.toFixed(4)),
       currency: input.currency,
@@ -445,6 +451,7 @@ export function ventaDesdeFila(fila: {
   id: string;
   crop_id: string;
   sale_date: string;
+  collection_date?: string | null;
   modality: string;
   quantity_tn: number | string;
   currency: string;
@@ -459,6 +466,7 @@ export function ventaDesdeFila(fila: {
     id: fila.id,
     cropId: fila.crop_id,
     saleDate: fila.sale_date,
+    collectionDate: fila.collection_date ?? null,
     modality: fila.modality,
     quantityTn: Number(fila.quantity_tn),
     currency: fila.currency,

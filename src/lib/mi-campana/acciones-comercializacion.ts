@@ -67,7 +67,7 @@ async function contextoVentas(
     .order("effective_date", { ascending: false });
   const { data: ventasDb } = await supabase
     .from("campaign_sales")
-    .select("id, crop_id, sale_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
+      .select("id, crop_id, sale_date, collection_date, modality, quantity_tn, currency, unit_price, fixed_at, counterparty, notes")
     .eq("campaign_id", campanaId)
     .eq("user_id", userId)
     .is("deleted_at", null);
@@ -109,6 +109,7 @@ export async function registrarVenta(_prev: EstadoVenta, form: FormData): Promis
     cropId,
     cultivosPermitidos: ctx.cultivosCampana,
     saleDate: String(form.get("saleDate") ?? ""),
+    collectionDate: String(form.get("collectionDate") ?? ""),
     modality: String(form.get("modality") ?? ""),
     cantidad: String(form.get("cantidad") ?? ""),
     unidad: String(form.get("unidad") ?? ""),
@@ -126,6 +127,7 @@ export async function registrarVenta(_prev: EstadoVenta, form: FormData): Promis
     user_id: sesionActual.userId,
     crop_id: validado.valor.cropId,
     sale_date: validado.valor.saleDate,
+    collection_date: validado.valor.collectionDate,
     modality: validado.valor.modality,
     quantity_tn: validado.valor.quantityTn,
     currency: validado.valor.currency,
@@ -154,6 +156,7 @@ export async function editarVenta(_prev: EstadoVenta, form: FormData): Promise<E
     cropId,
     cultivosPermitidos: ctx.cultivosCampana,
     saleDate: String(form.get("saleDate") ?? ""),
+    collectionDate: String(form.get("collectionDate") ?? ""),
     modality: String(form.get("modality") ?? ""),
     cantidad: String(form.get("cantidad") ?? ""),
     unidad: String(form.get("unidad") ?? ""),
@@ -171,6 +174,7 @@ export async function editarVenta(_prev: EstadoVenta, form: FormData): Promise<E
     .update({
       crop_id: validado.valor.cropId,
       sale_date: validado.valor.saleDate,
+      collection_date: validado.valor.collectionDate,
       modality: validado.valor.modality,
       quantity_tn: validado.valor.quantityTn,
       currency: validado.valor.currency,

@@ -10,6 +10,7 @@ import {
 } from "@/lib/mi-campana/comercializacion";
 import { calcularEstructura, desgloseFlete } from "@/lib/mi-campana/estructura";
 import { bloqueRt54, presentarUsd, rt54DeFilas } from "@/lib/mi-campana/estado-resultados";
+import { flujoDeCarga } from "@/lib/mi-campana/finanzas";
 import { AJUSTE_BASE } from "@/lib/mi-campana/simulador";
 import { armarResultados } from "@/lib/mi-campana/operacion";
 import { tableroCampana } from "@/lib/mi-campana/resumen";
@@ -79,6 +80,7 @@ export function resumenCampanaMcp(carga: CargaCampana) {
   const tablero = tableroCampana(carga.lotes, carga.comercial);
   const numeros = tablero.numeros;
   const hay = numeros.ingresos != null && numeros.directos != null && numeros.alquiler != null && numeros.comercializacion != null && numeros.indirectos != null && numeros.hectareas != null;
+  const flujo = flujoDeCarga(carga);
   const rt54 = hay
     ? bloqueRt54({
         ingresos: numeros.ingresos!,
@@ -87,6 +89,7 @@ export function resumenCampanaMcp(carga: CargaCampana) {
         comercializacion: numeros.comercializacion!,
         indirectos: numeros.indirectos!,
         hectareas: numeros.hectareas!,
+        resultadoFinanciero: flujo.resultadoFinancieroUsd,
       })
     : null;
   const posiciones = posicionesCampana(carga.comercial.lotesCampana ?? carga.lotes, carga.ventas, carga.tasaGeneral);
@@ -104,9 +107,20 @@ export function resumenCampanaMcp(carga: CargaCampana) {
             gastosComercializacion: presentarUsd(rt54.gastosComercializacion),
             gastosAdministracion: presentarUsd(rt54.gastosAdministracion),
             resultadoOperativo: presentarUsd(rt54.resultadoOperativo),
+            resultadoFinanciero: presentarUsd(rt54.resultadoFinanciero),
+            resultadoAntesImpuestos: presentarUsd(rt54.resultadoAntesImpuestos),
           },
         }
       : null,
+    finanzas: {
+      resultadoFinanciero: flujo.resultadoFinancieroUsd,
+      picoNecesidadCaja: flujo.kpis.picoNecesidadUsd,
+      picoNecesidadMes: flujo.kpis.picoNecesidadMes,
+      mesCritico: flujo.kpis.mesCritico,
+      costoFinancieroUsdHa: flujo.kpis.costoFinancieroUsdHa,
+      saldoFinal: flujo.kpis.saldoFinalUsd,
+      mesCobroStock: flujo.mesCobroStock,
+    },
     comercializacion: campanaTieneVentas(carga.ventas)
       ? {
           nota: NOTA_ESTIMADO_INTACTO,

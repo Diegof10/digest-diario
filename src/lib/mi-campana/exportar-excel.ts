@@ -1,6 +1,7 @@
 import ExcelJS from "exceljs";
 import { ETIQUETA_CLASIFICACION, REFERENCIA, tarifaCortoUsada, type CultivoClave } from "@/lib/mi-campana/estructura";
 import { aplicarPrecioProyectado, campanaTieneVentas } from "@/lib/mi-campana/comercializacion";
+import { cronogramaFinanciamiento } from "@/lib/mi-campana/finanzas";
 import type { DatosExportacion } from "@/lib/mi-campana/exportar-datos";
 import { armarResultados } from "@/lib/mi-campana/operacion";
 import { aplicarEstructuraLote, type LoteSimulable } from "@/lib/mi-campana/simulador";
@@ -621,6 +622,8 @@ function armarResumen(
     { fila: 21, nombre: "(-) Gastos de comercialización", formulaUsd: comercial.totalCelda },
     { fila: 22, nombre: "(-) Gastos de administración / estructura", formulaUsd: indirectos.totalCelda },
     { fila: 23, nombre: "(=) Resultado operativo", formulaUsd: "B20-B21-B22" },
+    { fila: 24, nombre: "(-) Resultados financieros", formulaUsd: String((datos.financiamientos ?? []).reduce((suma, credito) => suma + cronogramaFinanciamiento(credito, datos.tasa).interesTotalUsd, 0)) },
+    { fila: 25, nombre: "(=) Resultado antes de impuestos", formulaUsd: "B23-B24" },
   ];
   filasCascada.forEach((paso) => {
     valor(hoja.getCell(`A${paso.fila}`), paso.nombre);
@@ -646,22 +649,22 @@ function armarResumen(
   formula(hoja.getCell("C12"), 'IF(B4=0,"",IFERROR(B12/B4,0))', '"USD "#,##0.00');
   formula(hoja.getCell("B13"), 'IF(B16=0,"",IFERROR(B23/B16,0))', "0.0%");
 
-  hoja.getCell("A26").value =
-    "Estructura basada en RT 54 (NUA FACPCE). Antes de amortizaciones, resultados financieros y por tenencia e Impuesto a las Ganancias; no es caja.";
-  hoja.getCell("A26").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
-  hoja.mergeCells("A26:D26");
+  hoja.getCell("A27").value =
+    "Estructura basada en RT 54 (NUA FACPCE). El resultado operativo es EBITDA. Los resultados financieros son los intereses de créditos y canjes. El resultado antes de impuestos queda antes de resultados por tenencia e Impuesto a las Ganancias; no es caja.";
+  hoja.getCell("A27").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
+  hoja.mergeCells("A27:D27");
   if (posicion) {
-    hoja.getCell("A27").value =
+    hoja.getCell("A28").value =
       "El Estimado usa el precio presupuestado. El Proyectado suma lo realizado y el saldo abierto a mercado.";
-    hoja.getCell("A27").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
-    hoja.mergeCells("A27:G27");
+    hoja.getCell("A28").font = { name: FUENTE, size: 9, italic: true, color: { argb: PIZARRA } };
+    hoja.mergeCells("A28:G28");
   }
 
-  hoja.getRow(28).values = ["Cultivo", "Ha", "Ingreso USD"];
-  encabezado(hoja.getRow(28), PIZARRA);
+  hoja.getRow(30).values = ["Cultivo", "Ha", "Ingreso USD"];
+  encabezado(hoja.getRow(30), PIZARRA);
   const cultivos = [...new Set(datos.lotes.map((lote) => (lote.cultivoClave ? nombreCultivo(lote.cultivoClave) : lote.cultivo)).filter(Boolean))] as string[];
   cultivos.forEach((cultivo, i) => {
-    const fila = 29 + i;
+    const fila = 31 + i;
     valor(hoja.getCell(`A${fila}`), cultivo);
     formula(
       hoja.getCell(`B${fila}`),
@@ -676,7 +679,7 @@ function armarResumen(
   });
 
   if (!posicion) return;
-  const inicio = 29 + cultivos.length + 2;
+  const inicio = 31 + cultivos.length + 2;
   hoja.getCell(`A${inicio}`).value = "Estimado vs Proyectado (Real + MtM)";
   hoja.getCell(`A${inicio}`).font = { name: FUENTE, size: 12, bold: true, color: { argb: VERDE } };
   hoja.getRow(inicio + 1).values = ["Concepto", "Estimado USD", "Estimado USD/ha", "Proyectado USD", "Proyectado USD/ha", "Desvío USD", "Desvío %"];

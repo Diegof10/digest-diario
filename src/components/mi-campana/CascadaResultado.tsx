@@ -54,6 +54,7 @@ export function armarPasosCascada(input: {
   alquiler: number | null;
   indirectos: number | null;
   hectareas: number;
+  resultadoFinanciero?: number;
 }): FilaEstadoResultados[] {
   if (
     input.ingresos == null ||
@@ -71,6 +72,7 @@ export function armarPasosCascada(input: {
     comercializacion: input.comercializacion,
     indirectos: input.indirectos,
     hectareas: input.hectareas,
+    resultadoFinanciero: input.resultadoFinanciero ?? 0,
   });
 }
 

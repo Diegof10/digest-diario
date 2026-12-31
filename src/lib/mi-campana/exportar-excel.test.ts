@@ -433,8 +433,10 @@ describe("exportación de campaña a Excel", () => {
     assert.match(String(resumen.getCell("A16").value), /Ingresos por ventas/);
     assert.match(String(resumen.getCell("A20").value), /Resultado bruto/);
     assert.match(String(resumen.getCell("A23").value), /Resultado operativo/);
-    assert.match(String(resumen.getCell("A26").value), /RT 54/);
-    assert.match(String(resumen.getCell("A26").value), /no es caja/);
+    assert.match(String(resumen.getCell("A24").value), /Resultados financieros/);
+    assert.match(String(resumen.getCell("A25").value), /Resultado antes de impuestos/);
+    assert.match(String(resumen.getCell("A27").value), /RT 54/);
+    assert.match(String(resumen.getCell("A27").value), /no es caja/);
 
     const estructura = libro.getWorksheet(HOJA_ESTRUCTURA)!;
     assert.match(formulaDe(estructura.getCell("J3")), /G3\*H3/);

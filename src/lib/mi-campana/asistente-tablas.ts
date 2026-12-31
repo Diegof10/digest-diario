@@ -13,6 +13,8 @@ const CONCEPTOS_RT54 = [
   ["(−) Gastos de comercialización", "gastosComercializacion"],
   ["(−) Gastos de administración / estructura", "gastosAdministracion"],
   ["(=) Resultado operativo (EBITDA)", "resultadoOperativo"],
+  ["(−) Resultados financieros", "resultadoFinanciero"],
+  ["(=) Resultado antes de impuestos", "resultadoAntesImpuestos"],
 ] as const;
 
 export function usdChat(valor: number | null | undefined): string {

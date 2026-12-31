@@ -127,7 +127,9 @@ describe("caso don mateo y fórmulas de Mi Campaña", () => {
     assert.equal(resumen.rt54?.gastosComercializacion, 59018.88);
     assert.equal(resumen.rt54?.resultadoOperativo, 263493.37);
     assert.equal(resumen.rt54?.resultadoOperativo, tablero.numeros.resultado);
-    assert.equal(resumen.rt54?.resultadoOperativo, pantalla.at(-1)?.usd);
+    assert.equal(resumen.rt54?.resultadoOperativo, pantalla.find((fila) => fila.concepto === "(=) Resultado operativo")?.usd);
+    assert.equal(pantalla.at(-1)?.concepto, "(=) Resultado antes de impuestos");
+    assert.equal(resumen.rt54?.resultadoFinanciero, 0);
     assert.equal(resumen.rt54?.resultadoBruto, fila.ingreso - fila.directos - fila.alquiler);
     assert.notEqual(resumen.rt54?.resultadoBruto, fila.ingreso - fila.comercializacion - fila.directos);
   });

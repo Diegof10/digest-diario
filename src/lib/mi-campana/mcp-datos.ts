@@ -16,6 +16,7 @@ import {
   type FilaTasa,
   type FilaTramo,
   type FilaVenta,
+  type FilasCampana,
 } from "@/lib/mi-campana/armar-carga";
 import { crearClienteAnonimo, supabaseConfigurado } from "@/lib/supabase/anon";
 
@@ -66,6 +67,10 @@ type SnapshotCampana = {
   ajustesFlete: FilaFlete[];
   tramosFlete: FilaTramo[];
   ventas: FilaVenta[];
+  calendarios?: FilasCampana["calendarios"];
+  caja?: FilasCampana["caja"];
+  financiamientos?: FilasCampana["financiamientosDb"];
+  ventanas?: FilasCampana["ventanasDb"];
 };
 
 export function fuenteMcpProduccion(): FuenteMcp {
@@ -105,6 +110,10 @@ export function fuenteMcpProduccion(): FuenteMcp {
         ajustesFlete: snapshot.ajustesFlete ?? [],
         tramosFlete: snapshot.tramosFlete ?? [],
         ventasDb: snapshot.ventas ?? [],
+        calendarios: snapshot.calendarios ?? [],
+        caja: snapshot.caja ?? null,
+        financiamientosDb: snapshot.financiamientos ?? [],
+        ventanasDb: snapshot.ventanas ?? [],
       });
     },
     async precios() {

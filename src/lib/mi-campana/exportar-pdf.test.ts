@@ -234,6 +234,8 @@ describe("exportación de campaña a PDF", () => {
         "(-) Gastos de comercialización",
         "(-) Gastos de administración / estructura",
         "(=) Resultado operativo",
+        "(-) Resultados financieros",
+        "(=) Resultado antes de impuestos",
       ],
     );
     const numeros = [

@@ -47,7 +47,7 @@ export const DECLARACIONES_HERRAMIENTAS = [
   },
   {
     name: "get_campaign_summary",
-    description: "Resumen RT 54 y, si hay ventas, Estimado versus Proyectado y Desvío. El Estimado no se pisa.",
+    description: "Resumen RT 54, resultado financiero, flujo de caja y, si hay ventas, Estimado versus Proyectado y Desvío. El Estimado no se pisa.",
     parameters: {
       type: "OBJECT",
       properties: { campaign_id: CAMPANA },
