@@ -1,63 +1,41 @@
 {
- "asOf": "2026-12-31T09:45:44.217Z",
- "asOfArg": "31/12/2026, 06:45",
+ "asOf": "2027-01-01T09:42:55.328Z",
+ "asOfArg": "01/01/2027, 06:42",
  "maxAgeHours": 48,
  "criterio": "Eventos que muevan la decisión del productor argentino. Nunca movimientos de precio (Chicago, pizarras, futuros, tipo de cambio). Máx. 5, rankeadas por impacto en caja/decisión. Links abiertos y verificados.",
  "valor": null,
- "note": "Rutina matutina · filtro manual · 31/12/2026 ARG",
+ "note": "Rutina matutina · filtro manual · 01/01/2027 ARG",
  "items": [
   {
-   "title": "Retenciones: desde el viernes 1/1 la soja baja 0,25 puntos por mes (de 24% en diciembre de 2026 a 21% en diciembre de 2027 y 15% en diciembre de 2028; harina y aceite de 22,5% a 14%); maíz y sorgo con rebajas trimestrales, de 8,5% a 7,5% a fines de 2027 (Decreto 423)",
+   "title": "Retenciones: desde este viernes 1/1 rige la baja gradual de los derechos de exportación a soja, maíz, sorgo y girasol (Decreto 423), con cronograma hasta diciembre de 2028; las entidades rurales valoran la medida pero piden acelerar la eliminación",
    "source": "TN",
    "handle": "TN",
-   "url": "https://tn.com.ar/economia/2026/12/30/el-gobierno-pone-en-marcha-la-reduccion-gradual-de-las-retenciones-al-campo-que-pasara-con-la-soja-el-maiz-y-el-girasol/",
-   "publishedAt": "2026-12-30T08:46:00.000Z",
-   "publishedAtArg": "30/12 05:46",
-   "text": "Retenciones: desde el viernes 1/1 la soja baja 0,25 puntos por mes (de 24% en diciembre de 2026 a 21% en diciembre de 2027 y 15% en diciembre de 2028; harina y aceite de 22,5% a 14%); maíz y sorgo con rebajas trimestrales, de 8,5% a 7,5% a fines de 2027 (Decreto 423)",
+   "url": "https://tn.com.ar/economia/2027/01/01/milei-inicia-el-ano-electoral-con-un-gesto-al-campo-pero-los-productores-reclaman-acelerar-la-eliminacion-de-las-retenciones/",
+   "publishedAt": "2027-01-01T08:57:00.000Z",
+   "publishedAtArg": "01/01 05:57",
+   "text": "Retenciones: desde este viernes 1/1 rige la baja gradual de los derechos de exportación a soja, maíz, sorgo y girasol (Decreto 423), con cronograma hasta diciembre de 2028; las entidades rurales valoran la medida pero piden acelerar la eliminación",
    "rank": 1
   },
   {
-   "title": "Soja de segunda: según la BCR, al 23/12 resta sembrar el 42% del área en la región núcleo (unas 670.000 ha), el mayor atraso en cinco campañas por suelos saturados; en Pergamino estiman que al menos 20% se sembrará en enero, con menores rindes",
-   "source": "TN (BCR-GEA)",
-   "handle": "TN",
-   "url": "https://tn.com.ar/campo/2026/12/29/soja-de-segunda-el-mayor-atraso-de-siembra-en-5-anos/",
-   "publishedAt": "2026-12-29T11:58:00.000Z",
-   "publishedAtArg": "29/12 08:58",
-   "rank": 2,
-   "text": "Soja de segunda: según la BCR, al 23/12 resta sembrar el 42% del área en la región núcleo (unas 670.000 ha), el mayor atraso en cinco campañas por suelos saturados; en Pergamino estiman que al menos 20% se sembrará en enero, con menores rindes"
+   "title": "Liquidación: la agroexportación ingresó US$ 2.879 millones en diciembre (+183% interanual, +45% vs noviembre) y cerró 2026 con US$ 30.011 millones, 4% menos que 2025 (CIARA-CEC)",
+   "source": "Cadena 3 (CIARA-CEC)",
+   "handle": "Cadena 3",
+   "url": "https://www.cadena3.com/noticia/politica-y-economia/el-campo-cerro-diciembre-con-un-salto-del-183-en-dolares-y-supero-los-us-30000-millones-en-2026_626494",
+   "publishedAt": "2026-12-31T16:06:00.000Z",
+   "publishedAtArg": "31/12 13:06",
+   "text": "Liquidación: la agroexportación ingresó US$ 2.879 millones en diciembre (+183% interanual, +45% vs noviembre) y cerró 2026 con US$ 30.011 millones, 4% menos que 2025 (CIARA-CEC)",
+   "rank": 2
   },
   {
-   "title": "El Niño: un relevamiento satelital del INTA Corrientes registra 860.652 ha cubiertas por agua en Santa Fe (392.248), Corrientes (277.760), Formosa (97.848) y Chaco (92.796), con nuevas lluvias pronosticadas para fin de año",
-   "source": "La Nación (INTA)",
-   "handle": "La Nación",
-   "url": "https://www.lanacion.com.ar/economia/campo/el-nino-mas-de-860000-hectareas-estan-cubiertas-por-agua-en-cuatro-provincias-nid29122026/",
-   "publishedAt": "2026-12-29T21:46:00.000Z",
-   "publishedAtArg": "29/12 18:46",
-   "rank": 3,
-   "text": "El Niño: un relevamiento satelital del INTA Corrientes registra 860.652 ha cubiertas por agua en Santa Fe (392.248), Corrientes (277.760), Formosa (97.848) y Chaco (92.796), con nuevas lluvias pronosticadas para fin de año"
-  },
-  {
-   "title": "China: exportadores privados de EE. UU. informaron al USDA ventas de 339.000 t de soja con entrega a China en la campaña 2026/27, más 100.000 t de maíz a destinos desconocidos",
-   "titleOriginal": "Export Sales to China and Unknown Destinations (FAS-ESR-125-26)",
-   "source": "USDA FAS · traducido del inglés",
-   "handle": "USDA FAS",
-   "url": "https://www.fas.usda.gov/newsroom/export-sales-china-and-unknown-destinations-46",
-   "publishedAt": "2026-12-30T03:00:00.000Z",
-   "publishedAtArg": "30/12",
-   "text": "China: exportadores privados de EE. UU. informaron al USDA ventas de 339.000 t de soja con entrega a China en la campaña 2026/27, más 100.000 t de maíz a destinos desconocidos",
-   "rank": 4
-  },
-  {
-   "title": "Brasil: AgResource recorta la cosecha de soja 2026/27 a 176,7 Mt (antes 179 Mt) por sequía en el Matopiba; queda 4,9 Mt debajo de CONAB (181,6 Mt) y 9,3 Mt debajo del USDA (186 Mt)",
-   "titleOriginal": "Safra de soja pode ser 4 milhões de toneladas menor do que estima a Conab",
-   "source": "Globo Rural · traducido del portugués",
-   "handle": "Globo Rural",
-   "url": "https://globorural.globo.com/agricultura/soja/noticia/2026/12/safra-de-soja-pode-ser-4-milhoes-de-toneladas-menor-do-que-estima-a-conab.ghtml",
-   "publishedAt": "2026-12-29T16:20:00.000Z",
-   "publishedAtArg": "29/12 13:20",
-   "rank": 5,
-   "text": "Brasil: AgResource recorta la cosecha de soja 2026/27 a 176,7 Mt (antes 179 Mt) por sequía en el Matopiba; queda 4,9 Mt debajo de CONAB (181,6 Mt) y 9,3 Mt debajo del USDA (186 Mt)"
+   "title": "Bolsa de Cereales: eleva la cosecha de trigo 2026/27 a 26 Mt (+1 Mt), la segunda mayor de la serie; la trilla cubre 76,8% con 14 puntos de demora y la siembra de soja llega al 79,4% de 17 M ha",
+   "source": "Agrofy News (BCBA)",
+   "handle": "Agrofy News",
+   "url": "https://news.agrofy.com.ar/noticia/217339/produccion-trigo-llegaria-26-millones-toneladas-segunda-mayor-cosecha-registrada",
+   "publishedAt": "2026-12-31T12:24:00.000Z",
+   "publishedAtArg": "31/12 09:24",
+   "text": "Bolsa de Cereales: eleva la cosecha de trigo 2026/27 a 26 Mt (+1 Mt), la segunda mayor de la serie; la trilla cubre 76,8% con 14 puntos de demora y la siembra de soja llega al 79,4% de 17 M ha",
+   "rank": 3
   }
  ],
- "fetchedAt": "2026-12-29T09:43:11.903Z"
+ "fetchedAt": "2027-01-01T09:42:55.328Z"
 }

@@ -1,7 +1,7 @@
-fecha: 2026-12-31 ART
+fecha: 2027-01-01 ART
 titulo_ui: Resumen matutino
 
-CBOT (Yahoo, futuro 1ª posición mar-27, electrónico jue 31/12 6:04 ART; var. vs cierre mié 30/12): soja 467,6 US$/t (+0,9%) · maíz 174,8 (−0,4%) · trigo 202,4 (+0,5%)
-FX (DolarAPI; oficial act. 30/12 18:55 ART; blue, MEP y CCL act. 30/12 21:57 ART): oficial 1.655 · blue 1.715 · MEP 1.667,5 · CCL 1.750,6 · riesgo país 801 (30/12, ArgentinaDatos)
-Mercados (cierre mié 30/12; WTI y Brent electrónico jue 31/12 6:04 ART): S&P −0,8% · Nasdaq −0,8% · Dow −1,0% · UST 10a 5,06% · WTI 80,6 (+2,2% vs 30/12) · Brent 88,9 (+2,0%)
-Nota: Desde el viernes 1/1 empiezan a bajar las retenciones a la soja, 0,25 puntos por mes: de 24% en diciembre de 2026 a 21% en diciembre de 2027 (Decreto 423; TN, 30/12 05:46 ART).
+CBOT (Yahoo, futuro 1ª posición, cierre jue 31/12 16:20 ART; var. vs cierre anterior informado por Yahoo; vie 1/1 feriado, CBOT cerrado): soja 466,2 US$/t (+0,7%) · maíz 173,9 (−0,5%) · trigo 201,3 (−0,6%)
+FX (DolarAPI; oficial act. 30/12 18:55 ART; blue, MEP y CCL act. 31/12 22:21 ART): oficial 1.655 · blue 1.715 · MEP 1.667,5 · CCL 1.750,6 · riesgo país 801 (31/12, ArgentinaDatos)
+Mercados (cierre jue 31/12; vie 1/1 Wall Street cerrado por Año Nuevo): S&P −0,9% · Nasdaq −1,0% · Dow −0,9% · UST 10a 5,20% · WTI 80,6 · Brent 90,3 (cierre 31/12, Yahoo)
+Nota: Desde hoy rige la baja gradual de las retenciones a la soja, el maíz, el sorgo y el girasol (Decreto 423), con un cronograma hasta diciembre de 2028 (TN, 1/1 05:57 ART).
